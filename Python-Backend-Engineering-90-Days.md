@@ -45,6 +45,21 @@ This is not a book you read once. It is a **training program** you work through 
 | 🐘 **One database, deeply** | PostgreSQL is used throughout. Depth in one tool beats shallow exposure to five. |
 | 🧱 **Monolith before microservices** | Learn to build a clean modular monolith first. Microservices are an organizational and scaling decision, not a beginner milestone. |
 
+### 💸 Zero-Budget Setup
+
+You do **not** need to pay to complete this curriculum. Everything core runs free locally or on free tiers:
+
+| Need | Free option |
+|---|---|
+| Code + CI | VS Code, Git, GitHub, GitHub Actions (public repos) |
+| Python stack | Python, `uv`, FastAPI, SQLAlchemy, pytest, Locust |
+| Database | PostgreSQL in Docker, or Neon/Supabase free tier |
+| Cache, queues, search | Redis, RabbitMQ, Kafka, Elasticsearch in Docker; Upstash free tier |
+| Deploy + TLS | Render/Fly.io/Railway free or trial allowance; Let's Encrypt; platform subdomain |
+| Observability | Prometheus, Grafana, Jaeger, Loki locally |
+
+> 💡 Run heavy projects (Kafka, Elasticsearch, HA/DR drills) with Docker Compose. Optional costs: a custom domain (~$10–15/year), paid managed services, or books/courses. Free tiers change and may sleep or require card verification.
+
 ### 🗺️ Legend
 
 | Icon | Meaning |
