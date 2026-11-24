@@ -1,73 +1,109 @@
-# PLAN.md — Beginner-Friendly Guided Course
+# PLAN.md — Beginner-Friendly Guided Course (v2)
 
 | Field | Value |
 |---|---|
-| Status | Phase 2 in progress — `04-postgresql-engineering.md` in review; `00-setup.md` through `03-sql-and-database-design.md` still awaiting user review |
+| Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
+| Status | Chapters `00`–`04` written and in review; `04` split into `book/04-postgresql-engineering/` (README + five topic files) on 2026-11-24, with hint-ladder exercises and 60 flashcards exported to `book/revision/04-postgresql-engineering.tsv`. Remaining Template v2 retrofit of `00`–`04` is **pending**; shell-aware conventions and tiers approved in principle. |
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
+| Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
 | Book index | [book/README.md](book/README.md) |
+
+**Precedence:** if `PROMPT.md` and this file disagree about structure, template, conventions, order, or policy, **this file wins**. If they disagree about whether a topic belongs in the course, `PROMPT.md`'s topic list wins and this file decides where it goes and in which tier.
 
 ## 1. Goal
 
 Turn the roadmap into a guided course that teaches **why**, **what**, **where**, **how**, **when**, and **how to verify** — not just a list of topics.
 
-A beginner on Windows should be able to start with no backend, SQL, Docker, or cloud experience and finish with deployed projects they can explain.
+A beginner on Windows who knows basic Python should be able to start with no backend, SQL, Docker, or cloud experience and finish with deployed projects they can explain, defend, secure, test, monitor, and recover.
 
-## 2. Audience
+## 2. Audience (decision D1)
 
-- Knows basic Python: variables, functions, loops, classes.
+The reader:
+
+- **Knows basic Python:** variables, types, strings/lists/tuples/sets/dicts, conditionals, loops, functions, basic exceptions, basic file handling, simple classes, modules, `pip`.
 - Has used a computer but may not know the terminal.
 - Has never installed PostgreSQL, Docker, or deployed an API.
-- Wants to learn by building, not by reading definitions only.
+- Learns best by building.
+
+The course does **not** teach Python from scratch. Intermediate Python that backend work needs (decorators, generators, context managers, type hints, dataclasses, logging, packaging) is taught **just in time** inside the chapter that first needs it, and consolidated in Appendix F. `book/README.md` carries a prerequisite self-check.
 
 ## 3. Locked decisions
 
-| Decision | Choice |
-|---|---|
-| Current file | Keep as roadmap/reference; do not delete content |
-| New content | `book/` folder, one Markdown file per part |
-| Master index | `book/README.md` |
-| Planning | `PLAN.md` and `PROGRESS.md` at repo root |
-| OS | Windows-first; macOS/Linux notes where commands differ |
-| Database path | Sync SQLAlchemy first; async upgrade in Part 9 |
-| Exercises | Full solutions in collapsible `details` blocks |
-| Resources | Official docs, MDN, freeCodeCamp, Real Python; no paywalled Medium |
-| Deployment | Free/local options first; optional paid services clearly marked |
+| # | Decision | Choice | Date |
+|---|---|---|---|
+| D0 | Existing roadmap file | Keep as roadmap/reference; do not delete content | v1 |
+| D0 | New content | `book/` folder; one file per chapter, **or a folder when a chapter would exceed ~9k words** | v2 |
+| D0 | OS | Windows-first, with explicit shell variants (see D4) | v2 |
+| D0 | Database path | Sync SQLAlchemy first; async upgrade in chapter 09 | v1 |
+| D0 | Resources | Official docs, MDN, freeCodeCamp, Real Python; no paywalled Medium | v1 |
+| D0 | Deployment | Free/local first; paid services clearly marked | v1 |
+| D1 | Audience | Knows basic Python; no Python primer chapter; just-in-time boxes + Appendix F | 2026-11-24 |
+| D2 | Large chapters | Split by **topic relevance**, not by number. `04` becomes a folder of five topic files. File numbers are stable IDs, not ordering authority | 2026-11-24 |
+| D3 | Tiers | 🟢 Core (A), 🟡 Professional (B), 🔵 Optional (C) | 2026-11-24 |
+| D4 | Shells | Not PowerShell-only. Every command is labeled for PowerShell, CMD, Git Bash, or WSL2 Bash, or marked "Any shell". Add a Linux/WSL2 chapter | 2026-11-24 |
+| D5 | Exercises | **Hint ladder** (problem → hint 1 → hint 2) **and** a full collapsible solution | 2026-11-24 |
+| D6 | Simplest tool first | PostgreSQL full-text search before Elasticsearch; Postgres/Redis tasks before Kafka; modular monolith before services | proposed — confirm |
 
 ## 4. Writing principles
 
 1. **Why before what.** Start with the problem the concept solves.
-2. **Define every new term at first use.** Plain English, then a concrete example.
-3. **Say where to do it.** Terminal, file, browser, `psql`, or Docker.
+2. **Plain language and an analogy.** Define every new term at first use, then give a concrete example and a real-world analogy.
+3. **Say where to do it.** Terminal (which shell), file, browser, `psql`, or Docker.
 4. **One step per action.** Do not hide five commands in one block.
-5. **Show expected output.** The reader must know whether it worked.
-6. **Explain the code.** Line by line or block by block.
+5. **Show real expected output.** Never invent terminal output.
+6. **Explain the code and the internals.** Block by block, then "what is happening underneath".
 7. **Explain when and when not to use it.** Trade-offs, not dogma.
-8. **Show common errors.** Exact message, cause, fix.
-9. **Practice with solutions.** At least five exercises per chapter.
-10. **Recall and repeat.** Active recall plus spaced repetition.
-11. **Keep the quick reference.** Old tables stay as review material.
-12. **Test on Windows.** Do not publish untested commands.
+8. **Security and production notes in every chapter.** Not only chapter 08.
+9. **Show common errors.** Exact message, cause, fix.
+10. **Practice with a hint ladder and a full solution.**
+11. **Recall and repeat.** Active recall, flashcards, spaced repetition.
+12. **Diagrams where they help.** Mermaid, always with a one-sentence text caption.
+13. **Simplest tool first.** Do not introduce complexity before the reader has felt the need.
+14. **Test what you publish.** Anything not run is labeled `NOT YET RUN` in the chapter and listed in `PROGRESS.md`.
+15. **Keep the quick reference.** Old roadmap tables stay as review material.
 
-## 5. Chapter template
+## 5. Chapter template v2
 
-Every chapter follows this order:
+Every chapter (or every sub-file of a folder chapter) follows this order:
 
 1. **You are here** — assumptions and what came before
 2. **What you will build** — concrete outcome
-3. **Why it matters** — the problem
+3. **Why it matters** — the problem, a simple explanation, and a real-world analogy
 4. **New terms** — table of plain-English definitions
-5. **Before you start** — installs, files, versions
-6. **Step-by-step build** — numbered actions
-7. **What just happened** — code/command explanation
-8. **Expected output** — success signal
+5. **Before you start** — installs, files, versions, shell to use
+6. **Step-by-step build** — numbered actions, with a Mermaid diagram where it helps
+7. **What just happened** — code/command explanation and internals
+8. **Expected output** — real success signal
 9. **Checkpoint** — verify before moving on
 10. **When to use / when not to** — decision guide
-11. **Common errors** — symptom, cause, fix
-12. **Practice** — exercises with full solutions
-13. **Active recall** — 5–8 closed-book questions
-14. **Spaced repetition** — day 1/3/7/14/30 plan
-15. **Quick reference** — tables/checklists for review
+11. **Production considerations** — what changes when real users depend on it
+12. **Security notes** — what can go wrong and the safe default
+13. **Common errors** — symptom, cause, fix (at least three)
+14. **Practice** — at least five exercises, each with a hint ladder and a full solution
+15. **Active recall** — see section 14
+16. **Flashcards** — 10–20 cards, also exported as TSV to `book/revision/`
+17. **Spaced repetition** — day 1 / 3 / 7 / 14 / 30 / 60 plan
+18. **Further resources** — what it teaches, why it helps, difficulty
+19. **Quick reference** — tables/checklists for review
+
+Sub-files of a folder chapter each include sections 1, 4, 13, 14, 15, 16, 19; sections 11 and 12 appear where relevant; the folder `README.md` holds the shared overview.
+
+### Exercise format (D5)
+
+```text
+### Exercise N — <title>   (time-box: X minutes)
+Problem + acceptance criteria.
+<details><summary>Hint 1 — direction</summary> ... </details>
+<details><summary>Hint 2 — specific approach</summary> ... </details>
+<details><summary>Full solution</summary> code, explanation, expected output, common wrong turns </details>
+```
+
+Instruction to the reader: attempt the exercise for the time-box **before** opening any hint.
+
+### Project spec format
+
+Every project (P-series, M-series, X-series) includes: problem statement, real-world scenario, functional and non-functional requirements, architecture diagram, database design, API design, implementation milestones, coding exercises, testing requirements, security requirements, deployment instructions, performance considerations, evaluation rubric, extension challenges. Reference solutions live in `book/projects/solutions/` and are published only after the milestone acceptance tests are defined.
 
 ## 6. Book structure
 
@@ -77,14 +113,22 @@ book/
 ├── 00-setup.md
 ├── 01-web-fundamentals.md
 ├── 02-git-and-first-deployment.md
+├── 02a-linux-wsl2-and-shells.md
 ├── 03-sql-and-database-design.md
-├── 04-postgresql-engineering.md
+├── 04-postgresql-engineering/
+│   ├── README.md                        (index + how the five files fit)
+│   ├── 00-mental-model-and-lab.md
+│   ├── 01-data-types-and-advanced-sql.md
+│   ├── 02-indexes-and-query-plans.md
+│   ├── 03-transactions-and-concurrency.md
+│   └── 04-operations-and-security.md
 ├── 05-python-sqlalchemy-alembic.md
 ├── 06-fastapi-fundamentals.md
 ├── 07-professional-fastapi.md
 ├── 08-auth-authorization-security.md
 ├── 09-async-python-concurrency.md
 ├── 10-caching-jobs-messaging.md
+├── 10a-realtime-websockets-sse.md
 ├── 11-files-email-integrations-search.md
 ├── 12-testing-code-quality.md
 ├── 13-deployment-devops.md
@@ -95,150 +139,279 @@ book/
 ├── 18-advanced-architecture.md
 ├── 19-system-design-distributed-systems.md
 ├── 20-capstone-projects.md
+├── optional/
+│   ├── elasticsearch-search-engineering.md
+│   ├── messaging-brokers-kafka-rabbitmq.md
+│   ├── cloud-terraform-and-iac.md
+│   ├── secrets-vault-and-kms.md
+│   ├── kubernetes-concepts.md
+│   ├── microservices-build.md
+│   ├── llm-apis-and-pgvector.md
+│   └── jinja2-server-rendered-frontend.md
+├── projects/
+│   ├── README.md                        (catalog; see section 11)
+│   └── solutions/
+├── revision/                            (flashcards as TSV, weekly/monthly review sheets)
 └── appendices/
     ├── A-command-cheat-sheet.md
-    ├── B-glossary.md
+    ├── B-glossary-and-analogies.md
     ├── C-spaced-repetition.md
     ├── D-resources.md
-    └── E-tracker.md
+    ├── E-learner-tracker-and-assessments.md
+    ├── F-python-bridge.md
+    ├── G-framework-literacy-django-flask-fastapi.md
+    ├── H-career-and-job-readiness.md
+    └── I-shell-compatibility-card.md
 ```
 
-Each file is created when its phase begins. `book/README.md` and `PROGRESS.md` list everything planned.
+Each file is created when its turn comes. `book/README.md` and `PROGRESS.md` list everything planned. Numbers are stable identifiers so links never break; the **reading order** lives in `book/README.md`.
 
-## 7. Setup chapter scope
+## 7. Terminology
 
-`book/00-setup.md` covers, on Windows:
+| Term | Meaning |
+|---|---|
+| **Module** | A topic block in `PROMPT.md` (formerly "Phase" there) |
+| **Stage** | A grouping of chapters in this plan (formerly "Phase" here) |
+| **Chapter** | A file or folder under `book/` |
+| **Part** | A section of the roadmap file (`Python-Backend-Engineering-90-Days.md`) |
+| **Tier** | 🟢 Core, 🟡 Professional, 🔵 Optional |
+| **Planning files** | `PLAN.md`, `PROGRESS.md`, `PROMPT.md`, `book/README.md` (this was "Phase 0" in v1) |
 
-- What a terminal is; opening PowerShell; `pwd`, `ls`, `cd`, `mkdir`, `Ctrl+C`
-- Install Python 3.12+, verify `py --version` and `python --version`
-- Install `uv`, verify `uv --version`
-- Install Git, configure `user.name` and `user.email`, verify
-- Create a GitHub account; authenticate with PAT or SSH
-- Install VS Code and required extensions
-- Install Docker Desktop + WSL2; verify with `docker run hello-world`
-- PostgreSQL via Docker Compose; connect with `psql`; run `SELECT version();`
-- Native PostgreSQL alternative
-- `curl` verification
-- Project folder layout and “run from project root” rule
-- Windows issues: PATH, execution policy, `python` vs `py`, port conflicts
-- A final setup checklist with expected outputs
+## 8. Tiers
 
-## 8. Sync-first database track
+| Tier | Meaning | Contents |
+|---|---|---|
+| 🟢 **A — Core** | Employable backend developer | `00`–`09`, `12`, core sections of `13` and `14`; Projects P0, P1, P2 (core checkout) |
+| 🟡 **B — Professional** | Production, scale, recovery | `10`, `10a`, `11`, `15`–`20`; extended sections of `13`/`14`; Projects P3, P4, P5, X1 |
+| 🔵 **C — Optional** | Specialization | everything in `book/optional/` and Appendices F–I |
 
-- **Part 5:** `create_engine`, `Session`, `sessionmaker`, `select`, `selectinload`
-- **Part 6:** `def` endpoints with sync sessions; explain FastAPI’s threadpool
-- **Part 9:** convert the Task API to `async def`, `AsyncSession`, `asyncpg`, and explain the event loop, `await`, and blocking pitfalls
-- `book/README.md` explains this track so it does not conflict with the roadmap’s async-first wording
+Inside chapters `13` and `14`, mark sections 🟢 or 🟡 in the heading so a learner can skip the extended parts on a first pass.
 
-## 9. Phase plan
+## 9. Chapter map
 
-### Phase 1 — Foundations
+### Stage 1 — Foundations
 
-Chapters: `00-setup`, `01-web-fundamentals`, `02-git-and-first-deployment`, `03-sql-and-database-design`
+| Chapter | Tier | Focus |
+|---|---|---|
+| `00-setup` | 🟢 | Terminal and shells, Python, uv, Git, VS Code, Docker + WSL2, PostgreSQL, Ruff/mypy/pytest installed |
+| `01-web-fundamentals` | 🟢 | Internet, DNS, HTTP, TLS, REST, ETags, problem-details errors, SSE/WebSockets overview |
+| `02-git-and-first-deployment` | 🟢 | Git, GitHub PR, Render deploy, rollback (Project P0) |
+| `02a-linux-wsl2-and-shells` | 🟢 | WSL2 Ubuntu, filesystem and permissions, processes and signals, Bash, SSH, env vars, line endings, differences between PowerShell/CMD/Git Bash/Bash |
+| `03-sql-and-database-design` | 🟢 | ERD, DDL, constraints, joins, transactions intro, soft delete, normalization, e-commerce schema design |
 
-Outcome: tools installed, web fundamentals understood, Hello API deployed, real SQL queries run against PostgreSQL.
+### Stage 2 — Core backend
 
-### Phase 2 — Core backend
+| Chapter | Tier | Focus |
+|---|---|---|
+| `04-postgresql-engineering/` | 🟢 | See split below |
+| `05-python-sqlalchemy-alembic` | 🟢 | Sync models, sessions, relationships, loading strategies, pooling basics, migrations, expand/contract; just-in-time: generators, context managers, type hints |
+| `06-fastapi-fundamentals` | 🟢 | CRUD, validation, dependencies, sync sessions, pytest basics, Project P1 |
 
-Chapters: `04-postgresql-engineering`, `05-python-sqlalchemy-alembic`, `06-fastapi-fundamentals`
+**`04` split (D2)** — five topic files, each self-contained:
 
-Outcome: Task API with a real schema, migrations, CRUD endpoints, validation, and tests.
+| File | Content |
+|---|---|
+| `00-mental-model-and-lab` | ACID, MVCC, WAL, planner, autovacuum mental model; additive idempotent lab SQL; new terms |
+| `01-data-types-and-advanced-sql` | Data types (money = `NUMERIC`, time = `TIMESTAMPTZ`), CTEs, recursive CTEs, windows, `LATERAL`, `FILTER`, `GROUPING SETS`, views, materialized views, triggers, upsert, exclusion constraints |
+| `02-indexes-and-query-plans` | B-tree, partial, composite, covering, expression, GIN, BRIN; `EXPLAIN (ANALYZE, BUFFERS)`; slow-query lab |
+| `03-transactions-and-concurrency` | Transactions, savepoints, isolation, lost updates, row locks, `SKIP LOCKED`, advisory locks, deadlocks; labs M3 (double-booking) and M4 (ledger) |
+| `04-operations-and-security` | Vacuum, bloat, wraparound, backups, restores, PITR, pooling, roles, least privilege, RLS, SQL injection |
 
-### Phase 3 — Professional backend
+### Stage 3 — Professional backend
 
-Chapters: `07-professional-fastapi`, `08-auth-authorization-security`, `09-async-python-concurrency`
+| Chapter | Tier | Focus |
+|---|---|---|
+| `07-professional-fastapi` | 🟢 | Structure, middleware, errors (RFC 9457), settings, logging, request IDs, API design (cursor pagination, idempotency keys, long-running operations, deprecation) |
+| `08-auth-authorization-security` | 🟢 | Passwords, JWT/refresh rotation, sessions, RBAC/ABAC, OWASP, threat modeling (STRIDE), supply-chain hygiene, audit logging, privacy basics; local mail catcher, in-memory rate limiter, stubbed payments |
+| `09-async-python-concurrency` | 🟢 | Event loop, `AsyncSession` upgrade, HTTPX, timeouts, cancellation, GIL |
 
-Outcome: secure, structured API with auth, authorization, and a completed async upgrade.
+### Stage 4 — Production skills
 
-### Phase 4 — Production skills
+| Chapter | Tier | Focus |
+|---|---|---|
+| `10-caching-jobs-messaging` | 🟡 | Redis, caching patterns, Celery, lighter alternatives, Postgres `SKIP LOCKED` queue, outbox, retries and DLQ, rate limiter (M6) |
+| `10a-realtime-websockets-sse` | 🟡 | WebSockets, SSE, presence, fan-out with Redis Pub/Sub, Project P3 chat |
+| `11-files-email-integrations-search` | 🟡 | Uploads, S3 and pre-signed URLs, SMTP and SPF/DKIM/DMARC, webhooks (M5), bulk import/export (M2), PostgreSQL full-text search |
+| `12-testing-code-quality` | 🟢 | pytest depth, test databases, testcontainers, Hypothesis, Schemathesis, Playwright, CI checks, inherited-codebase lab (M7) |
+| `13-deployment-devops` | 🟢/🟡 | Docker, Compose, Nginx, HTTPS, CI/CD, zero-downtime migrations; 🟡 blue-green/rolling, container security, one concrete cloud path |
+| `14-observability` | 🟢/🟡 | Structured logs, health checks, metrics; 🟡 traces, OpenTelemetry, SLOs, alerting, postmortems |
 
-Chapters: `10-caching-jobs-messaging`, `11-files-email-integrations-search`, `12-testing-code-quality`, `13-deployment-devops`, `14-observability`
+### Stage 5 — Scale and capstones
 
-Outcome: production-style API with caching, background jobs, files, email, tests, CI/CD, and observability.
+| Chapter | Tier | Focus |
+|---|---|---|
+| `15-performance-load-testing` | 🟡 | Locust, k6, profiling (`cProfile`, `py-spy`), capacity planning |
+| `16-database-scaling-ha` | 🟡 | Pools and PgBouncer, replicas, partitioning, sharding awareness, CQRS |
+| `17-disaster-recovery` | 🟡 | Backups, WAL archiving, PITR, RPO/RTO, drills, game day (X1) |
+| `18-advanced-architecture` | 🟡 | Layered and clean architecture, DDD, modular monolith, ADRs |
+| `19-system-design-distributed-systems` | 🟡 | CAP, sagas, trade-offs, system-design exercises |
+| `20-capstone-projects` | 🟡 | Projects P4 and P5 plus project index |
 
-### Phase 5 — Scale and capstones
+### Optional and appendices
 
-Chapters: `15-performance-load-testing`, `16-database-scaling-ha`, `17-disaster-recovery`, `18-advanced-architecture`, `19-system-design-distributed-systems`, `20-capstone-projects`, plus appendices.
+`book/optional/*` and Appendices A–I as listed in section 6.
 
-Outcome: load-tested, scalable, recoverable system designs and completed portfolio projects.
+## 10. Setup chapter scope (`00-setup`)
 
-## 10. Definition of done per chapter
+On Windows, covering:
+
+- What a terminal is; the four shells you may meet (PowerShell, CMD, Git Bash, WSL2 Bash); opening each; `pwd`, `ls`/`dir`, `cd`, `mkdir`, `Ctrl+C`
+- Python 3.12+; `py --version` and `python --version`
+- `uv`; Git (identity); GitHub account and authentication (PAT or SSH); VS Code and extensions
+- Docker Desktop + WSL2; `docker run hello-world`
+- PostgreSQL via Docker Compose; connect with `psql`; `SELECT version();`; native PostgreSQL alternative
+- `curl` verification (including the PowerShell `curl` alias trap and `curl.exe`)
+- Install and verify Ruff, mypy, and pytest (used from chapter 05)
+- Project folder layout; "run from project root" rule
+- Windows issues: PATH, execution policy, `python` vs `py`, port conflicts, line endings
+- Final checklist with expected outputs
+
+## 11. Project catalog
+
+| ID | Project | Chapter | Tier |
+|---|---|---|---|
+| P0 | Hello API deployed to a PaaS | `02` | 🟢 |
+| P1 | Task Management API (CRUD, auth-ready, tests, later Dockerized) | `05`–`07`, deployed in `13` | 🟢 |
+| P2 | Secure E-commerce Backend (auth, RBAC, cart, transaction-safe checkout; real email and payment webhooks arrive in `11`) | `08`, extended `10`/`11` | 🟢 → 🟡 |
+| P3 | Real-time chat | `10a` | 🟡 |
+| P4 | Scalable multi-tenant SaaS backend | `15`, `16`, `20` | 🟡 |
+| P5 | Order processing capstone: **modular monolith plus two extracted services** (not six) | `18`, `19`, `20` | 🟡 |
+| X1 | Game day: break a deployed system, diagnose from alerts and runbooks, write a postmortem | `17` | 🟡 |
+| X2 | Document Q&A API with pgvector | `optional/llm-apis-and-pgvector` | 🔵 |
+
+**Mini-projects** (each is a short project spec): M1 URL shortener with analytics (`10`); M2 bulk CSV/Excel import and export service (`11`); M3 booking system that prevents double-booking (`04/03`); M4 wallet/ledger with idempotency keys (`04/03`, revisited in `16`); M5 outgoing webhook delivery service (`11`); M6 token-bucket rate limiter in Redis (`10`); M7 inherited-codebase lab: characterization tests, then refactor (`12`).
+
+**Module projects from `PROMPT.md`:** REST contract (`01`), professional repository (`02`), e-commerce database design (`03`), slow-database optimization (`04/02`), SQLAlchemy app (`05`), concurrent API (`09`), modular-monolith refactor (`18`), product search (`11`), load test (`15`), DR simulation (`17`). The optional CLI task manager is a Python self-check, not a required project.
+
+## 12. Sync-first database track
+
+- **Chapter 05:** `create_engine`, `Session`, `sessionmaker`, `select`, `selectinload`
+- **Chapter 06:** `def` endpoints with sync sessions; FastAPI's threadpool
+- **Chapter 09:** convert the Task API to `async def`, `AsyncSession`, `asyncpg`; the event loop, `await`, blocking pitfalls
+- `PROMPT.md` lists "Async SQLAlchemy" in Module 6 as a preview only; full treatment is chapter 09
+
+## 13. Stage plan and outcomes
+
+| Stage | Chapters | Outcome |
+|---|---|---|
+| 1 Foundations | `00`, `01`, `02`, `02a`, `03` | Tools installed, web fundamentals understood, Hello API deployed, Linux/WSL2 comfortable, real SQL run against PostgreSQL |
+| 2 Core backend | `04`, `05`, `06` | Task API with a real schema, migrations, CRUD, validation, and pytest tests |
+| 3 Professional | `07`, `08`, `09` | Structured, secure API with auth, authorization, and the async upgrade |
+| 4 Production | `10`, `10a`, `11`, `12`, `13`, `14` | Caching, jobs, real time, files, email, tests, CI/CD, observability |
+| 5 Scale | `15`–`20` | Load-tested, scalable, recoverable systems and portfolio capstones |
+
+## 14. Definition of done per chapter
 
 - A beginner on a clean Windows machine can follow it end to end.
-- Every new term is defined before it is used.
-- Every command says where to run it and what output to expect.
+- Every new term is defined before use; every concept has an analogy.
+- Every command states **which shell** and what output to expect; shell-sensitive commands include variants.
 - Every code block has a file path and an explanation.
+- Production considerations and Security notes sections present.
 - At least three realistic common errors with fixes.
-- At least five exercises with full solutions.
-- Recall questions and a spaced-repetition plan.
-- Quick-reference section at the end.
-- Commands tested on Windows; versions recorded.
-- Markdown validation passes: balanced `details`, even fences, valid anchors, no TODOs.
+- At least five exercises, each with a hint ladder and a full solution.
+- **Active recall per major section:** 5 basic, 5 conceptual, 3 coding, 2 real-world scenario, 1 "explain it to a child". Chapter-level floor: at least 8 recall questions in total.
+- Flashcards present and exported to `book/revision/`.
+- Spaced-repetition plan: day 1/3/7/14/30/60.
+- Further-resources section with difficulty levels; every URL checked.
+- Quick-reference section.
+- Commands tested; versions and shells recorded in `PROGRESS.md`. Anything not run is labeled `NOT YET RUN` in the chapter. A chapter with untested items cannot be `Done` unless the Decision log records a waiver.
+- Markdown validation passes: balanced `details`, even fences, valid anchors, Mermaid fences open with a valid diagram keyword, no TODOs.
 
-## 11. Verification and testing
+## 15. Verification and testing
 
-- Test environment: Windows, PowerShell, Python 3.13.7, uv 0.12.7, Git 2.50.1, Docker 29.8.2, psql 18.1.
-- The curriculum targets Python 3.12+ and PostgreSQL 16+, but examples are verified on newer versions.
+- **Primary test environment:** Windows, PowerShell, Python 3.13.7, uv 0.12.7, Git 2.50.1, Docker 29.8.2 (installed; engine not running in earlier sessions), psql 18.1.
+- **Shell matrix (D4):** shell-sensitive commands (environment variables, venv activation, line continuation, quoting JSON, path separators, `curl`) are spot-tested in PowerShell, CMD, and Git Bash. Linux and Docker chapters are tested in WSL2 Ubuntu.
+- The curriculum targets Python 3.12+ and PostgreSQL 16+; examples are verified on newer versions.
 - Do not publish invented terminal output. Run the command and paste the real output, redacting personal paths and usernames.
-- For cloud UIs, describe exact clicks and expected screen text, with a note that provider UIs can change.
-- After each chapter, run the Markdown validation script and record the result in `PROGRESS.md`.
+- For cloud UIs, describe exact clicks and expected screen text, with a note that provider UIs change.
+- After each chapter, run the Markdown validation script and record the result in `PROGRESS.md`, including the shell used.
 
-## 12. Installation conventions (Windows-first)
+## 16. Installation conventions (Windows-first, shell-aware)
 
-- Prefer `winget` where a reliable package exists.
-- If `winget` is unavailable, link to the official installer.
+- Prefer `winget` where a reliable package exists; otherwise link the official installer.
 - After installing a CLI tool, close and reopen the terminal before verifying.
 - Verify with `--version` and show the expected shape of the output.
 - If a command is not found, check PATH before reinstalling.
-- For Python virtual environments, show PowerShell, CMD, and Git Bash activation.
-- For PostgreSQL, use Docker Compose as the primary path and native installation as an alternative.
-- For Docker, require WSL2 and verify with `docker run hello-world`.
+- Show virtual environment activation for PowerShell, CMD, Git Bash, and WSL2 Bash.
+- PostgreSQL: Docker Compose is primary, native installation is the alternative. **The Docker path must be verified at runtime before chapters that depend on it become `Done`.**
+- Docker requires WSL2; verify with `docker run hello-world`.
+- From chapter `02a` onward, tell the reader when Linux-flavored work is best done inside WSL2.
 
-## 13. Command and code conventions
+## 17. Command and code conventions
 
-- `RUN IN: PowerShell` — terminal command on Windows.
-- `RUN IN: psql` — command inside the PostgreSQL shell.
-- `FILE:` — create or edit this file.
-- `BROWSER:` — open this URL.
-- `DOCKER:` — Docker or Docker Compose command.
-- `EXPECTED:` — sample successful output.
-- `CHECKPOINT:` — stop and verify before continuing.
-- Do not prefix commands with `$`; it confuses beginners who copy-paste.
+Labels (an emoji may precede a label for navigation, but the text label is always present):
+
+| Label | Meaning |
+|---|---|
+| `RUN IN: Any shell` | Works identically in PowerShell, CMD, Git Bash, and WSL2 Bash (e.g., `git`, `uv`, `docker`, `psql`, `python`) |
+| `RUN IN: PowerShell` | Windows PowerShell only |
+| `RUN IN: CMD` | Windows Command Prompt only |
+| `RUN IN: Git Bash` | Git for Windows Bash |
+| `RUN IN: WSL2 (Bash)` | Ubuntu in WSL2 |
+| `RUN IN: psql` | Inside the PostgreSQL shell |
+| `FILE:` | Create or edit this file |
+| `BROWSER:` | Open this URL |
+| `DOCKER:` | Docker or Compose command |
+| `EXPECTED:` | Real sample output |
+| `CHECKPOINT:` | Stop and verify |
+| `NOT YET RUN:` | Documented but not executed by the author |
+
+Rules:
+
+- **Prefer "Any shell" commands.** Where shells differ, show a matrix with one row per shell. Known differences to cover: environment variables (`$env:X`, `set X=`, `export X=`), line continuation (`` ` ``, `^`, `\`), quoting JSON for `curl`, `curl` vs `curl.exe` in PowerShell, path separators, `ls` vs `dir`, venv activation scripts, and line endings (CRLF vs LF).
+- Do not prefix commands with `$`; it confuses copy-paste.
 - Replace placeholders such as `<your-name>` and `<project-folder>`.
-- Run commands from the project root unless the step says otherwise.
-- Use relative paths in examples and state the current directory.
-- Break long commands into multiple lines with clear explanations.
+- Run commands from the project root unless the step says otherwise; show the current directory.
+- Break long commands into multiple lines with explanations.
+- **Money is `NUMERIC`, time is UTC `TIMESTAMPTZ`** in all examples.
+- Mermaid diagrams: allowed for flowcharts, sequence, ER, architecture, and deployment; every diagram has a one-sentence caption so it still makes sense if rendering fails.
 
-## 14. External resources
+## 18. External resources
 
-- Official documentation first.
-- MDN for web fundamentals.
-- freeCodeCamp and Real Python for tutorials.
-- roadmap.sh for orientation.
+- Official documentation first; MDN for web; freeCodeCamp and Real Python for tutorials; roadmap.sh for orientation.
 - No paywalled Medium links as required reading.
-- Put “Read more” links at the end of a section, not in the middle of a step.
+- "Read more" links go at the end of a section, not mid-step.
+- Each resource lists what it teaches, why it is useful, which chapter it belongs to, and difficulty. The URL list in `PROMPT.md` is a starting point and must be re-verified before publication.
 
-## 15. Risks and mitigations
+## 19. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Scope is book-sized | Phase the work; update `PROGRESS.md` every session |
-| Roadmap and book drift | `book/README.md` explains the sync-first track and links back |
-| Cloud UI changes | Use text steps, expected screen text, and note that UIs change |
-| Free tiers change | Mark free options as “check current limits” |
-| Windows differences | Test on Windows; add macOS/Linux notes |
-| Async complexity | Teach sync first; upgrade in Part 9 |
-| Broken Markdown | Validate anchors, fences, and `details` after every chapter |
+| Scope is book-sized | Tiers, phased work, `PROGRESS.md` updated every session |
+| Review backlog; a template change forces rework on many chapters | **Work-in-progress limit:** at most 3 chapters in `Review` at once; do not start a new chapter while above the limit unless the Decision log records a waiver |
+| Roadmap, PROMPT, and book drift | Precedence rule at the top; `book/README.md` explains the sync-first track |
+| Docker primary path untested | Pending-verification queue in `PROGRESS.md`; test before marking dependent chapters `Done` |
+| Shell differences | Shell matrix and Appendix I; spot-test in PowerShell, CMD, Git Bash |
+| Cloud UI and free-tier changes | Text steps, expected screen text, "check current limits" |
+| Async complexity | Sync first; upgrade in chapter 09 |
+| Over-complex stack | Tiers; simplest-tool-first; optional chapters isolated in `book/optional/` |
+| Broken Markdown | Validate anchors, fences, `details`, Mermaid after every chapter |
+| Course length vs. the "90 days" title | Core route (Tier A) targets 13 weeks; the full route is longer. Pace estimates must be validated with a pilot reader |
 
-## 16. Progress tracking
+## 20. Progress tracking and review gate
 
 - `PROGRESS.md` is the live source of truth.
-- Statuses: **Planned → Draft → Testing → Review → Done**.
-- Update the status table, per-chapter checklist, and verification log after each work session.
-- Do not mark a chapter **Done** until it passes the definition of done.
+- Statuses: **Planned → Draft → Testing → Review → Done.**
+- Update the status table, per-chapter checklist, pending-verification queue, and verification log after each session.
+- Do not mark a chapter **Done** until it passes section 14.
+- Decisions are recorded in the `PROGRESS.md` Decision log.
 
-## 17. Next action
+## 21. Retrofit plan: Template v1 → v2 for chapters `00`–`04`
 
-Phase 0 is complete. `book/00-setup.md`, `book/01-web-fundamentals.md`, `book/02-git-and-first-deployment.md`, and `book/03-sql-and-database-design.md` are written and in review.
+Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 
-Next: review all four chapters, run the Docker/PostgreSQL, `curl`, GitHub, Render, and SQL labs, mark them **Done**, then write `04-postgresql-engineering.md`.
+1. **Split `04`** into the folder structure in section 9 (no content is deleted; sections are redistributed and each file gets its own errors, exercises, recall, and quick reference). **Done 2026-11-24** — see `book/04-postgresql-engineering/README.md`; old single file removed.
+2. **Shell audit** of `00`–`04`: confirm every command carries a shell label; add CMD and Git Bash variants where commands differ; add the `curl.exe` note.
+3. **Add** to each: analogy, production considerations, security notes, flashcards, further resources, Mermaid diagrams where useful.
+4. **Convert exercises** to the hint-ladder format (keep the existing full solutions as the final collapsible).
+5. **Extend recall** to the per-section set in section 14.
+6. **Re-validate** Markdown and links; log in `PROGRESS.md`.
+
+## 22. Next action
+
+1. Review these v2 planning files and confirm decision D6 and the proposed additions.
+2. Clear the pending-verification queue in `PROGRESS.md` (Docker runtime first).
+3. Split `04` (**done**) and retrofit `00`–`04` (section 21).
+4. Review `00`–`04` and mark them `Done`.
+5. Write `02a-linux-wsl2-and-shells.md`.
+6. Write `05-python-sqlalchemy-alembic.md` using Template v2.

@@ -2113,7 +2113,7 @@ The key lesson: **the schema is part of the application contract**. The ORM in P
 
 ## Next
 
-Next chapter: [04-postgresql-engineering.md](04-postgresql-engineering.md). You will go deeper into indexes, `EXPLAIN`, transactions, isolation levels, locks, and performance.
+Next chapter: [04 PostgreSQL Engineering](04-postgresql-engineering/README.md). You will go deeper into data types, advanced SQL, indexes, `EXPLAIN`, transactions, isolation levels, locks, operations, and security.
 
 ## Resources
 

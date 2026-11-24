@@ -1,0 +1,618 @@
+# 04/00 — The Mental Model and the Lab
+
+> **You are here:** [04 overview](README.md) → **00 Mental model and lab** → [01 Data types and advanced SQL](01-data-types-and-advanced-sql.md)
+
+This file gives you the four ideas that explain most PostgreSQL behavior, then builds the lab database the rest of chapter 04 uses. Do not skip the lab: every later file assumes these tables, columns, and rows exist.
+
+## What you will build
+
+- A mental model of ACID, MVCC, WAL, the planner, and autovacuum.
+- Lab-only columns and tables on top of the `taskapi` database from chapter 03.
+- About 100,000 task rows.
+- An audit table, a category tree, and a job queue.
+
+## Why it matters
+
+PostgreSQL is not magic, and it is not a black box. Four mechanisms explain why it stays correct and where it gets slow:
+
+- `ACID` decides what a transaction guarantees.
+- `MVCC` lets readers and writers work at the same time.
+- `WAL` makes committed data survive a crash.
+- The planner and autovacuum decide whether queries stay fast over time.
+
+If you understand these four, most surprises become predictable.
+
+## New terms
+
+| Term | Meaning |
+|---|---|
+| **Planner** | PostgreSQL component that chooses how to execute a query. |
+| **Cost** | The planner's estimate of work. It is not milliseconds. |
+| **Statistics** | Summaries PostgreSQL keeps about column values. The planner uses them to estimate rows. |
+| **`ANALYZE`** | Refresh table statistics. |
+| **`VACUUM`** | Reclaim space from dead row versions. |
+| **Autovacuum** | Background process that runs `VACUUM` and `ANALYZE` automatically. |
+| **Bloat** | Space used by dead rows or old index entries that has not been reclaimed. |
+| **WAL** | Write-ahead log. PostgreSQL writes changes there before changing data files. |
+| **MVCC** | Multi-version concurrency control. Readers see a snapshot and do not block writers. |
+| **Snapshot** | The set of row versions visible to one statement or transaction. |
+| **Dead tuple** | An old row version that is no longer visible but still occupies space. |
+| **Transaction** | A group of statements that commit or roll back together. |
+| **`pg_stat_activity`** | Live view of sessions and queries. |
+| **`pg_stat_statements`** | Aggregated query performance statistics. Requires configuration. |
+
+Index, lock, and security terms are defined in the file that first uses them.
+
+## Before you start
+
+You need:
+
+- Chapter 03 completed.
+- The `taskapi` database with the six tables from chapter 03.
+- Docker Desktop running, or a local PostgreSQL 15+ installation.
+- About 2 GB of free disk space. The lab uses roughly 50–100 MB, but indexes and backups need room.
+- Two terminal windows for the later concurrency labs.
+- A text editor for `sql/04-lab.sql`.
+
+Start the database.
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose up -d db
+```
+
+Verify it is running.
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose exec db psql -U taskapi -d taskapi -c "SELECT count(*) AS tasks FROM tasks;"
+```
+
+Expected output:
+
+```text
+ tasks
+-------
+     5
+(1 row)
+```
+
+Your count may be different if you added rows in chapter 03 exercises. That is fine.
+
+If you use a local PostgreSQL instead of Docker, replace every command of the form:
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose exec db psql -U taskapi -d taskapi
+```
+
+with:
+
+**RUN IN: Any shell**
+
+```text
+psql -h localhost -p 5433 -U taskapi -d taskapi
+```
+
+The host port `5433` is the one used in chapter 03 to avoid the native PostgreSQL service on `5432`.
+
+> **Warning:** Some commands in this chapter change data or take locks. Run them on the lab database, not on a production database. The `EXPLAIN ANALYZE` examples on writes are wrapped in a transaction and rolled back.
+
+---
+
+## Part A — The mental model
+
+Before commands, you need a model. Four ideas explain most PostgreSQL behavior.
+
+### A1. ACID in one page
+
+| Property | Guarantee | What breaks it |
+|---|---|---|
+| **Atomicity** | A transaction either commits completely or has no effect. | A partial write without a transaction. |
+| **Consistency** | Constraints are true at commit time. | Disabling constraints or bypassing the database. |
+| **Isolation** | Concurrent transactions do not see each other's uncommitted work. | Choosing a weaker isolation level than the invariant needs. |
+| **Durability** | A committed transaction survives a crash. | `fsync=off`, broken disks, or restoring the wrong backup. |
+
+PostgreSQL gives you all four by default. You can weaken some of them for speed, but you must know what you are trading.
+
+### A2. MVCC: readers do not block writers
+
+PostgreSQL uses **MVCC** (multi-version concurrency control).
+
+When you update a row, PostgreSQL does not overwrite it in place. It writes a new row version and marks the old version as no longer visible to new transactions.
+
+That means:
+
+- A reader sees a consistent snapshot.
+- A reader does not block a writer.
+- A writer does not block a reader.
+- Two writers updating the same row still conflict; one waits for the other.
+
+The old row versions are called **dead tuples**. They still occupy disk space until `VACUUM` reclaims them.
+
+This is why:
+
+- `DELETE` does not immediately shrink the table file.
+- `UPDATE` can make a table grow.
+- `VACUUM` matters for both space and performance.
+- A long-running transaction can hold back cleanup and cause bloat.
+
+### A3. WAL: durability and crash recovery
+
+PostgreSQL writes changes to the **write-ahead log** (WAL) before it writes the data files.
+
+On commit, the WAL record is flushed to disk (with `fsync`). If the server crashes, PostgreSQL replays the WAL to recover committed transactions.
+
+WAL also powers:
+
+- Streaming replication.
+- Point-in-time recovery (PITR).
+- Logical decoding.
+
+The practical rules:
+
+- Never disable `fsync` in production.
+- Monitor WAL disk usage.
+- Back up WAL if you need point-in-time recovery.
+- A replica is not a backup by itself.
+
+### A4. The planner is an economist
+
+The **planner** chooses an execution plan by estimating cost.
+
+It looks at:
+
+- Table and index sizes.
+- Column statistics from `ANALYZE`.
+- Selectivity of `WHERE` conditions.
+- Available indexes.
+- Sort and join costs.
+- `random_page_cost`, `work_mem`, and other settings.
+
+The cost is an abstract number, not milliseconds. A plan with cost `100` is not "100 ms." Compare plans, not absolute costs.
+
+The planner can be wrong when:
+
+- Statistics are stale.
+- Columns are correlated but PostgreSQL assumes independence.
+- A query uses a function on an indexed column.
+- A table is very small.
+- A prepared statement gets a generic plan that fits poorly.
+
+You will learn to read its choices with `EXPLAIN` in [02 Indexes and query plans](02-indexes-and-query-plans.md).
+
+### A5. Autovacuum is part of correctness
+
+**Autovacuum** is a background process that:
+
+- Reclaims dead tuples.
+- Updates statistics.
+- Helps prevent transaction ID wraparound.
+
+It is not optional. Do not disable it. For large or busy tables, tune it.
+
+A useful monitoring query:
+
+**RUN IN: psql**
+
+```sql
+SELECT relname,
+       n_live_tup,
+       n_dead_tup,
+       last_autovacuum,
+       last_autoanalyze
+FROM pg_stat_user_tables
+ORDER BY n_dead_tup DESC
+LIMIT 10;
+```
+
+If `n_dead_tup` is large and `last_autovacuum` is old, investigate.
+
+### Checkpoint A
+
+You can explain:
+
+- Why a reader does not block a writer.
+- Why `DELETE` does not shrink a table immediately.
+- Why stale statistics can produce a bad plan.
+- Why autovacuum is not optional.
+
+---
+
+## Part C — Build the lab
+
+The lab adds columns and tables to the `taskapi` database. It does not replace chapter 03.
+
+### C1. Create `sql/04-lab.sql`
+
+In PowerShell, from the project root:
+
+**RUN IN: PowerShell**
+
+```powershell
+New-Item -ItemType Directory -Force sql
+```
+
+Create `sql/04-lab.sql` in VS Code and paste this:
+
+**FILE: sql/04-lab.sql**
+
+```sql
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS priority_score INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS tenant_id UUID;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0;
+
+UPDATE tasks
+SET tenant_id = CASE
+    WHEN owner_id = '11111111-1111-4111-8111-111111111111'::uuid
+      OR owner_id = '22222222-2222-4222-8222-222222222222'::uuid
+    THEN '99999999-9999-4999-8999-999999999999'::uuid
+    ELSE '88888888-8888-4888-8888-888888888888'::uuid
+END
+WHERE tenant_id IS NULL;
+
+ALTER TABLE tasks ALTER COLUMN tenant_id SET NOT NULL;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM tasks WHERE title = 'Seed task 1') THEN
+        INSERT INTO tasks (
+            project_id, owner_id, title, description, status, priority,
+            priority_score, tenant_id, created_at
+        )
+        SELECT
+            CASE WHEN g % 2 = 0
+                 THEN 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+                 ELSE 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid END,
+            CASE WHEN g % 3 = 0
+                 THEN '11111111-1111-4111-8111-111111111111'::uuid
+                 WHEN g % 3 = 1
+                 THEN '22222222-2222-4222-8222-222222222222'::uuid
+                 ELSE '33333333-3333-4333-8333-333333333333'::uuid END,
+            'Seed task ' || g,
+            'Description for task ' || g,
+            CASE WHEN g % 10 = 0 THEN 'done'::task_status
+                 WHEN g % 10 < 4 THEN 'in_progress'::task_status
+                 WHEN g % 10 < 8 THEN 'todo'::task_status
+                 ELSE 'archived'::task_status END,
+            CASE WHEN g % 5 = 0 THEN 'urgent'::task_priority
+                 WHEN g % 5 = 1 THEN 'high'::task_priority
+                 WHEN g % 5 = 2 THEN 'medium'::task_priority
+                 ELSE 'low'::task_priority END,
+            g % 100,
+            CASE WHEN g % 2 = 0
+                 THEN '99999999-9999-4999-8999-999999999999'::uuid
+                 ELSE '88888888-8888-4888-8888-888888888888'::uuid END,
+            now() - (g || ' minutes')::interval
+        FROM generate_series(1, 100000) AS g;
+    END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS task_history (
+    id BIGSERIAL PRIMARY KEY,
+    task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    old_status task_status,
+    new_status task_status NOT NULL,
+    changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    parent_id INTEGER REFERENCES categories(id)
+);
+
+INSERT INTO categories (id, name, parent_id) VALUES
+(1, 'Work', NULL),
+(2, 'Personal', NULL),
+(3, 'Backend', 1),
+(4, 'Database', 3),
+(5, 'Indexes', 4)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS jobs (
+    id BIGSERIAL PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'running', 'done', 'failed')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM jobs) THEN
+        INSERT INTO jobs (status)
+        SELECT 'pending' FROM generate_series(1, 100);
+    END IF;
+END $$;
+
+ANALYZE;
+```
+
+What each part does:
+
+- `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` adds lab columns without failing if you re-run.
+- `tenant_id` is added nullable, backfilled, then made `NOT NULL`. This is the safe migration pattern from chapter 03.
+- The `DO` block loads 100,000 rows only once.
+- `task_history` supports the trigger lab.
+- `categories` supports the recursive CTE lab.
+- `jobs` supports the `SKIP LOCKED` lab.
+- `ANALYZE` refreshes statistics after the bulk load.
+
+### C2. Run the lab setup
+
+Copy the file into the database container.
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose cp sql/04-lab.sql db:/tmp/04-lab.sql
+```
+
+Run it.
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose exec db psql -U taskapi -d taskapi -f /tmp/04-lab.sql
+```
+
+Expected output:
+
+```text
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 5
+ALTER TABLE
+DO
+CREATE TABLE
+CREATE TABLE
+INSERT 0 5
+CREATE TABLE
+DO
+ANALYZE
+```
+
+The exact `UPDATE` count depends on how many tasks you had. The important part is that every statement succeeds.
+
+If you re-run the file later, you will see notices such as:
+
+```text
+NOTICE:  column "description" of relation "tasks" already exists, skipping
+```
+
+That is normal. The `IF NOT EXISTS` clauses make the script safe to repeat.
+
+### C3. Verify the lab
+
+**RUN IN: psql**
+
+```sql
+SELECT count(*) AS tasks,
+       count(*) FILTER (WHERE status = 'todo') AS todo,
+       count(DISTINCT tenant_id) AS tenants
+FROM tasks;
+```
+
+Expected output:
+
+```text
+ tasks  | todo  | tenants
+--------+-------+---------
+ 100005 | 40002 |       2
+(1 row)
+```
+
+Your count may be `100005` because the five chapter 03 tasks are still there. The seed added 100,000 more.
+
+Check the size.
+
+**RUN IN: psql**
+
+```sql
+SELECT pg_size_pretty(pg_total_relation_size('tasks')) AS tasks_total_size;
+```
+
+Expected output:
+
+```text
+ tasks_total_size
+------------------
+ 43 MB
+(1 row)
+```
+
+Your size may differ slightly. It will grow as you add indexes.
+
+### Checkpoint C
+
+- `tasks` has about 100,000 rows.
+- `task_history`, `categories`, and `jobs` exist.
+- `tenant_id` has two values.
+- `ANALYZE` has run.
+
+Do not continue until this is true.
+
+---
+
+## What just happened
+
+You built a mental model and a lab:
+
+- ACID tells you what a transaction guarantees.
+- MVCC explains why readers do not block writers and why dead tuples accumulate.
+- WAL explains durability and crash recovery.
+- The planner chooses plans from statistics and cost.
+- Autovacuum keeps space and statistics healthy.
+- The `taskapi` database now has 100,000 rows, a `task_history` table, a `categories` tree, and a `jobs` queue.
+
+## Common errors
+
+### 1. `relation "tasks" does not exist`
+
+```text
+ERROR:  relation "tasks" does not exist
+```
+
+**Cause:** You are connected to the wrong database or the wrong schema.
+
+**Fix:** Check `\conninfo`, `\dt`, and `SHOW search_path;`.
+
+### 2. `column "..." does not exist`
+
+```text
+ERROR:  column "tenant_id" does not exist
+```
+
+**Cause:** The schema does not match the code. A migration may not have run.
+
+**Fix:** Run `\d tasks`, apply migrations, and verify the database you are connected to.
+
+### 3. `duplicate key value violates unique constraint`
+
+```text
+ERROR:  duplicate key value violates unique constraint "users_email_key"
+```
+
+**Cause:** The row already exists. If you re-run a seed script without `ON CONFLICT`, this is expected.
+
+**Fix:** Use `ON CONFLICT` for an idempotent write, or check first. Do not catch and ignore the error without understanding it.
+
+## Practice
+
+Do the exercise before opening the solution. Use the lab database.
+
+### Exercise 1 — Verify the lab
+
+Write one query that returns:
+
+- Total tasks.
+- Open tasks (`todo`, not deleted).
+- Number of distinct tenants.
+
+<details>
+<summary>Hint 1 — direction</summary>
+
+You need three aggregates in one `SELECT`. Two are `count(*)` variants; one uses `count(DISTINCT ...)`.
+
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+
+Use `count(*)` for the total and `count(*) FILTER (WHERE ...)` for the open count. Count tenants with `count(DISTINCT tenant_id)`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+**RUN IN: psql**
+
+```sql
+SELECT count(*) AS tasks,
+       count(*) FILTER (WHERE status = 'todo' AND deleted_at IS NULL) AS open_tasks,
+       count(DISTINCT tenant_id) AS tenants
+FROM tasks;
+```
+
+Expected: about `100005`, `40002`, `2`. Your exact numbers may differ because of chapter 03 rows and later updates.
+
+</details>
+
+## Active recall
+
+Answer with the book closed. Then check.
+
+<details>
+<summary>1. What does MVCC let readers do?</summary>
+
+Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
+
+</details>
+
+<details>
+<summary>2. Why does `DELETE` not shrink the table file?</summary>
+
+It marks row versions dead. `VACUUM` reclaims the space for reuse, but the file does not shrink. `VACUUM FULL` rewrites the table and can shrink it, but it locks the table.
+
+</details>
+
+<details>
+<summary>3. Why is autovacuum part of correctness, not just maintenance?</summary>
+
+Dead tuples accumulate, statistics go stale, and transaction IDs advance toward wraparound. Autovacuum reclaims space, refreshes statistics, and prevents wraparound problems.
+
+</details>
+
+<details>
+<summary>4. Why is planner cost not measured in milliseconds?</summary>
+
+Cost is an abstract estimate built from statistics and settings such as `random_page_cost`. It is useful for comparing plans, not for predicting wall-clock time.
+
+</details>
+
+## Flashcards
+
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-00-001` to `04-00-012`.
+
+| # | Front | Back |
+|---|---|---|
+| 1 | What does ACID stand for? | Atomicity, Consistency, Isolation, Durability. |
+| 2 | What does atomicity guarantee? | All statements in a transaction commit together or none do. |
+| 3 | What problem does MVCC solve? | Readers see a consistent snapshot without blocking writers, and writers do not block readers. |
+| 4 | Why does `UPDATE` create a new row version? | MVCC keeps the old version visible to existing snapshots until it is no longer needed. |
+| 5 | What is the write-ahead log (WAL)? | An append-only log of changes written before data files, used for crash recovery and replication. |
+| 6 | What does the query planner use to choose a plan? | Statistics and cost estimates for access paths, joins, and sorting. |
+| 7 | Why might the planner choose a sequential scan over an index? | The table is small or the query needs a large fraction of rows, so a scan is cheaper. |
+| 8 | What does autovacuum do? | Removes dead tuples, updates statistics, and helps prevent transaction ID wraparound. |
+| 9 | What happens to a deleted row before vacuum runs? | The tuple remains as a dead version and its space is not yet reusable. |
+| 10 | What is the difference between `EXPLAIN` and `EXPLAIN ANALYZE`? | `EXPLAIN` shows the estimated plan; `EXPLAIN ANALYZE` executes the query and shows actual times and rows. |
+| 11 | What does `pg_stat_activity` show? | Current sessions, their state, waits, and running queries. |
+| 12 | Why should lab SQL be idempotent? | It can be re-run safely without duplicate rows or errors. |
+
+## Quick reference
+
+### Connection and inspection
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose exec db psql -U taskapi -d taskapi
+```
+
+**RUN IN: Any shell**
+
+```text
+psql -h localhost -p 5433 -U taskapi -d taskapi
+```
+
+| Task | Command |
+|---|---|
+| List tables | `\dt` |
+| Describe a table | `\d tasks` |
+| List indexes | `\di` |
+| Show privileges | `\dp tasks` |
+| Show connection info | `\conninfo` |
+| Time queries | `\timing` |
+| Refresh statistics | `ANALYZE tasks;` |
+| Reclaim dead tuples | `VACUUM (ANALYZE) tasks;` |
+
+### Mental-model checklist
+
+- [ ] I can explain ACID in one sentence per property.
+- [ ] I can explain why MVCC avoids reader/writer blocking.
+- [ ] I can explain what WAL is for.
+- [ ] I can explain why the planner can be wrong.
+- [ ] I can explain why autovacuum is not optional.
+
+## Next
+
+Next file: [01 Data types and advanced SQL](01-data-types-and-advanced-sql.md). You will choose types deliberately and replace application loops with CTEs, window functions, and triggers.

@@ -7,20 +7,34 @@
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](../Python-Backend-Engineering-90-Days.md) |
 | Plan | [PLAN.md](../PLAN.md) |
 | Progress | [PROGRESS.md](../PROGRESS.md) |
+| Curriculum contract | [PROMPT.md](../PROMPT.md) |
 
 ## What this book is
 
 The roadmap tells you **what** to learn and **when**. This guided course tells you **why**, **where**, **how**, and **how to verify** it.
 
-You will install real tools, run real commands, see real output, fix real errors, and build projects one step at a time.
+You will install real tools, run real commands, see real output, fix real errors, and build projects one step at a time. The goal is not just to write FastAPI endpoints. It is to engineer backends that are reliable, secure, maintainable, observable, recoverable, and scalable.
 
 ## Who this is for
 
-- You know basic Python: variables, functions, loops, classes.
-- You may not know the terminal, Git, SQL, Docker, or deployment.
+- You know **basic Python**: variables, types, strings/lists/dicts, conditionals, loops, functions, simple classes, basic exceptions and file handling, `pip`.
+- You may not know the terminal, Git, SQL, Docker, Linux, or deployment.
 - You want to build and understand, not just copy code.
 
-If Python is completely new, spend one week on a Python primer first. The setup chapter links to free options.
+Intermediate Python that backend work needs (decorators, generators, context managers, type hints, dataclasses, logging) is taught **just in time** in the chapter that first uses it, and summarized in Appendix F (planned).
+
+### Prerequisite self-check
+
+You are ready if you can do all of these without looking anything up. If two or more are hard, spend a week on the [official Python tutorial](https://docs.python.org/3/tutorial/) or [Real Python](https://realpython.com/) first.
+
+- [ ] Write a function that takes a list of dictionaries and returns those where a key matches a value.
+- [ ] Read a text file line by line and write a filtered copy to a new file.
+- [ ] Use `try`/`except` to handle a `ValueError` and a `FileNotFoundError` differently.
+- [ ] Define a class with `__init__`, two methods, and one class attribute.
+- [ ] Explain the difference between a list, a tuple, a set, and a dictionary.
+- [ ] Create a virtual environment and install a package with `pip`.
+- [ ] Import a function from another `.py` file of your own.
+- [ ] Use a list comprehension and explain what it does.
 
 ## How to use this book
 
@@ -29,34 +43,53 @@ If Python is completely new, spend one week on a Python primer first. The setup 
 3. Follow one step at a time. Do not paste a whole section at once.
 4. Compare your output with **Expected output**.
 5. Stop at every **Checkpoint** and verify before continuing.
-6. Do the exercises before opening the solutions.
+6. Do each exercise **before** opening hints: try for the time-box, then open Hint 1, then Hint 2, then the full solution.
 7. Answer the recall questions with the book closed.
-8. Schedule the spaced-repetition reviews.
-9. Update [PROGRESS.md](../PROGRESS.md) when you finish a chapter.
+8. Review with the spaced-repetition schedule (day 1, 3, 7, 14, 30, 60).
+9. Update your own tracker (Appendix E, planned) when you finish a chapter.
+
+## Tiers
+
+| Tier | Label | Meaning |
+|---|---|---|
+| A | 🟢 **Core** | Everything you need to be an employable backend developer. Do these first. |
+| B | 🟡 **Professional** | Production, scale, and recovery skills. Do these after the core. |
+| C | 🔵 **Optional** | Specializations. Take only what you need. |
+
+Inside the DevOps and observability chapters, individual sections are marked 🟢 or 🟡 so you can skip the extended parts on a first pass.
 
 ## Where to run things
 
+You may use **PowerShell, CMD, Git Bash, or WSL2 (Ubuntu)**. Every command says which shell it is for. "Any shell" commands work the same everywhere.
+
 | Label | Meaning |
 |---|---|
-| `RUN IN: PowerShell` | Type the command in a Windows PowerShell terminal |
-| `RUN IN: psql` | Type the command inside the PostgreSQL shell |
+| `RUN IN: Any shell` | Works the same in PowerShell, CMD, Git Bash, and WSL2 Bash |
+| `RUN IN: PowerShell` | Windows PowerShell only |
+| `RUN IN: CMD` | Windows Command Prompt only |
+| `RUN IN: Git Bash` | Git for Windows Bash |
+| `RUN IN: WSL2 (Bash)` | Ubuntu inside WSL2 |
+| `RUN IN: psql` | Inside the PostgreSQL shell |
 | `FILE:` | Create or edit this file in VS Code |
 | `BROWSER:` | Open this URL in your browser |
 | `DOCKER:` | Run this Docker or Docker Compose command |
-| `EXPECTED:` | Sample successful output |
+| `EXPECTED:` | Real sample output from a successful run |
 | `CHECKPOINT:` | Stop and verify before continuing |
+| `NOT YET RUN:` | Documented, but the author has not executed it yet |
+
+Differences between shells (environment variables, line continuation, quoting, `curl`, path separators, virtual environment activation) are collected in Appendix I (planned).
 
 ## Before you start
 
 You need:
 
 - Windows 10 or 11
-- PowerShell (installed with Windows)
+- At least one terminal (PowerShell is installed with Windows)
 - Permission to install software
 - About 10 GB of free disk space
 - A stable internet connection
 
-You do **not** need prior backend, SQL, Docker, or cloud experience.
+You do **not** need prior backend, SQL, Docker, Linux, or cloud experience.
 
 The first chapter, [00-setup.md](00-setup.md), installs and verifies everything. Do not skip it.
 
@@ -64,98 +97,209 @@ The first chapter, [00-setup.md](00-setup.md), installs and verifies everything.
 
 This guided course teaches **sync SQLAlchemy first** because it is easier to debug when you are new.
 
-- Parts 5–8 use `create_engine`, `Session`, `sessionmaker`, and `def` endpoints.
-- Part 9 upgrades the Task API to `async def`, `AsyncSession`, and `asyncpg`.
+- Chapters 05–08 use `create_engine`, `Session`, `sessionmaker`, and `def` endpoints.
+- Chapter 09 upgrades the Task API to `async def`, `AsyncSession`, and `asyncpg`.
 
-The roadmap may mention async earlier. That is intentional: the roadmap is the destination; this course chooses a gentler path.
+The roadmap and curriculum contract may mention async earlier. That is intentional: they describe the destination; this course chooses a gentler path.
+
+## Vocabulary
+
+| Term | Meaning |
+|---|---|
+| **Chapter** | A file or folder under `book/` |
+| **Stage** | A group of chapters (Foundations, Core backend, …) |
+| **Part** | A section of the roadmap file (links below point at them) |
+| **Module** | A topic block in the curriculum contract (`PROMPT.md`) |
+| **Tier** | 🟢 Core, 🟡 Professional, 🔵 Optional |
+
+File numbers are stable IDs so links never break. The **reading order** is the order in the tables below.
 
 ## Course map
 
-Chapter files are created phase by phase. A filename in backticks is planned; it becomes a link when published.
+A filename in backticks is planned; it becomes a link when published.
 
-### Phase 1 — Foundations
+### Stage 1 — Foundations
 
-| Chapter | File | Roadmap reference | Status |
-|---|---|---|---|
-| Setup | [00-setup.md](00-setup.md) | — | Review |
-| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | [Part 1](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Review |
-| Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | [Part 2](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Review |
-| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | [Part 3](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Review |
+| Chapter | File | Tier | Roadmap reference | Status |
+|---|---|---|---|---|
+| Setup | [00-setup.md](00-setup.md) | 🟢 | — | Review |
+| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Review |
+| Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Review |
+| Linux, WSL2 & Shells | `02a-linux-wsl2-and-shells.md` | 🟢 | — | Planned |
+| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Review |
 
-### Phase 2 — Core backend
+### Stage 2 — Core backend
 
-| Chapter | File | Roadmap reference | Status |
-|---|---|---|---|
-| PostgreSQL Engineering | [04-postgresql-engineering.md](04-postgresql-engineering.md) | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Review |
-| Python, SQLAlchemy, Alembic | `05-python-sqlalchemy-alembic.md` | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Planned |
-| FastAPI Fundamentals | `06-fastapi-fundamentals.md` | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Planned |
+| Chapter | File | Tier | Roadmap reference | Status |
+|---|---|---|---|---|
+| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Review (split done; v2 retrofit pending) |
+| Python, SQLAlchemy, Alembic | `05-python-sqlalchemy-alembic.md` | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Planned |
+| FastAPI Fundamentals | `06-fastapi-fundamentals.md` | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Planned |
 
-### Phase 3 — Professional backend
+The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering/00-mental-model-and-lab.md); [data types and advanced SQL](04-postgresql-engineering/01-data-types-and-advanced-sql.md); [indexes and query plans](04-postgresql-engineering/02-indexes-and-query-plans.md); [transactions and concurrency](04-postgresql-engineering/03-transactions-and-concurrency.md); [operations and security](04-postgresql-engineering/04-operations-and-security.md).
 
-| Chapter | File | Roadmap reference | Status |
-|---|---|---|---|
-| Professional FastAPI | `07-professional-fastapi.md` | [Part 7](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Planned |
-| Auth, Authorization, Security | `08-auth-authorization-security.md` | [Part 8](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Planned |
-| Async Python & Concurrency | `09-async-python-concurrency.md` | [Part 9](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Planned |
+### Stage 3 — Professional backend
 
-### Phase 4 — Production skills
+| Chapter | File | Tier | Roadmap reference | Status |
+|---|---|---|---|---|
+| Professional FastAPI | `07-professional-fastapi.md` | 🟢 | [Part 7](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Planned |
+| Auth, Authorization, Security | `08-auth-authorization-security.md` | 🟢 | [Part 8](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Planned |
+| Async Python & Concurrency | `09-async-python-concurrency.md` | 🟢 | [Part 9](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Planned |
 
-| Chapter | File | Roadmap reference | Status |
-|---|---|---|---|
-| Caching, Jobs, Messaging | `10-caching-jobs-messaging.md` | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | Planned |
-| Files, Email, Integrations, Search | `11-files-email-integrations-search.md` | [Part 11](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | Planned |
-| Testing & Code Quality | `12-testing-code-quality.md` | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | Planned |
-| Deployment & DevOps | `13-deployment-devops.md` | [Part 13](../Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | Planned |
-| Observability | `14-observability.md` | [Part 14](../Python-Backend-Engineering-90-Days.md#part-14-observability) | Planned |
+### Stage 4 — Production skills
 
-### Phase 5 — Scale and capstones
+| Chapter | File | Tier | Roadmap reference | Status |
+|---|---|---|---|---|
+| Testing & Code Quality | `12-testing-code-quality.md` | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | Planned |
+| Deployment & DevOps | `13-deployment-devops.md` | 🟢/🟡 | [Part 13](../Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | Planned |
+| Observability | `14-observability.md` | 🟢/🟡 | [Part 14](../Python-Backend-Engineering-90-Days.md#part-14-observability) | Planned |
+| Caching, Jobs, Messaging | `10-caching-jobs-messaging.md` | 🟡 | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | Planned |
+| Real-time: WebSockets & SSE | `10a-realtime-websockets-sse.md` | 🟡 | — | Planned |
+| Files, Email, Integrations, Search | `11-files-email-integrations-search.md` | 🟡 | [Part 11](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | Planned |
 
-| Chapter | File | Roadmap reference | Status |
-|---|---|---|---|
-| Performance & Load Testing | `15-performance-load-testing.md` | [Part 15](../Python-Backend-Engineering-90-Days.md#part-15-performance-and-load-testing) | Planned |
-| Database Scaling & HA | `16-database-scaling-ha.md` | [Part 16](../Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability) | Planned |
-| Disaster Recovery | `17-disaster-recovery.md` | [Part 17](../Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | Planned |
-| Advanced Architecture | `18-advanced-architecture.md` | [Part 18](../Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | Planned |
-| System Design & Distributed Systems | `19-system-design-distributed-systems.md` | [Part 19](../Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | Planned |
-| Capstone Projects | `20-capstone-projects.md` | [Part 20](../Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | Planned |
+### Stage 5 — Scale and capstones
+
+| Chapter | File | Tier | Roadmap reference | Status |
+|---|---|---|---|---|
+| Performance & Load Testing | `15-performance-load-testing.md` | 🟡 | [Part 15](../Python-Backend-Engineering-90-Days.md#part-15-performance-and-load-testing) | Planned |
+| Database Scaling & HA | `16-database-scaling-ha.md` | 🟡 | [Part 16](../Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability) | Planned |
+| Disaster Recovery | `17-disaster-recovery.md` | 🟡 | [Part 17](../Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | Planned |
+| Advanced Architecture | `18-advanced-architecture.md` | 🟡 | [Part 18](../Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | Planned |
+| System Design & Distributed Systems | `19-system-design-distributed-systems.md` | 🟡 | [Part 19](../Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | Planned |
+| Capstone Projects | `20-capstone-projects.md` | 🟡 | [Part 20](../Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | Planned |
+
+### 🔵 Optional chapters
+
+| Chapter | File | Status |
+|---|---|---|
+| Elasticsearch and search engineering (after PostgreSQL full-text search) | `optional/elasticsearch-search-engineering.md` | Planned |
+| Messaging brokers: Kafka and RabbitMQ | `optional/messaging-brokers-kafka-rabbitmq.md` | Planned |
+| Cloud and Terraform | `optional/cloud-terraform-and-iac.md` | Planned |
+| Secrets, Vault, and KMS | `optional/secrets-vault-and-kms.md` | Planned |
+| Kubernetes concepts | `optional/kubernetes-concepts.md` | Planned |
+| Microservices build | `optional/microservices-build.md` | Planned |
+| LLM APIs and pgvector | `optional/llm-apis-and-pgvector.md` | Planned |
+| Jinja2 server-rendered frontend | `optional/jinja2-server-rendered-frontend.md` | Planned |
 
 ### Appendices
 
-| Appendix | File | Roadmap reference | Status |
-|---|---|---|---|
-| Command Cheat Sheet | `appendices/A-command-cheat-sheet.md` | [Appendix A](../Python-Backend-Engineering-90-Days.md#appendix-a-command-cheat-sheet) | Planned |
-| Glossary | `appendices/B-glossary.md` | [Appendix B](../Python-Backend-Engineering-90-Days.md#appendix-b-glossary) | Planned |
-| Spaced Repetition Deck | `appendices/C-spaced-repetition.md` | [Appendix C](../Python-Backend-Engineering-90-Days.md#appendix-c-spaced-repetition-deck) | Planned |
-| Resource Library | `appendices/D-resources.md` | [Appendix D](../Python-Backend-Engineering-90-Days.md#appendix-d-curated-resource-library) | Planned |
-| 90-Day Tracker | `appendices/E-tracker.md` | [Appendix E](../Python-Backend-Engineering-90-Days.md#appendix-e-90-day-tracker) | Planned |
-
-## 13-week route
-
-| Week | Focus | Guided chapters |
+| Appendix | File | Status |
 |---|---|---|
-| 1 | Web, Git, first deploy | 00, 01, 02 |
-| 2 | Database design and SQL | 03 |
-| 3 | PostgreSQL, ORM, migrations | 04, 05 |
-| 4 | FastAPI fundamentals | 06 |
-| 5 | Auth, authorization, security | 08 |
-| 6 | Professional FastAPI and testing | 07, 12 |
-| 7 | Async, Redis, Celery, WebSockets | 09, 10 |
-| 8 | Advanced PostgreSQL | 04, 16 |
-| 9 | E-commerce project | 11, 20 |
-| 10 | Docker, Nginx, CI/CD | 13 |
-| 11 | Observability and load testing | 14, 15 |
-| 12 | Scaling, HA, disaster recovery | 16, 17 |
-| 13 | Architecture and capstone | 18, 19, 20 |
+| A. Command Cheat Sheet | `appendices/A-command-cheat-sheet.md` | Planned |
+| B. Glossary and Analogies | `appendices/B-glossary-and-analogies.md` | Planned |
+| C. Spaced Repetition Deck | `appendices/C-spaced-repetition.md` | Planned |
+| D. Resource Library | `appendices/D-resources.md` | Planned |
+| E. Learner Tracker and Assessments | `appendices/E-learner-tracker-and-assessments.md` | Planned |
+| F. Python Bridge | `appendices/F-python-bridge.md` | Planned |
+| G. Framework Literacy: Django, Flask, FastAPI | `appendices/G-framework-literacy-django-flask-fastapi.md` | Planned |
+| H. Career and Job Readiness | `appendices/H-career-and-job-readiness.md` | Planned |
+| I. Shell Compatibility Card | `appendices/I-shell-compatibility-card.md` | Planned |
+
+## Projects
+
+| ID | Project | Where | Tier |
+|---|---|---|---|
+| P0 | Hello API deployed | 02 | 🟢 |
+| P1 | Task Management API | 05–07, deployed in 13 | 🟢 |
+| P2 | Secure E-commerce Backend | 08, extended in 10–11 | 🟢 → 🟡 |
+| P3 | Real-time chat | 10a | 🟡 |
+| P4 | Scalable multi-tenant SaaS backend | 15, 16, 20 | 🟡 |
+| P5 | Order processing: modular monolith plus two extracted services | 18, 19, 20 | 🟡 |
+| X1 | Game day: break it, diagnose it, write the postmortem | 17 | 🟡 |
+| X2 | Document Q&A with pgvector | optional | 🔵 |
+
+Mini-projects M1–M7 (URL shortener, bulk import/export, double-booking prevention, wallet ledger, webhook delivery, rate limiter, inherited-codebase refactor) are listed in [PLAN.md](../PLAN.md#11-project-catalog).
+
+## Suggested routes
+
+These are **estimates** at roughly 15–20 hours a week. Treat them as a starting guide; they will be adjusted after a pilot reader tries them.
+
+### 🟢 Core route — about 13 weeks
+
+| Week | Focus | Chapters |
+|---|---|---|
+| 1 | Setup, web fundamentals | 00, 01 |
+| 2 | Git, first deploy, Linux/WSL2 | 02, 02a |
+| 3 | Database design and SQL | 03 |
+| 4 | PostgreSQL: mental model, advanced SQL, indexes | 04 (files 00–02) |
+| 5 | PostgreSQL: transactions, concurrency, operations | 04 (files 03–04) |
+| 6 | SQLAlchemy and Alembic | 05 |
+| 7 | FastAPI fundamentals (Project P1) | 06 |
+| 8 | Professional FastAPI | 07 |
+| 9 | Authentication and authorization | 08 |
+| 10 | Application security, secrets, Project P2 core | 08 |
+| 11 | Async and concurrency | 09 |
+| 12 | Testing and code quality | 12 |
+| 13 | Docker deployment and observability basics | 13, 14 (🟢 sections) |
+
+### 🟡 Professional route — about 11 more weeks
+
+| Week | Focus | Chapters |
+|---|---|---|
+| 14–15 | Caching, jobs, real time (Project P3) | 10, 10a |
+| 16 | Files, email, integrations, search | 11 |
+| 17 | Performance and load testing | 15 |
+| 18 | Database scaling and high availability | 16 |
+| 19 | Disaster recovery and game day (X1) | 17 |
+| 20 | Architecture: modular monolith, DDD | 18 |
+| 21 | System design and distributed systems | 19 |
+| 22–24 | Capstones (P4, P5) | 20 |
+
+Optional chapters: take them when a job or project needs them.
+
+## Assessment and mastery
+
+At the end of each Stage you take an assessment (see Appendix E, planned).
+
+| Category | Weight |
+|---|---:|
+| Conceptual understanding | 20% |
+| Coding exercises | 25% |
+| Practical implementation | 25% |
+| Debugging and problem-solving | 15% |
+| Architecture and engineering decisions | 15% |
+
+You need **80%** to mark a Stage as mastered. Below 80%, review the weak areas, do the extra exercises, and retest.
+
+## Real-world analogies used throughout
+
+| Technical concept | Analogy |
+|---|---|
+| API | Restaurant waiter |
+| HTTP request | Customer order |
+| Server | Restaurant kitchen |
+| Database | Storage room |
+| Primary key | Unique identity card |
+| Foreign key | Reference to another identity card |
+| Index | Book index |
+| Transaction | Bank transfer |
+| Connection pool | Shared team of available workers |
+| Cache | Frequently used items kept nearby |
+| Message queue | Post office inbox |
+| Background task | Employee working behind the scenes |
+| Load balancer | Traffic police |
+| Authentication | Showing an identity card |
+| Authorization | Checking permissions |
+| Encryption | Locking a message in a box |
+| Docker | Shipping container |
+| CI/CD | Automated factory assembly line |
+| Microservices | Specialized company departments |
+| Read replica | Copy of a library database |
+| Sharding | Splitting a large library into branches |
+| Disaster recovery | Emergency backup plan |
+
+The full list lives in Appendix B (planned).
 
 ## If you get stuck
 
 1. Read the exact error message, not just the first line.
-2. Check the chapter’s **Common errors** section.
-3. Re-run the last verification command.
-4. Search the exact error text plus your OS and tool version.
-5. Ask AI with: the command, the full error, what you expected, and what you tried.
-6. Do not skip the checkpoint. Later steps assume the earlier ones worked.
+2. Check the chapter's **Common errors** section.
+3. Check that you are using the shell the step names.
+4. Re-run the last verification command.
+5. Search the exact error text plus your OS and tool version.
+6. Ask AI with: the command, the shell, the full error, what you expected, and what you tried.
+7. Do not skip the checkpoint. Later steps assume the earlier ones worked.
 
 ## Book status
 
-See [PROGRESS.md](../PROGRESS.md) for the live status, per-chapter checklists, and verification log.
+See [PROGRESS.md](../PROGRESS.md) for the live status, per-chapter checklists, the pending-verification queue, and the verification log.

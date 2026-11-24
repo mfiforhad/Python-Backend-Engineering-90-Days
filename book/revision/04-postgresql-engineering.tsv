@@ -1,0 +1,61 @@
+id	source	front	back
+04-00-001	00-mental-model-and-lab.md	What does ACID stand for?	Atomicity, Consistency, Isolation, Durability.
+04-00-002	00-mental-model-and-lab.md	What does atomicity guarantee?	All statements in a transaction commit together or none do.
+04-00-003	00-mental-model-and-lab.md	What problem does MVCC solve?	Readers see a consistent snapshot without blocking writers, and writers do not block readers.
+04-00-004	00-mental-model-and-lab.md	Why does UPDATE create a new row version?	MVCC keeps the old version visible to existing snapshots until it is no longer needed.
+04-00-005	00-mental-model-and-lab.md	What is the write-ahead log (WAL)?	An append-only log of changes written before data files, used for crash recovery and replication.
+04-00-006	00-mental-model-and-lab.md	What does the query planner use to choose a plan?	Statistics and cost estimates for access paths, joins, and sorting.
+04-00-007	00-mental-model-and-lab.md	Why might the planner choose a sequential scan over an index?	The table is small or the query needs a large fraction of rows, so a scan is cheaper.
+04-00-008	00-mental-model-and-lab.md	What does autovacuum do?	Removes dead tuples, updates statistics, and helps prevent transaction ID wraparound.
+04-00-009	00-mental-model-and-lab.md	What happens to a deleted row before vacuum runs?	The tuple remains as a dead version and its space is not yet reusable.
+04-00-010	00-mental-model-and-lab.md	What is the difference between EXPLAIN and EXPLAIN ANALYZE?	EXPLAIN shows the estimated plan; EXPLAIN ANALYZE executes the query and shows actual times and rows.
+04-00-011	00-mental-model-and-lab.md	What does pg_stat_activity show?	Current sessions, their state, waits, and running queries.
+04-00-012	00-mental-model-and-lab.md	Why should lab SQL be idempotent?	It can be re-run safely without duplicate rows or errors.
+04-01-001	01-data-types-and-advanced-sql.md	text vs varchar(n)?	Both store variable-length strings; varchar(n) adds a length check. Prefer text plus a CHECK when needed.
+04-01-002	01-data-types-and-advanced-sql.md	When should you use timestamptz?	For event times and any value tied to a real instant; it stores UTC and converts on display.
+04-01-003	01-data-types-and-advanced-sql.md	Why avoid money?	Its locale and rounding behavior are surprising; use numeric for exact money values.
+04-01-004	01-data-types-and-advanced-sql.md	jsonb vs json?	jsonb is binary, indexable, and normalizes keys; json preserves the original text.
+04-01-005	01-data-types-and-advanced-sql.md	uuid vs bigint identity?	UUIDs are globally unique and unpredictable but larger; bigint is compact and ordered.
+04-01-006	01-data-types-and-advanced-sql.md	When is an array column useful?	A small set of values per row such as tags; index it with GIN when you filter by membership.
+04-01-007	01-data-types-and-advanced-sql.md	When is a range type useful?	For intervals such as bookings or price windows; pair it with an exclusion constraint.
+04-01-008	01-data-types-and-advanced-sql.md	What is a CTE?	A named subquery introduced with WITH, useful for readability and reuse.
+04-01-009	01-data-types-and-advanced-sql.md	What is a recursive CTE used for?	Traversing trees or graphs, such as an employee or category hierarchy.
+04-01-010	01-data-types-and-advanced-sql.md	Window function vs GROUP BY?	GROUP BY collapses rows; a window function keeps every row and adds an aggregate over a frame.
+04-01-011	01-data-types-and-advanced-sql.md	What does LATERAL let you do?	Run a subquery per row that can reference columns from the left-hand table.
+04-01-012	01-data-types-and-advanced-sql.md	What does ON CONFLICT require?	A unique or exclusion constraint that identifies the conflicting row.
+04-02-001	02-indexes-and-query-plans.md	What is the default PostgreSQL index type?	B-tree, used for equality, ranges, and ordering.
+04-02-002	02-indexes-and-query-plans.md	When should you use a partial index?	When queries consistently filter on a fixed condition, so the index stays small.
+04-02-003	02-indexes-and-query-plans.md	How does column order affect a composite index?	The leftmost columns must match the query; use equality columns before range columns.
+04-02-004	02-indexes-and-query-plans.md	What does INCLUDE do in an index?	Adds payload columns so an index-only scan can avoid visiting the heap.
+04-02-005	02-indexes-and-query-plans.md	When does an expression index help?	When queries filter or sort by an expression such as lower(email).
+04-02-006	02-indexes-and-query-plans.md	When should you use GIN?	For arrays, jsonb, and full-text search, where one row contains many values.
+04-02-007	02-indexes-and-query-plans.md	When should you use BRIN?	On very large, naturally ordered tables where block-range summaries are enough.
+04-02-008	02-indexes-and-query-plans.md	What does EXPLAIN ANALYZE add?	It runs the query and reports actual rows, loops, and timing.
+04-02-009	02-indexes-and-query-plans.md	What does BUFFERS show?	Shared-buffer cache hits and disk reads for each plan node.
+04-02-010	02-indexes-and-query-plans.md	Is a Seq Scan always bad?	No. It is often correct for small tables or when most rows are needed.
+04-02-011	02-indexes-and-query-plans.md	What does a high Rows Removed by Filter suggest?	The index or statistics are not selective enough for the predicate.
+04-02-012	02-indexes-and-query-plans.md	Why does an index-only scan show Heap Fetches?	The visibility map is incomplete, so PostgreSQL must check the heap for visibility.
+04-03-001	03-transactions-and-concurrency.md	What is a transaction?	A unit of work that commits all changes or rolls them back together.
+04-03-002	03-transactions-and-concurrency.md	What is a savepoint?	A named point inside a transaction that you can roll back to without losing earlier work.
+04-03-003	03-transactions-and-concurrency.md	What is PostgreSQL's default isolation level?	Read Committed.
+04-03-004	03-transactions-and-concurrency.md	How does Read Committed behave?	Each statement sees a fresh snapshot of committed data.
+04-03-005	03-transactions-and-concurrency.md	How does Repeatable Read behave?	The whole transaction uses one snapshot; writes can still fail with serialization errors.
+04-03-006	03-transactions-and-concurrency.md	What does Serializable guarantee?	The result is equivalent to some serial order; conflicts abort with SQLSTATE 40001.
+04-03-007	03-transactions-and-concurrency.md	What is a lost update?	Two transactions read the same value and overwrite each other; fix with locking, an atomic UPDATE, or a version column.
+04-03-008	03-transactions-and-concurrency.md	What does SELECT FOR UPDATE do?	Locks the selected rows until the transaction ends, blocking conflicting writers.
+04-03-009	03-transactions-and-concurrency.md	What does SKIP LOCKED do?	Skips rows locked by other transactions, which is useful for job queues.
+04-03-010	03-transactions-and-concurrency.md	What causes a deadlock?	Two transactions wait for locks the other holds in a cycle; PostgreSQL aborts one.
+04-03-011	03-transactions-and-concurrency.md	What is an advisory lock?	An application-defined lock identified by a number, not tied to a table row.
+04-03-012	03-transactions-and-concurrency.md	Why keep transactions short?	They hold locks and old snapshots for less time, reducing contention and bloat.
+04-04-001	04-operations-and-security.md	What is VACUUM for?	It marks dead tuples reusable and maintains the visibility map and statistics.
+04-04-002	04-operations-and-security.md	What does autovacuum automate?	VACUUM and ANALYZE based on thresholds and table activity.
+04-04-003	04-operations-and-security.md	Why is transaction ID wraparound dangerous?	If old transaction IDs are not frozen, PostgreSQL can stop accepting writes.
+04-04-004	04-operations-and-security.md	What is the tradeoff of VACUUM FULL?	It rewrites the table and takes an exclusive lock, so avoid it on busy tables.
+04-04-005	04-operations-and-security.md	What is point-in-time recovery (PITR)?	Restoring a base backup and replaying WAL up to a chosen moment.
+04-04-006	04-operations-and-security.md	When is a backup trustworthy?	Only after you have restored it and checked the data.
+04-04-007	04-operations-and-security.md	Why use a connection pooler?	To reuse connections and protect PostgreSQL from too many backends.
+04-04-008	04-operations-and-security.md	What is least privilege?	Grant the application only the permissions it needs, not superuser.
+04-04-009	04-operations-and-security.md	How does row-level security work?	Policies filter which rows a role can read or write; superusers bypass RLS.
+04-04-010	04-operations-and-security.md	How do you prevent SQL injection?	Use parameterized queries and never build SQL by concatenating user input.
+04-04-011	04-operations-and-security.md	What does pg_stat_statements provide?	Aggregated execution statistics for normalized queries.
+04-04-012	04-operations-and-security.md	Why set statement and lock timeouts?	To fail fast instead of letting a query or lock wait consume resources indefinitely.
