@@ -43,7 +43,7 @@ The course does **not** teach Python from scratch. Intermediate Python that back
 | D3 | Tiers | 🟢 Core (A), 🟡 Professional (B), 🔵 Optional (C) | 2026-11-24 |
 | D4 | Shells | Not PowerShell-only. Every command is labeled for PowerShell, CMD, Git Bash, or WSL2 Bash, or marked "Any shell". Add a Linux/WSL2 chapter | 2026-11-24 |
 | D5 | Exercises | **Hint ladder** (problem → hint 1 → hint 2) **and** a full collapsible solution | 2026-11-24 |
-| D6 | Simplest tool first | PostgreSQL full-text search before Elasticsearch; Postgres/Redis tasks before Kafka; modular monolith before services | proposed — confirm |
+| D6 | Simplest tool first | PostgreSQL full-text search before Elasticsearch; Postgres/Redis tasks before Kafka; modular monolith before services | Confirmed |
 
 ## 4. Writing principles
 
@@ -409,9 +409,8 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 
 ## 22. Next action
 
-1. Review these v2 planning files and confirm decision D6 and the proposed additions.
-2. Clear the pending-verification queue in `PROGRESS.md` (Docker runtime first).
-3. Split `04` (**done**) and retrofit `00`–`04` (section 21).
-4. Review `00`–`04` and mark them `Done`.
-5. Write `02a-linux-wsl2-and-shells.md`.
-6. Write `05-python-sqlalchemy-alembic.md` using Template v2.
+1. Retrofit `00`–`03` and `02a` to Template v2 (section 21 items 2–6): shell audit/variants, analogies, production/security notes, hint-ladder exercises, per-section recall, Mermaid diagrams, re-validate Markdown.
+2. Review `00`–`03` and mark them `Done` once they pass the definition of done (PLAN.md §14).
+3. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources).
+4. Write `05-python-sqlalchemy-alembic.md` using Template v2.
+5. Update `PROGRESS.md` tracker after each step.

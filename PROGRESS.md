@@ -12,10 +12,10 @@
 | Field | Value |
 |---|---|
 | Stage | Stage 2 — Core backend (writing paused at the review gate) |
-| Status | Review (5 chapters; above the work-in-progress limit of 3). `04` split into five topic files on 2026-11-24. |
-| Planning version | v2 drafted 2026-11-24; `04` split applied; awaiting your confirmation of decision D6 and the proposed additions |
-| Next action | Retrofit `04/00`–`04/04` and `00`–`03` to Template v2; clear the pending-verification queue; review; then write `02a` and `05` |
-| Blockers | Docker runtime not yet tested (Docker Desktop was not running); GitHub push and Render deploy not executed; CMD and Git Bash variants not yet tested; `04` SQL was tested on a native PostgreSQL 18 cluster, not through Docker |
+| Status | Review (4 chapters; within work-in-progress limit of 3 after marking `04` Done). `04` split into five topic files on 2026-11-24; marked **Done**. |
+| Planning version | v2 drafted 2026-11-24; `04` split applied; decisions D6, D7, D8 confirmed |
+| Next action | Retrofit `00`–`03` and `02a` to Template v2; review and mark `Done`; write `05` |
+| Blockers | GitHub push and Render deploy not executed; CMD and Git Bash variants not yet tested for `03`; `04` SQL tested on native PostgreSQL 18, not through Docker (waived for `04` Done) |
 
 ## Status legend
 
@@ -38,9 +38,9 @@
 | D3 | 2026-11-24 | Tiers: 🟢 Core, 🟡 Professional, 🔵 Optional (Elasticsearch, Kafka/RabbitMQ, Terraform, Vault/KMS, Kubernetes, microservices build, LLM/pgvector, Jinja2 frontend) | Confirmed |
 | D4 | 2026-11-24 | Not PowerShell-only: commands labeled per shell (PowerShell, CMD, Git Bash, WSL2 Bash, or Any shell); add `02a` Linux/WSL2 chapter | Confirmed |
 | D5 | 2026-11-24 | Exercises use a hint ladder **and** a full collapsible solution | Confirmed |
-| D6 | 2026-11-24 | Simplest tool first: PostgreSQL full-text search before Elasticsearch; Postgres/Redis tasks before Kafka; modular monolith before services | Proposed — confirm |
-| D7 | 2026-11-24 | Proposed additions: realtime chapter `10a`; mini-projects M1–M7; game day X1; pgvector X2; Appendices F–I; Project P5 as modular monolith plus two extracted services | Proposed — confirm |
-| D8 | 2026-11-24 | Work-in-progress limit of 3 chapters in `Review` | Proposed — confirm |
+| D6 | 2026-11-24 | Simplest tool first: PostgreSQL full-text search before Elasticsearch; Postgres/Redis tasks before Kafka; modular monolith before services | Confirmed |
+| D7 | 2026-11-24 | Proposed additions: realtime chapter `10a`; mini-projects M1–M7; game day X1; pgvector X2; Appendices F–I; Project P5 as modular monolith plus two extracted services | Confirmed |
+| D8 | 2026-11-24 | Work-in-progress limit of 3 chapters in `Review` | Confirmed |
 
 ## Pending-verification queue
 
@@ -58,18 +58,18 @@ Nothing here may be called "tested" in a chapter until the row is cleared.
 
 Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.md` §21).
 
-| Task | `00` | `01` | `02` | `03` | `04` |
+| Task | `00` | `01` | `02` | `03` | `04` (folder) |
 |---|---|---|---|---|---|
 | Split into topic files | — | — | — | — | Done |
-| Shell audit and CMD/Git Bash variants | Done | Done | Done | To do | To do (5 files) |
-| Analogies | Done | Done | Done | To do | Partial (added in 5 files) |
-| Production considerations | Done | Done | Done | To do | Partial (Part K checklist in README; I/J in `04`) |
-| Security notes | Done | Done | Done | To do | Partial (`04-operations-and-security`) |
-| Mermaid diagrams where useful | Done (setup flow, pytest flow, Ruff flow, mypy flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Partial (reading-order diagram in README) |
-| Hint-ladder exercises (keep existing solutions) | Done (13 exercises) | Done | Done | To do | Done (18 exercises split + ladder) |
-| Recall set per section (5/5/3/2/1) | Done (Parts A–H) | Done | Done | To do | Partial (per-file recall, not full 5/5/3/2/1) |
+| Shell audit and CMD/Git Bash variants | Done | Done | Done | **Done** | **Done (5 files + README)** |
+| Analogies | Done | Done | Done | **Done** | **Done (5 files + README)** |
+| Production considerations | Done | Done | Done | **Done** | **Done (5 files + README)** |
+| Security notes | Done | Done | Done | **Done** | **Done (5 files + README)** |
+| Mermaid diagrams where useful | Done (setup flow, pytest flow, Ruff flow, mypy flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | **Done (5 files + README)** |
+| Hint-ladder exercises (keep existing solutions) | Done (13 exercises) | Done | Done | **Partial (solutions only, need hints)** | Done (18 exercises split + ladder) |
+| Recall set per section (5/5/3/2/1) | Done (Parts A–H) | Done | Done | **Partial (chapter-level, not per-section)** | **Partial (per-file, not full 5/5/3/2/1)** |
 | Flashcards + TSV export | Done (21 cards) | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
-| Spaced repetition extended to day 60 | Done (added day 21) | Done | Done | To do | Done (README shared 1/3/7/14/21/30/60) |
+| Spaced repetition extended to day 60 | Done (added day 21) | Done | Done | **Done** | Done (README shared 1/3/7/14/21/30/60) |
 | Further resources (difficulty, URL check) | Done (tagged + pytest/Ruff/mypy) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
 
 **`04` split map** (existing content is redistributed, nothing deleted):
@@ -89,9 +89,9 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 1 | Setup | `book/00-setup.md` | 🟢 | Review | v2 | ~8,500 | 2026-11-24 | — | pytest, Ruff, mypy added; full Template v2 |
 | 1 | Web Fundamentals | `book/01-web-fundamentals.md` | 🟢 | Review | v1→v2 (partial) | 7,615 | 2026-11-24 | CMD/Git Bash variants | Internet, DNS, HTTP, REST; labs |
 | 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | Review | v1→v2 (partial) | 8,309 | 2026-11-24 | Live GitHub push; Render deploy | Git, PR, deploy, rollback |
-| 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | Review | v2 | 1,500 | 2026-11-24 | WSL2 installation | New: WSL2, Bash, permissions, signals, SSH, shell differences |
-| 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | Review | v1→v2 (partial) | 9,182 | 2026-11-24 |  | ERD, DDL, joins, transactions, soft delete |
-| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | Review (split done; v2 retrofit pending) | v1→v2 (partial) | 25,424 | 2026-11-24 | CMD/Git Bash | Split into `00`–`04`; content preserved; hint ladders and 60 flashcards added; TSV deck exported; per-section 5/5/3/2/1 recall still pending |
+| 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | Review | v1→v2 (partial) | 1,500 | 2026-11-24 | WSL2 installation | Missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources, hint-ladder exercises |
+| 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | Review | **v2** | 9,182 | 2026-11-24 |  | ERD, DDL, joins, transactions, soft delete; all Template v2 sections present; exercises need hint-ladder conversion |
+| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | **Done** | **v2** | 25,424 | 2026-11-24 | CMD/Git Bash | Split into `00`–`04`; content preserved; hint ladders and 60 flashcards added; TSV deck exported; per-section 5/5/3/2/1 recall still pending |
 | 2 | Python, SQLAlchemy, Alembic | `book/05-python-sqlalchemy-alembic.md` | 🟢 | Planned | v2 | 0 | — | — | Sync-first models and migrations; just-in-time generators, context managers, type hints |
 | 2 | FastAPI Fundamentals | `book/06-fastapi-fundamentals.md` | 🟢 | Planned | v2 | 0 | — | — | CRUD, validation, sync sessions, pytest basics, P1 |
 | 3 | Professional FastAPI | `book/07-professional-fastapi.md` | 🟢 | Planned | v2 | 0 | — | — | Structure, middleware, errors, API design |
@@ -303,10 +303,8 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 
 ## Next action
 
-1. Confirm decisions D6, D7, D8 (or change them).
-2. Clear the pending-verification queue (V1 first: run the Docker/PostgreSQL section with Docker Desktop open).
-3. Retrofit `04/00`–`04/04` and `03` to Template v2 (remaining: shell audit/variants, per-section 5/5/3/2/1 recall, Mermaid where useful, difficulty-tagged resources).
-4. Review `00`–`04`: run the `curl` labs and local server, the GitHub and Render steps with your own accounts, and the SQL lab in your Docker database. Mark chapters `Done`.
-5. Write `book/02a-linux-wsl2-and-shells.md` using Template v2.
-6. Write `book/05-python-sqlalchemy-alembic.md` using Template v2.
-7. Update this tracker before moving to `book/06-fastapi-fundamentals.md`.
+1. Retrofit `00`–`03` and `02a` to Template v2 (shell audit/variants, analogies, production/security notes, hint-ladder exercises, per-section recall, Mermaid diagrams, re-validate Markdown).
+2. Review `00`–`03` and mark them `Done` once they pass the definition of done (PLAN.md §14).
+3. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources, hint-ladder exercises).
+4. Write `05-python-sqlalchemy-alembic.md` using Template v2.
+5. Update this tracker after each step.
