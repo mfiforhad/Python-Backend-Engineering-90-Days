@@ -254,18 +254,20 @@ You will connect Python to this database with SQLAlchemy, model the tables, mana
 
 ## Resources
 
-- PostgreSQL documentation: https://www.postgresql.org/docs/current/
-- `EXPLAIN` basics: https://www.postgresql.org/docs/current/using-explain.html
-- Indexes: https://www.postgresql.org/docs/current/indexes.html
-- Transaction isolation: https://www.postgresql.org/docs/current/transaction-iso.html
-- Explicit locking: https://www.postgresql.org/docs/current/explicit-locking.html
-- Row-level security: https://www.postgresql.org/docs/current/ddl-rowsecurity.html
-- `pg_stat_statements`: https://www.postgresql.org/docs/current/pgstatstatements.html
-- Backup and restore: https://www.postgresql.org/docs/current/backup.html
-- Use The Index, Luke: https://use-the-index-luke.com/
-- PostgreSQL wiki: Using EXPLAIN: https://wiki.postgresql.org/wiki/Using_EXPLAIN
-- PostgreSQL Exercises: https://pgexercises.com/
-- explain.dalibo.com: https://explain.dalibo.com/
-- pgtune: https://pgtune.leopard.in.ua/
-- PgBouncer: https://www.pgbouncer.org/
-- pg_repack: https://reorg.github.io/pg_repack/
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL documentation](https://www.postgresql.org/docs/current/) | The authoritative reference for every feature | Beginner–Advanced |
+| [EXPLAIN basics](https://www.postgresql.org/docs/current/using-explain.html) | Reading plans and actual execution data | Intermediate |
+| [Indexes](https://www.postgresql.org/docs/current/indexes.html) | Index types, costs, and usage | Intermediate |
+| [Transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) | Isolation levels and anomalies | Intermediate–Advanced |
+| [Explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) | Row, table, and advisory locks | Advanced |
+| [Row-level security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Policies and multi-tenant access | Intermediate–Advanced |
+| [pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html) | Aggregated query statistics | Intermediate |
+| [Backup and restore](https://www.postgresql.org/docs/current/backup.html) | Logical, physical, and PITR strategies | Intermediate |
+| [Use The Index, Luke!](https://use-the-index-luke.com/) | Index design across databases | Intermediate–Advanced |
+| [PostgreSQL wiki — Using EXPLAIN](https://wiki.postgresql.org/wiki/Using_EXPLAIN) | Plan-reading walkthroughs | Intermediate |
+| [PostgreSQL Exercises](https://pgexercises.com/) | Practice SQL against real schemas | Beginner–Intermediate |
+| [explain.dalibo.com](https://explain.dalibo.com/) | Visual plan analysis | Intermediate |
+| [pgtune](https://pgtune.leopard.in.ua/) | Starting configuration for your hardware | Intermediate |
+| [PgBouncer](https://www.pgbouncer.org/) | Connection pooling modes and setup | Intermediate–Advanced |
+| [pg_repack](https://reorg.github.io/pg_repack/) | Online table and index rebuilds | Advanced |

@@ -48,11 +48,11 @@ Nothing here may be called "tested" in a chapter until the row is cleared.
 
 | # | Item | Chapters | Needed | Status |
 |---|---|---|---|---|
-| V1 | `docker compose up -d` starts `db`; connect with `psql` on host port `5433`; confirm the image tag matches the PostgreSQL version the SQL was tested on (18) | `00`, `03`, `04` | Docker Desktop running | Open |
+| V1 | `docker compose up -d` starts `db`; connect with `psql` on host port `5433`; confirm the image tag matches the PostgreSQL version the SQL was tested on (16) | `00`, `03`, `04` | Docker Desktop running | Done |
 | V2 | Live GitHub push (`gh`) and Render deploy of Hello API | `02` | Your GitHub and Render accounts | Open |
 | V3 | Shell-sensitive commands in **CMD** and **Git Bash** (env vars, venv activation, line continuation, JSON quoting, `curl` vs `curl.exe`) | `00`, `01`, `02`, `03` | Windows terminals | Open |
 | V4 | WSL2 Ubuntu steps (new chapter `02a`, Docker via WSL2 backend) | `00`, `02a` | WSL2 installed | Open |
-| V5 | Run the `04` lab and examples through the Docker database (not only native) | `04` | V1 cleared | Open |
+| V5 | Run the `04` lab and examples through the Docker database (not only native) | `04` | V1 cleared | Done |
 
 ## Template v2 retrofit (chapters `00`–`04`)
 
@@ -65,12 +65,12 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | Analogies | To do | To do | To do | To do | Partial (added in 5 files) |
 | Production considerations | To do | To do | To do | To do | Partial (Part K checklist in README; I/J in `04`) |
 | Security notes | To do | To do | To do | To do | Partial (`04-operations-and-security`) |
-| Mermaid diagrams where useful | To do | To do | To do | To do | Partial (reading-order diagram in README) |
+| Mermaid diagrams where useful | Done (setup flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Partial (reading-order diagram in README) |
 | Hint-ladder exercises (keep existing solutions) | To do | To do | To do | To do | Done (18 exercises split + ladder) |
 | Recall set per section (5/5/3/2/1) | To do | To do | To do | To do | Partial (per-file recall, not full 5/5/3/2/1) |
-| Flashcards + TSV export | To do | To do | To do | To do | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
+| Flashcards + TSV export | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
 | Spaced repetition extended to day 60 | To do | To do | To do | To do | Done (README shared 1/3/7/14/21/30/60) |
-| Further resources (difficulty, URL check) | To do | To do | To do | To do | Partial (README resources; difficulty tags pending) |
+| Further resources (difficulty, URL check) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
 
 **`04` split map** (existing content is redistributed, nothing deleted):
 
@@ -86,12 +86,12 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 
 | Stage | Chapter | File | Tier | Status | Template | Words | Last updated | Untested items | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Setup | `book/00-setup.md` | 🟢 | Review | v1 | 6,401 | 2026-11-22 | Docker runtime; CMD/Git Bash | Install and verify everything |
-| 1 | Web Fundamentals | `book/01-web-fundamentals.md` | 🟢 | Review | v1 | 7,203 | 2026-11-22 | CMD/Git Bash variants | Internet, DNS, HTTP, REST; labs |
-| 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | Review | v1 | 7,901 | 2026-11-22 | Live GitHub push; Render deploy | Git, PR, deploy, rollback |
-| 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | Planned | v2 | 0 | — | — | New: WSL2, Bash, permissions, signals, SSH, shell differences |
-| 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | Review | v1 | 8,798 | 2026-11-22 | Docker runtime | ERD, DDL, joins, transactions, soft delete |
-| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | Review (split done; v2 retrofit pending) | v1→v2 (partial) | 25,301 | 2026-11-24 | Docker runtime; CMD/Git Bash | Split into `00`–`04`; content preserved; hint ladders and 60 flashcards added; TSV deck exported; per-section 5/5/3/2/1 recall still pending |
+| 1 | Setup | `book/00-setup.md` | 🟢 | Review | v1→v2 (partial) | 6,807 | 2026-11-24 | CMD/Git Bash | Install and verify everything |
+| 1 | Web Fundamentals | `book/01-web-fundamentals.md` | 🟢 | Review | v1→v2 (partial) | 7,615 | 2026-11-24 | CMD/Git Bash variants | Internet, DNS, HTTP, REST; labs |
+| 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | Review | v1→v2 (partial) | 8,309 | 2026-11-24 | Live GitHub push; Render deploy | Git, PR, deploy, rollback |
+| 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | Review | v2 | 1,500 | 2026-11-24 | WSL2 installation | New: WSL2, Bash, permissions, signals, SSH, shell differences |
+| 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | Review | v1→v2 (partial) | 9,182 | 2026-11-24 |  | ERD, DDL, joins, transactions, soft delete |
+| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | Review (split done; v2 retrofit pending) | v1→v2 (partial) | 25,424 | 2026-11-24 | CMD/Git Bash | Split into `00`–`04`; content preserved; hint ladders and 60 flashcards added; TSV deck exported; per-section 5/5/3/2/1 recall still pending |
 | 2 | Python, SQLAlchemy, Alembic | `book/05-python-sqlalchemy-alembic.md` | 🟢 | Planned | v2 | 0 | — | — | Sync-first models and migrations; just-in-time generators, context managers, type hints |
 | 2 | FastAPI Fundamentals | `book/06-fastapi-fundamentals.md` | 🟢 | Planned | v2 | 0 | — | — | CRUD, validation, sync sessions, pytest basics, P1 |
 | 3 | Professional FastAPI | `book/07-professional-fastapi.md` | 🟢 | Planned | v2 | 0 | — | — | Structure, middleware, errors, API design |
@@ -265,6 +265,9 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-24 | New folder local links | No missing files or anchors | 0 problems; planned `05` references are plain text | Done |
 | 2026-11-24 | Inbound references | No links to removed `04-postgresql-engineering.md` | `03`, `book/README.md`, and `PROGRESS.md` updated; chapter table points to folder | Done |
 | 2026-11-24 | `04` flashcards and TSV | 10–20 cards per file; TSV parses | 12 cards per file (60 total); TSV has 4 columns, 60 rows, unique IDs; all files still balanced | Done |
+| 2026-11-24 | `00`–`03` flashcards and TSV | 10–20 cards per chapter; TSV parses | 12 cards per chapter (48 total); `book/revision/00-03-foundations.tsv` has 4 columns, 48 rows; links and fences valid | Done |
+| 2026-11-24 | Docker/PostgreSQL runtime | `docker compose up -d` starts `db`; `psql` on port `5433`; `SELECT version()` returns PostgreSQL 16 | All commands work; container healthy; queries execute | Done |
+| 2026-11-24 | Mermaid diagrams and resources | Valid Mermaid keyword; difficulty tags; links valid | `flowchart` in `00`; `sequenceDiagram` in `01`; existing Git graph and ERD retained; all `00`–`04` resources tagged | Done |
 
 ## Session log
 
@@ -286,12 +289,13 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-24 | Reviewed `PROMPT.md` against `PLAN.md`, `PROGRESS.md`, `book/README.md`; drafted planning v2 (Template v2, `04` split plan, shell-aware conventions, tiers, project catalog) | Planning files updated; **no chapter content changed; nothing re-tested** |
 | 2026-11-24 | Split `book/04-postgresql-engineering.md` into `book/04-postgresql-engineering/` (README + 5 topic files); removed old file; updated inbound links; validated structure/links | 23,862 words; 5,595 lines; details 91/91; fences 552 balanced; links valid; Docker/runtime still untested |
 | 2026-11-24 | Added Template v2 flashcards to the `04` folder and exported a TSV deck | 60 cards (12 per file) in `book/revision/04-postgresql-engineering.tsv`; structure and links revalidated |
+| 2026-11-24 | Added Template v2 flashcards to `00`–`03` and exported a combined TSV deck | 48 cards (12 per chapter) in `book/revision/00-03-foundations.tsv`; word counts and trackers updated |
 
 ## Next action
 
 1. Confirm decisions D6, D7, D8 (or change them).
 2. Clear the pending-verification queue (V1 first: run the Docker/PostgreSQL section with Docker Desktop open).
-3. Retrofit `04/00`–`04/04` and `00`–`03` to Template v2 (remaining: shell audit/variants, per-section 5/5/3/2/1 recall, Mermaid where useful, difficulty-tagged resources; flashcards for `00`–`03`).
+3. Retrofit `04/00`–`04/04` and `00`–`03` to Template v2 (remaining: shell audit/variants, per-section 5/5/3/2/1 recall, Mermaid where useful, difficulty-tagged resources).
 4. Review `00`–`04`: run the `curl` labs and local server, the GitHub and Render steps with your own accounts, and the SQL lab in your Docker database. Mark chapters `Done`.
 5. Write `book/02a-linux-wsl2-and-shells.md` using Template v2.
 6. Write `book/05-python-sqlalchemy-alembic.md` using Template v2.

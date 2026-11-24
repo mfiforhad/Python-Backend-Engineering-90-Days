@@ -1,0 +1,49 @@
+id	source	front	back
+00-001	00-setup.md	What is PATH?	A list of folders the shell searches when you type a command.
+00-002	00-setup.md	What is a virtual environment?	A private folder of packages for one project, isolated from other projects.
+00-003	00-setup.md	Why use uv?	It is a fast Python package and environment manager that also writes a lockfile.
+00-004	00-setup.md	What does uv sync do?	Installs exactly the dependency versions recorded in the lockfile.
+00-005	00-setup.md	Why keep a lockfile?	It makes installs reproducible across machines and deployments.
+00-006	00-setup.md	Docker image vs container?	An image is a read-only recipe; a container is a running instance of that image.
+00-007	00-setup.md	What does docker compose up -d do?	Starts the services defined in the Compose file in the background.
+00-008	00-setup.md	What does docker compose down -v remove?	Containers, the network, and named volumes, including database data.
+00-009	00-setup.md	What is port 5432 usually used for?	The PostgreSQL database server.
+00-010	00-setup.md	What is an environment variable?	A named value a program reads at runtime, often for configuration or secrets.
+00-011	00-setup.md	What is the PostgreSQL superuser?	The all-powerful default admin account; do not use it for the application.
+00-012	00-setup.md	Why type curl.exe on Windows?	PowerShell aliases curl to Invoke-WebRequest, so curl.exe runs the real curl client.
+01-001	01-web-fundamentals.md	What are the main parts of a URL?	Scheme, host, optional port, path, optional query string, and optional fragment.
+01-002	01-web-fundamentals.md	What does DNS do?	Translates human-readable names into IP addresses.
+01-003	01-web-fundamentals.md	TCP vs UDP?	TCP is reliable and ordered; UDP is fast and does not guarantee delivery.
+01-004	01-web-fundamentals.md	What does TLS provide?	Encryption and identity for a connection, which is the s in HTTPS.
+01-005	01-web-fundamentals.md	What are the parts of an HTTP request?	Method, path, headers, and an optional body.
+01-006	01-web-fundamentals.md	What are the parts of an HTTP response?	Status code, headers, and an optional body.
+01-007	01-web-fundamentals.md	Safe vs idempotent?	A safe method does not change server state; an idempotent method has the same effect when repeated.
+01-008	01-web-fundamentals.md	PUT vs PATCH?	PUT replaces the resource and is idempotent; PATCH applies a partial update and is not guaranteed idempotent.
+01-009	01-web-fundamentals.md	401 vs 403?	401 means unauthenticated; 403 means authenticated but not allowed.
+01-010	01-web-fundamentals.md	404 vs 409?	404 means the resource does not exist; 409 means the request conflicts with current state.
+01-011	01-web-fundamentals.md	What does 429 mean?	Too Many Requests: the client hit a rate limit.
+01-012	01-web-fundamentals.md	What makes an API RESTful and stateless?	It models resources with HTTP methods, and each request carries everything needed to understand it.
+02-001	02-git-and-first-deployment.md	What is a Git commit?	A snapshot of the project plus metadata such as author, time, and parent commit.
+02-002	02-git-and-first-deployment.md	Working tree vs staging area?	The working tree holds your edits; the staging area holds the changes selected for the next commit.
+02-003	02-git-and-first-deployment.md	What is HEAD?	A pointer to the commit you are currently on.
+02-004	02-git-and-first-deployment.md	What is a branch?	A movable line of work that points to a commit.
+02-005	02-git-and-first-deployment.md	Merge vs rebase?	Merge combines histories with a merge commit; rebase replays commits onto a new base.
+02-006	02-git-and-first-deployment.md	What are remote, origin, and upstream?	A remote is another copy; origin is the default remote name; upstream is the remote branch you track.
+02-007	02-git-and-first-deployment.md	What is a pull request?	A request to review, discuss, and merge a branch into another.
+02-008	02-git-and-first-deployment.md	Tag vs release?	A tag is a label on a commit; a release adds notes and artifacts to that tag.
+02-009	02-git-and-first-deployment.md	What is semantic versioning?	Version numbers in MAJOR.MINOR.PATCH form, where each part signals compatibility.
+02-010	02-git-and-first-deployment.md	Revert vs reset?	Revert creates a new commit that undoes an old one; reset moves history and is dangerous on shared branches.
+02-011	02-git-and-first-deployment.md	CI vs CD?	CI runs automated checks on every change; CD deploys automatically after those checks pass.
+02-012	02-git-and-first-deployment.md	What is a health check?	An endpoint the platform probes to decide whether the app is alive and ready.
+03-001	03-sql-and-database-design.md	Database server, database, schema, table?	The server hosts databases; a database contains schemas; a schema contains objects such as tables.
+03-002	03-sql-and-database-design.md	Primary key vs foreign key?	A primary key uniquely identifies a row; a foreign key references another table's key.
+03-003	03-sql-and-database-design.md	Surrogate vs natural key?	A surrogate key is generated with no business meaning; a natural key is a real-world unique value.
+03-004	03-sql-and-database-design.md	What does NULL mean?	Unknown or absent, not zero and not an empty string.
+03-005	03-sql-and-database-design.md	What does a CHECK constraint do?	Requires every row to satisfy a business rule.
+03-006	03-sql-and-database-design.md	DDL, DML, and DQL?	DDL defines objects, DML changes data, and DQL reads data.
+03-007	03-sql-and-database-design.md	What do 1NF, 2NF, and 3NF require?	Atomic values; no partial dependency on part of a composite key; no transitive dependency.
+03-008	03-sql-and-database-design.md	What is denormalization?	Deliberately duplicating data to make reads faster, accepting update complexity.
+03-009	03-sql-and-database-design.md	INNER JOIN vs LEFT JOIN?	INNER returns only matching rows; LEFT returns all left rows plus matches, with NULLs when none exist.
+03-010	03-sql-and-database-design.md	What does a transaction guarantee?	Its statements succeed together or fail together, with ACID properties.
+03-011	03-sql-and-database-design.md	What is a soft delete?	Marking a row as deleted, usually with deleted_at, instead of removing it.
+03-012	03-sql-and-database-design.md	What does an index cost?	It speeds reads but adds write and storage cost and must be maintained.

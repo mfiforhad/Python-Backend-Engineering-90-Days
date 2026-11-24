@@ -1994,6 +1994,25 @@ Answer with the book closed.
 
 ---
 
+## Flashcards
+
+Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `03-001` to `03-012`.
+
+| # | Front | Back |
+|---|---|---|
+| 1 | Database server, database, schema, table? | The server hosts databases; a database contains schemas; a schema contains objects such as tables. |
+| 2 | Primary key vs foreign key? | A primary key uniquely identifies a row; a foreign key references another table's key. |
+| 3 | Surrogate vs natural key? | A surrogate key is generated with no business meaning; a natural key is a real-world unique value. |
+| 4 | What does `NULL` mean? | Unknown or absent, not zero and not an empty string. |
+| 5 | What does a `CHECK` constraint do? | Requires every row to satisfy a business rule. |
+| 6 | DDL, DML, and DQL? | DDL defines objects, DML changes data, and DQL reads data. |
+| 7 | What do 1NF, 2NF, and 3NF require? | Atomic values; no partial dependency on part of a composite key; no transitive dependency. |
+| 8 | What is denormalization? | Deliberately duplicating data to make reads faster, accepting update complexity. |
+| 9 | `INNER JOIN` vs `LEFT JOIN`? | `INNER` returns only matching rows; `LEFT` returns all left rows plus matches, with `NULL`s when none exist. |
+| 10 | What does a transaction guarantee? | Its statements succeed together or fail together, with ACID properties. |
+| 11 | What is a soft delete? | Marking a row as deleted, usually with `deleted_at`, instead of removing it. |
+| 12 | What does an index cost? | It speeds reads but adds write and storage cost and must be maintained. |
+
 ## Quick reference
 
 ### `psql`
@@ -2117,12 +2136,14 @@ Next chapter: [04 PostgreSQL Engineering](04-postgresql-engineering/README.md). 
 
 ## Resources
 
-- [PostgreSQL Tutorial (official)](https://www.postgresql.org/docs/current/tutorial.html)
-- [PostgreSQL — SQL Language](https://www.postgresql.org/docs/current/sql.html)
-- [PostgreSQL — Data Types](https://www.postgresql.org/docs/current/datatype.html)
-- [SQLBolt (interactive SQL)](https://sqlbolt.com/)
-- [PostgreSQL Exercises](https://pgexercises.com/)
-- [Use The Index, Luke!](https://use-the-index-luke.com/)
-- [dbdiagram.io](https://dbdiagram.io/)
-- [draw.io](https://www.drawio.com/)
-- [Database Normalization Guide](https://www.studytonight.com/dbms/database-normalization.php)
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL Tutorial (official)](https://www.postgresql.org/docs/current/tutorial.html) | Core SQL and PostgreSQL behavior | Beginner |
+| [PostgreSQL — SQL Language](https://www.postgresql.org/docs/current/sql.html) | Complete SQL command reference | Intermediate |
+| [PostgreSQL — Data Types](https://www.postgresql.org/docs/current/datatype.html) | Type choices and their tradeoffs | Intermediate |
+| [SQLBolt (interactive SQL)](https://sqlbolt.com/) | Interactive SELECT, JOIN, and filtering practice | Beginner |
+| [PostgreSQL Exercises](https://pgexercises.com/) | Graded SQL exercises with real schemas | Beginner–Intermediate |
+| [Use The Index, Luke!](https://use-the-index-luke.com/) | How indexes and query plans work | Intermediate–Advanced |
+| [dbdiagram.io](https://dbdiagram.io/) | Fast ERD sketching from DBML | Beginner |
+| [draw.io](https://www.drawio.com/) | General-purpose ERD and architecture diagrams | Beginner |
+| [Database Normalization Guide](https://www.studytonight.com/dbms/database-normalization.php) | 1NF through BCNF with examples | Beginner |

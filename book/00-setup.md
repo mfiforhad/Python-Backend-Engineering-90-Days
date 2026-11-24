@@ -69,6 +69,9 @@ Read this table once. You do not need to memorize it. Every term appears again i
 ## How to read this chapter
 
 - `RUN IN: PowerShell` means type the command in a PowerShell window.
+- `RUN IN: CMD` means type the command in a Command Prompt (`cmd.exe`) window.
+- `RUN IN: Git Bash` means type the command in a Git Bash window.
+- `RUN IN: Any shell` means the command works in PowerShell, CMD, and Git Bash.
 - `FILE:` means create or edit a file in VS Code.
 - `EXPECTED:` means sample output. Your version numbers may differ.
 - `CHECKPOINT:` means stop and verify before continuing.
@@ -78,7 +81,53 @@ Read this table once. You do not need to memorize it. Every term appears again i
 
 > **Copy-paste rule:** If a command fails, do not paste a different command you found online. Read the error, check the **Common errors** section, and fix one thing at a time.
 
+> **Shell note:** This chapter shows PowerShell commands as the primary shell. Each command block also includes CMD and Git Bash variants where they differ. The behavior is the same; only syntax changes.
+
 ---
+
+## Setup at a glance
+
+```mermaid
+flowchart LR
+    A["Open terminal"] --> B["Install tools"]
+    B --> C["Verify versions"]
+    C --> D["Create workspace"]
+    D --> E["Create uv project"]
+    E --> F["Start PostgreSQL"]
+    F --> G["Run first query"]
+    G --> H["Final verification"]
+```
+
+```mermaid
+graph TD
+    Terminal["Terminal (PowerShell / CMD / Git Bash)"]
+    Python["Python + uv"]
+    Git["Git + GitHub"]
+    Docker["Docker"]
+    VSCode["VS Code"]
+    FastAPI["FastAPI Backend"]
+    Postgres["PostgreSQL Container"]
+
+    Terminal --> Python
+    Terminal --> Git
+    Terminal --> Docker
+    Terminal --> VSCode
+    Python --> FastAPI
+    Git --> FastAPI
+    Docker --> Postgres
+    VSCode --> FastAPI
+    FastAPI --> Postgres
+
+    style Terminal fill:#e1f5ff
+    style Python fill:#fff4e1
+    style Git fill:#f0e1ff
+    style Docker fill:#e1ffe1
+    style VSCode fill:#ffe1e1
+    style FastAPI fill:#ffffe1
+    style Postgres fill:#ffe1f0
+```
+
+> **Diagram insight:** The terminal is your primary interface. Everything else is a tool that the terminal orchestrates.
 
 ## Part A — Open the terminal and learn five commands
 
@@ -109,6 +158,52 @@ pwd
 
 `pwd` means “print working directory.” It answers: “Which folder am I in right now?”
 
+> **Analogy:** `pwd` is like asking a GPS "Where am I?" It tells you your exact location in the filesystem.
+
+### A.2 Find where you are: `pwd`
+
+`RUN IN: PowerShell`
+
+```powershell
+pwd
+```
+
+`EXPECTED:` a path such as `C:\Users\<your-name>`.
+
+`pwd` means “print working directory.” It answers: “Which folder am I in right now?”
+
+> **Analogy:** `pwd` is like asking a GPS "Where am I?" It tells you your exact location in the filesystem.
+
+
+
+```mermaid
+graph TD
+    Root["C:\\ (root)"]
+    Users["Users\\"]
+    YourName["<your-name>\\"]
+    Documents["Documents\\"]
+    Projects["projects\\"]
+    BackendJourney["backend-journey\\"]
+    HelloBackend["hello-backend\\"]
+
+    Root --> Users
+    Users --> YourName
+    YourName --> Documents
+    YourName --> Projects
+    Projects --> BackendJourney
+    BackendJourney --> HelloBackend
+
+    style Root fill:#ffcccc
+    style Users fill:#ffe0cc
+    style YourName fill:#ffffcc
+    style Documents fill:#ccffcc
+    style Projects fill:#ccffff
+    style BackendJourney fill:#ccccff
+    style HelloBackend fill:#ffccff
+```
+
+> **Diagram insight:** Each indentation level is a folder. `pwd` shows your current position in this tree.
+
 ### A.3 List files: `ls`
 
 `RUN IN: PowerShell`
@@ -117,15 +212,43 @@ pwd
 ls
 ```
 
+`RUN IN: CMD`
+
+```cmd
+dir
+```
+
+`RUN IN: Git Bash`
+
+```bash
+ls
+```
+
 `EXPECTED:` a list of folders such as `Desktop`, `Documents`, and `Downloads`.
 
 `ls` is short for “list.” In PowerShell it is an alias for `Get-ChildItem`.
+
+> **Analogy:** `ls` is like opening a drawer and seeing what’s inside.
 
 ### A.4 Move between folders: `cd`
 
 `RUN IN: PowerShell`
 
 ```powershell
+cd Documents
+pwd
+```
+
+`RUN IN: CMD`
+
+```cmd
+cd Documents
+cd
+```
+
+`RUN IN: Git Bash`
+
+```bash
 cd Documents
 pwd
 ```
@@ -139,6 +262,20 @@ cd ..
 pwd
 ```
 
+`RUN IN: CMD`
+
+```cmd
+cd ..
+cd
+```
+
+`RUN IN: Git Bash`
+
+```bash
+cd ..
+pwd
+```
+
 To go to the root of the current drive:
 
 ```powershell
@@ -146,9 +283,25 @@ cd \
 pwd
 ```
 
+`RUN IN: CMD`
+
+```cmd
+cd \
+cd
+```
+
+`RUN IN: Git Bash`
+
+```bash
+cd /
+pwd
+```
+
 `cd` means “change directory.”
 
 > **Paths with spaces:** wrap the path in quotes. Example: `cd "My Projects"`.
+
+> **Analogy:** `cd` is like walking from one room to another in a house.
 
 ### A.5 Create a folder: `mkdir`
 
@@ -161,9 +314,29 @@ cd practice
 pwd
 ```
 
+`RUN IN: CMD`
+
+```cmd
+cd C:\Users\<your-name>
+mkdir practice
+cd practice
+cd
+```
+
+`RUN IN: Git Bash`
+
+```bash
+cd ~/projects
+mkdir practice
+cd practice
+pwd
+```
+
 `EXPECTED:` a path ending in `\practice`.
 
 `mkdir` means “make directory.”
+
+> **Analogy:** `mkdir` is like building a new room in your house.
 
 ### A.6 Stop a running command: `Ctrl+C`
 
@@ -180,6 +353,26 @@ You will use this when you start a local server later.
 - [ ] `mkdir` creates a folder.
 - [ ] You know how to stop a running command with `Ctrl+C`.
 
+## Production considerations (Part A)
+
+- In production, you will not type commands manually. You will use infrastructure-as-code (Terraform, Ansible) or container orchestration (Kubernetes).
+- The terminal skills you learn here translate directly to SSH sessions on remote servers.
+
+## Security notes (Part A)
+
+- Never run commands from untrusted sources. The `powershell -ExecutionPolicy ByPass` pattern is used only for the official `uv` installer.
+- Keep a log of what you install for audit purposes.
+
+---
+
+### Recall set (Part A)
+
+1. What command shows your current folder? (`pwd`)
+2. What command lists files in a folder? (`ls` or `dir`)
+3. How do you move up one folder level? (`cd ..`)
+4. How do you create a new folder? (`mkdir`)
+5. What keyboard shortcut stops a running terminal command? (`Ctrl+C`)
+
 ---
 
 ## Part B — Install the tools
@@ -192,6 +385,18 @@ You will use this when you start a local server later.
 
 ```powershell
 winget --version
+```
+
+`RUN IN: CMD`
+
+```cmd
+winget --version
+```
+
+`RUN IN: Git Bash`
+
+```bash
+winget.exe --version
 ```
 
 `EXPECTED:` a version such as `v1.29.380`. Your number may be different.
@@ -209,6 +414,20 @@ First, check whether Python is already installed:
 ```powershell
 py --version
 python --version
+```
+
+`RUN IN: CMD`
+
+```cmd
+py --version
+python --version
+```
+
+`RUN IN: Git Bash`
+
+```bash
+py.exe --version
+python.exe --version
 ```
 
 If both show `Python 3.12` or newer, skip the install and go to **Verify Python**.
@@ -237,6 +456,22 @@ After the install finishes, **close PowerShell and open it again**. This refresh
 py --version
 python --version
 py -0p
+```
+
+`RUN IN: CMD`
+
+```cmd
+py --version
+python --version
+py -0p
+```
+
+`RUN IN: Git Bash`
+
+```bash
+py.exe --version
+python.exe --version
+py.exe -0p
 ```
 
 `EXPECTED:` something like:
@@ -276,6 +511,18 @@ If `python` still misbehaves, use `py` for now. `uv` will manage its own Python 
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
+`RUN IN: CMD`
+
+```cmd
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+`RUN IN: Git Bash`
+
+```bash
+powershell.exe -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
 What this command means:
 
 - `powershell` starts a child PowerShell process.
@@ -294,6 +541,18 @@ Close and reopen PowerShell.
 
 ```powershell
 uv --version
+```
+
+`RUN IN: CMD`
+
+```cmd
+uv --version
+```
+
+`RUN IN: Git Bash`
+
+```bash
+uv.exe --version
 ```
 
 `EXPECTED:` something like:
@@ -333,6 +592,18 @@ Git records changes to your files. GitHub is a website that hosts Git repositori
 winget install -e --id Git.Git
 ```
 
+`RUN IN: CMD`
+
+```cmd
+winget install -e --id Git.Git
+```
+
+`RUN IN: Git Bash`
+
+```bash
+winget.exe install -e --id Git.Git
+```
+
 Close and reopen PowerShell.
 
 #### Verify Git
@@ -340,6 +611,18 @@ Close and reopen PowerShell.
 `RUN IN: PowerShell`
 
 ```powershell
+git --version
+```
+
+`RUN IN: CMD`
+
+```cmd
+git --version
+```
+
+`RUN IN: Git Bash`
+
+```bash
 git --version
 ```
 
@@ -356,6 +639,24 @@ Git puts your name and email on every commit. Use the same email you will use on
 `RUN IN: PowerShell`
 
 ```powershell
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main
+git config --global --list
+```
+
+`RUN IN: CMD`
+
+```cmd
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main
+git config --global --list
+```
+
+`RUN IN: Git Bash`
+
+```bash
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 git config --global init.defaultBranch main
@@ -390,11 +691,37 @@ Now install the GitHub CLI:
 winget install -e --id GitHub.cli
 ```
 
+`RUN IN: CMD`
+
+```cmd
+winget install -e --id GitHub.cli
+```
+
+`RUN IN: Git Bash`
+
+```bash
+winget.exe install -e --id GitHub.cli
+```
+
 Close and reopen PowerShell.
 
 `RUN IN: PowerShell`
 
 ```powershell
+gh --version
+gh auth login
+```
+
+`RUN IN: CMD`
+
+```cmd
+gh --version
+gh auth login
+```
+
+`RUN IN: Git Bash`
+
+```bash
 gh --version
 gh auth login
 ```
@@ -434,6 +761,18 @@ VS Code is the editor you will use for the rest of the course.
 winget install -e --id Microsoft.VisualStudioCode
 ```
 
+`RUN IN: CMD`
+
+```cmd
+winget install -e --id Microsoft.VisualStudioCode
+```
+
+`RUN IN: Git Bash`
+
+```bash
+winget.exe install -e --id Microsoft.VisualStudioCode
+```
+
 Close and reopen PowerShell.
 
 #### Verify VS Code
@@ -441,6 +780,18 @@ Close and reopen PowerShell.
 `RUN IN: PowerShell`
 
 ```powershell
+code --version
+```
+
+`RUN IN: CMD`
+
+```cmd
+code --version
+```
+
+`RUN IN: Git Bash`
+
+```bash
 code --version
 ```
 
@@ -459,6 +810,30 @@ If `code` is not recognized:
 `RUN IN: PowerShell`
 
 ```powershell
+code --install-extension ms-python.python
+code --install-extension ms-python.vscode-pylance
+code --install-extension charliermarsh.ruff
+code --install-extension ms-azuretools.vscode-docker
+code --install-extension mtxr.sqltools
+code --install-extension mtxr.sqltools-driver-pg
+code --install-extension humao.rest-client
+```
+
+`RUN IN: CMD`
+
+```cmd
+code --install-extension ms-python.python
+code --install-extension ms-python.vscode-pylance
+code --install-extension charliermarsh.ruff
+code --install-extension ms-azuretools.vscode-docker
+code --install-extension mtxr.sqltools
+code --install-extension mtxr.sqltools-driver-pg
+code --install-extension humao.rest-client
+```
+
+`RUN IN: Git Bash`
+
+```bash
 code --install-extension ms-python.python
 code --install-extension ms-python.vscode-pylance
 code --install-extension charliermarsh.ruff
@@ -507,6 +882,18 @@ Docker runs PostgreSQL, Redis, and other services in containers. A container is 
 winget install -e --id Docker.DockerDesktop
 ```
 
+`RUN IN: CMD`
+
+```cmd
+winget install -e --id Docker.DockerDesktop
+```
+
+`RUN IN: Git Bash`
+
+```bash
+winget.exe install -e --id Docker.DockerDesktop
+```
+
 Restart Windows if the installer asks.
 
 After restart:
@@ -520,6 +907,22 @@ After restart:
 `RUN IN: PowerShell`
 
 ```powershell
+docker --version
+docker compose version
+docker run hello-world
+```
+
+`RUN IN: CMD`
+
+```cmd
+docker --version
+docker compose version
+docker run hello-world
+```
+
+`RUN IN: Git Bash`
+
+```bash
 docker --version
 docker compose version
 docker run hello-world
@@ -563,6 +966,18 @@ Windows 10 and 11 include `curl.exe`.
 curl.exe --version
 ```
 
+`RUN IN: CMD`
+
+```cmd
+curl --version
+```
+
+`RUN IN: Git Bash`
+
+```bash
+curl --version
+```
+
 `EXPECTED:` something like:
 
 ```text
@@ -573,6 +988,18 @@ Test a real request:
 
 ```powershell
 curl.exe -I https://example.com
+```
+
+`RUN IN: CMD`
+
+```cmd
+curl -I https://example.com
+```
+
+`RUN IN: Git Bash`
+
+```bash
+curl -I https://example.com
 ```
 
 `EXPECTED:` headers including:
@@ -594,6 +1021,30 @@ Content-Type: text/html; charset=utf-8
 - [ ] `code --version` works
 - [ ] `docker run hello-world` prints the success message
 - [ ] `curl.exe -I https://example.com` returns `200 OK`
+
+## Production considerations (Part B)
+
+- Pin tool versions in CI/CD (e.g., `uv==0.12.7`) to ensure reproducible builds.
+- Use a private package index (Artifactory, Nexus) instead of public PyPI for production dependencies.
+- Store GitHub tokens in a secret manager, not in plain text.
+- Use Docker images with known digests (`postgres@sha256:...`) instead of tags.
+
+## Security notes (Part B)
+
+- Never commit `.env` files or tokens to Git.
+- Use `gh auth login` with a browser; never paste a token into the terminal.
+- The `uv` installer runs a remote script; verify the URL is `https://astral.sh/uv/install.ps1`.
+- Docker Desktop runs a VM; keep it updated for security patches.
+
+---
+
+### Recall set (Part B)
+
+1. What is the Windows package manager? (`winget`)
+2. Which tool installs Python versions and manages environments? (`uv`)
+3. What command checks if Git is installed? (`git --version`)
+4. How do you log into GitHub from the terminal? (`gh auth login`)
+5. Which tool runs PostgreSQL in a container? (`docker`)
 
 ---
 
@@ -626,6 +1077,26 @@ cd backend-journey
 pwd
 ```
 
+`RUN IN: CMD`
+
+```cmd
+cd C:\Users\<your-name>
+mkdir projects
+cd projects
+mkdir backend-journey
+cd backend-journey
+cd
+```
+
+`RUN IN: Git Bash`
+
+```bash
+cd ~/projects
+mkdir -p backend-journey
+cd backend-journey
+pwd
+```
+
 `EXPECTED:` a path ending in `\projects\backend-journey`.
 
 ### C.3 Open the workspace in VS Code
@@ -633,6 +1104,18 @@ pwd
 `RUN IN: PowerShell`
 
 ```powershell
+code .
+```
+
+`RUN IN: CMD`
+
+```cmd
+code .
+```
+
+`RUN IN: Git Bash`
+
+```bash
 code .
 ```
 
@@ -680,6 +1163,20 @@ uv init --vcs none hello-backend
 cd hello-backend
 ```
 
+`RUN IN: CMD`
+
+```cmd
+uv init --vcs none hello-backend
+cd hello-backend
+```
+
+`RUN IN: Git Bash`
+
+```bash
+uv init --vcs none hello-backend
+cd hello-backend
+```
+
 `EXPECTED:` something like:
 
 ```text
@@ -704,6 +1201,18 @@ Initialized project `hello-backend` at `C:\Users\<your-name>\projects\backend-jo
 `RUN IN: PowerShell` from `hello-backend`
 
 ```powershell
+uv run python -c "import sys; print(sys.version); print(sys.executable)"
+```
+
+`RUN IN: CMD`
+
+```cmd
+uv run python -c "import sys; print(sys.version); print(sys.executable)"
+```
+
+`RUN IN: Git Bash`
+
+```bash
 uv run python -c "import sys; print(sys.version); print(sys.executable)"
 ```
 
@@ -741,6 +1250,18 @@ print("Hello, backend!")
 uv run python hello.py
 ```
 
+`RUN IN: CMD`
+
+```cmd
+uv run python hello.py
+```
+
+`RUN IN: Git Bash`
+
+```bash
+uv run python hello.py
+```
+
 `EXPECTED:`
 
 ```text
@@ -758,6 +1279,18 @@ What just happened:
 `RUN IN: PowerShell` from `hello-backend`
 
 ```powershell
+uv run python -m http.server 8000
+```
+
+`RUN IN: CMD`
+
+```cmd
+uv run python -m http.server 8000
+```
+
+`RUN IN: Git Bash`
+
+```bash
 uv run python -m http.server 8000
 ```
 
@@ -794,9 +1327,54 @@ Then open `http://127.0.0.1:8001/`.
 - [ ] The local web server opens in the browser.
 - [ ] You can stop the server with `Ctrl+C`.
 
+## Production considerations (Part C)
+
+- Use `uv lock` to generate a lockfile; commit it to Git.
+- In CI, run `uv sync --frozen` to install exactly the locked versions.
+- Avoid `python -m http.server` in production; use a proper web server (Nginx, Caddy) or ASGI server (Uvicorn, Hypercorn).
+
+## Security notes (Part C)
+
+- The `uv init` project is local only. Do not expose the local web server to the network.
+- Keep `.venv` out of Git (add to `.gitignore`).
+
+---
+
+### Recall set (Part C)
+
+1. How do you open the current folder in VS Code from the terminal? (`code .`)
+2. What command initializes a new Python project with `uv`? (`uv init`)
+3. How do you run a specific Python file using `uv`? (`uv run python filename.py`)
+
 ---
 
 ## Part D — Start PostgreSQL and run a real query
+
+```mermaid
+graph LR
+    Host["Your Computer (Host)"]
+    Docker["Docker Desktop"]
+    Container["PostgreSQL Container"]
+    Volume["Data Volume (persistent)"]
+    Network["Private Network"]
+    App["Your Python App"]
+
+    Host --> Docker
+    Docker --> Container
+    Container --> Volume
+    Container --> Network
+    App --> Network
+    Network --> Container
+
+    style Host fill:#e1f5ff
+    style Docker fill:#fff4e1
+    style Container fill:#e1ffe1
+    style Volume fill:#ffffe1
+    style Network fill:#f0e1ff
+    style App fill:#ffe1e1
+```
+
+> **Diagram insight:** The container runs in isolation but communicates with your app through a private network. Data persists in a volume even when the container stops.
 
 You have two options. Use **Docker Compose** unless Docker does not work on your machine.
 
@@ -861,6 +1439,18 @@ Start the database:
 docker compose up -d
 ```
 
+`RUN IN: CMD`
+
+```cmd
+docker compose up -d
+```
+
+`RUN IN: Git Bash`
+
+```bash
+docker compose up -d
+```
+
 `EXPECTED:` something like:
 
 ```text
@@ -875,6 +1465,18 @@ Check status:
 docker compose ps
 ```
 
+`RUN IN: CMD`
+
+```cmd
+docker compose ps
+```
+
+`RUN IN: Git Bash`
+
+```bash
+docker compose ps
+```
+
 `EXPECTED:` the `db` service is `running` and, after a few seconds, `healthy`.
 
 If it says `starting`, wait 10 seconds and run `docker compose ps` again.
@@ -882,6 +1484,18 @@ If it says `starting`, wait 10 seconds and run `docker compose ps` again.
 Look at the logs:
 
 ```powershell
+docker compose logs db
+```
+
+`RUN IN: CMD`
+
+```cmd
+docker compose logs db
+```
+
+`RUN IN: Git Bash`
+
+```bash
 docker compose logs db
 ```
 
@@ -898,6 +1512,18 @@ database system is ready to accept connections
 `RUN IN: PowerShell` from `backend-journey`
 
 ```powershell
+docker compose exec db psql -U app -d app
+```
+
+`RUN IN: CMD`
+
+```cmd
+docker compose exec db psql -U app -d app
+```
+
+`RUN IN: Git Bash`
+
+```bash
 docker compose exec db psql -U app -d app
 ```
 
@@ -960,9 +1586,33 @@ Stop the container but keep the data:
 docker compose stop
 ```
 
+`RUN IN: CMD`
+
+```cmd
+docker compose stop
+```
+
+`RUN IN: Git Bash`
+
+```bash
+docker compose stop
+```
+
 Start it again:
 
 ```powershell
+docker compose start
+```
+
+`RUN IN: CMD`
+
+```cmd
+docker compose start
+```
+
+`RUN IN: Git Bash`
+
+```bash
 docker compose start
 ```
 
@@ -972,9 +1622,33 @@ Stop and remove the container and network, but keep the named volume:
 docker compose down
 ```
 
+`RUN IN: CMD`
+
+```cmd
+docker compose down
+```
+
+`RUN IN: Git Bash`
+
+```bash
+docker compose down
+```
+
 Stop and remove everything, including the data:
 
 ```powershell
+docker compose down -v
+```
+
+`RUN IN: CMD`
+
+```cmd
+docker compose down -v
+```
+
+`RUN IN: Git Bash`
+
+```bash
 docker compose down -v
 ```
 
@@ -1049,6 +1723,28 @@ If the `app` user or database already exists, skip that statement or choose diff
 - [ ] `\q` exits `psql`
 - [ ] You know how to stop and start the database
 
+## Production considerations (Part D)
+
+- Use managed PostgreSQL (RDS, Cloud SQL, Azure Database) in production, not Docker Compose.
+- Enable SSL/TLS for database connections.
+- Set up automated backups and point-in-time recovery.
+- Use connection pooling (PgBouncer) for high-concurrency applications.
+- Monitor disk usage, connection count, and query latency.
+
+## Security notes (Part D)
+
+- The `app`/`app` password is for learning only. Use strong, unique passwords in production.
+- Never expose PostgreSQL port (5432) to the internet. Use a VPC and security groups.
+- Enable `pg_hba.conf` to restrict connections by IP and authentication method.
+- Rotate passwords regularly and use IAM authentication where available.
+
+---
+
+### Recall set (Part D)
+
+1. What command starts containers in the background? (`docker compose up -d`)
+2. How do you see if your database container is healthy? (`docker compose ps`)
+
 ---
 
 ## Part E — Final verification
@@ -1098,16 +1794,23 @@ If every row works, your environment is ready.
 
 ---
 
+### Recall set (Part E)
+
+1. What does `SELECT version();` do? (Returns the PostgreSQL version)
+
+---
+
 ## Exercises
 
-Do each exercise before opening the solution. The solution is for checking, not for copying first.
+Do each exercise before opening any hint. The hint ladder guides you step by step; the full solution is at the end.
 
-### Exercise 1 — Find your location
+### Exercise 1 — Find your location  (time-box: 2 minutes)
 
 Open PowerShell and print your current folder.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Use a command that prints the working directory.</details>
+<details><summary>Hint 2 — specific approach</summary>In PowerShell, the command is `pwd`.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 pwd
@@ -1117,12 +1820,13 @@ You should see a path such as `C:\Users\<your-name>`.
 
 </details>
 
-### Exercise 2 — Create and navigate a folder
+### Exercise 2 — Create and navigate a folder  (time-box: 3 minutes)
 
 Create a folder named `practice`, enter it, list its contents, then go back up one level.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>You need `mkdir`, `cd`, `ls`, and `cd ..`.</details>
+<details><summary>Hint 2 — specific approach</summary>Create the folder in your user profile, `cd` into it, list, then go up.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 cd C:\Users\<your-name>
@@ -1137,12 +1841,13 @@ pwd
 
 </details>
 
-### Exercise 3 — Check your versions
+### Exercise 3 — Check your versions  (time-box: 2 minutes)
 
 Show the versions of Python, uv, and Git.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Each tool has a `--version` flag.</details>
+<details><summary>Hint 2 — specific approach</summary>Run `py --version`, `uv --version`, and `git --version`.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 py --version
@@ -1154,12 +1859,13 @@ Expected: Python 3.12+, a uv version, and a Git version.
 
 </details>
 
-### Exercise 4 — Show your Git identity
+### Exercise 4 — Show your Git identity  (time-box: 2 minutes)
 
 Show the name and email Git will use for commits.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Use `git config --global` to read the values.</details>
+<details><summary>Hint 2 — specific approach</summary>Run `git config --global user.name` and `git config --global user.email`.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 git config --global user.name
@@ -1175,12 +1881,13 @@ git config --global user.email "you@example.com"
 
 </details>
 
-### Exercise 5 — Verify VS Code extensions
+### Exercise 5 — Verify VS Code extensions  (time-box: 2 minutes)
 
 List your installed VS Code extensions and confirm the Python extension is present.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Use `code --list-extensions`.</details>
+<details><summary>Hint 2 — specific approach</summary>Filter the output for `python` using `Select-String`.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 code --list-extensions
@@ -1194,12 +1901,13 @@ code --list-extensions | Select-String python
 
 </details>
 
-### Exercise 6 — Explain image vs container
+### Exercise 6 — Explain image vs container  (time-box: 3 minutes)
 
 Run the Docker hello-world example and explain the difference between the image and the container.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Run `docker run hello-world` and observe what happens.</details>
+<details><summary>Hint 2 — specific approach</summary>The image is downloaded first; then a container is created from it and runs.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 docker run hello-world
@@ -1210,12 +1918,13 @@ docker run hello-world
 
 </details>
 
-### Exercise 7 — Query PostgreSQL
+### Exercise 7 — Query PostgreSQL  (time-box: 5 minutes)
 
 Start the database, connect with `psql`, and run `SELECT current_database();`.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>You need the `docker-compose.yml` file, then `docker compose up -d`, then `psql`.</details>
+<details><summary>Hint 2 — specific approach</summary>Change to the `backend-journey` folder, start the database, then connect with `docker compose exec db psql -U app -d app`.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 cd C:\Users\<your-name>\projects\backend-journey
@@ -1234,12 +1943,13 @@ Expected output includes `app`.
 
 </details>
 
-### Exercise 8 — Run a Python file with uv
+### Exercise 8 — Run a Python file with uv  (time-box: 3 minutes)
 
 Create `hello.py` that prints your name, then run it with `uv`.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Create a `.py` file with a `print()` statement, then run it with `uv run python`.</details>
+<details><summary>Hint 2 — specific approach</summary>Write `print("Hello, my name is <your-name>.")` to `hello.py`, then run `uv run python hello.py`.</details>
+<details><summary>Full solution</summary>
 
 `FILE: hello.py`
 
@@ -1257,12 +1967,13 @@ Expected: `Hello, my name is <your-name>.`
 
 </details>
 
-### Exercise 9 — Serve a folder
+### Exercise 9 — Serve a folder  (time-box: 3 minutes)
 
 Start a local web server on port 8001 and open it in the browser.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Use Python’s built-in `http.server` module.</details>
+<details><summary>Hint 2 — specific approach</summary>Run `uv run python -m http.server 8001`, then open `http://127.0.0.1:8001/` in the browser.</details>
+<details><summary>Full solution</summary>
 
 ```powershell
 uv run python -m http.server 8001
@@ -1272,12 +1983,13 @@ Open `http://127.0.0.1:8001/` in the browser. Stop the server with `Ctrl+C`.
 
 </details>
 
-### Exercise 10 — Explain PATH
+### Exercise 10 — Explain PATH  (time-box: 3 minutes)
 
-In your own words, explain what PATH is and why a command can be “not recognized” even after installation.
+In your own words, explain what PATH is and why a command can be "not recognized" even after installation.
 
-<details>
-<summary>Show solution</summary>
+<details><summary>Hint 1 — direction</summary>Think about how Windows finds executables when you type a command.</details>
+<details><summary>Hint 2 — specific approach</summary>PATH is an environment variable containing a list of directories. Windows searches them in order.</details>
+<details><summary>Full solution</summary>
 
 PATH is a list of folders Windows searches when you type a command. If the folder containing the program is not in PATH, Windows cannot find it. Closing and reopening the terminal refreshes PATH. You can also add the folder manually.
 
@@ -1359,6 +2071,25 @@ PowerShell aliases `curl` to `Invoke-WebRequest`, which has different syntax and
 | Day +30 | Teach the setup to another beginner. |
 
 ---
+
+## Flashcards
+
+Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `00-001` to `00-012`.
+
+| # | Front | Back |
+|---|---|---|
+| 1 | What is `PATH`? | A list of folders the shell searches when you type a command. |
+| 2 | What is a virtual environment? | A private folder of packages for one project, isolated from other projects. |
+| 3 | Why use `uv`? | It is a fast Python package and environment manager that also writes a lockfile. |
+| 4 | What does `uv sync` do? | Installs exactly the dependency versions recorded in the lockfile. |
+| 5 | Why keep a lockfile? | It makes installs reproducible across machines and deployments. |
+| 6 | Docker image vs container? | An image is a read-only recipe; a container is a running instance of that image. |
+| 7 | What does `docker compose up -d` do? | Starts the services defined in the Compose file in the background. |
+| 8 | What does `docker compose down -v` remove? | Containers, the network, and named volumes, including database data. |
+| 9 | What is port `5432` usually used for? | The PostgreSQL database server. |
+| 10 | What is an environment variable? | A named value a program reads at runtime, often for configuration or secrets. |
+| 11 | What is the PostgreSQL superuser? | The all-powerful default admin account; do not use it for the application. |
+| 12 | Why type `curl.exe` on Windows? | PowerShell aliases `curl` to `Invoke-WebRequest`, so `curl.exe` runs the real curl client. |
 
 ## Quick reference
 
@@ -1459,10 +2190,21 @@ Paths differ: use `~` for your home folder. Activation uses `source .venv/bin/ac
 
 ---
 
+## Further resources
+
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [MDN — Command line crash course](https://developer.mozilla.org/en-US/docs/Learn/Tools_and_testing/Understanding_client-side_tools/Command_line) | Terminal basics beyond the five commands | Beginner |
+| [uv documentation](https://docs.astral.sh/uv/) | Projects, dependencies, lockfiles, and tools | Beginner–Intermediate |
+| [Docker — Get started](https://docs.docker.com/get-started/) | Images, containers, and Compose | Beginner |
+| [PostgreSQL Tutorial](https://www.postgresql.org/docs/current/tutorial.html) | The database you will use all course | Beginner |
+| [GitHub — Authentication](https://docs.github.com/en/authentication) | PATs, SSH keys, and account security | Intermediate |
+| [The Twelve-Factor App](https://12factor.net/) | Config, dependencies, and deployable services | Intermediate |
+
 ## What to do next
 
 You now have a working environment. Keep the `backend-journey` folder open.
 
-Next chapter: `01-web-fundamentals.md` — how the internet, DNS, HTTP, and REST actually work, with hands-on `curl` exercises.
+Next chapter: [01 Web Fundamentals](01-web-fundamentals.md) — how the internet, DNS, HTTP, and REST actually work, with hands-on `curl` exercises.
 
 If you want the roadmap view, read [Part 1 of the roadmap](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals).

@@ -1,0 +1,13 @@
+id	front	back	chapter
+02a-001	What is WSL2?	Windows Subsystem for Linux version 2	02a
+02a-002	What is Bash?	Bourne Again SHell	02a
+02a-003	How do you set permissions?	Use chmod command	02a
+02a-004	How do you use SSH?	Use ssh command	02a
+02a-005	What are shell differences?	Path separator, environment variables, piping	02a
+02a-006	What does sudo stand for?	SuperUser DO	02a
+02a-007	How to change directories in Bash?	cd [directory]	02a
+02a-008	How to list all files including hidden ones?	ls -a	02a
+02a-009	How to create a directory?	mkdir [name]	02a
+02a-010	How to remove a non-empty directory?	rm -rf [name]	02a
+02a-011	What is a shebang?	#! followed by the path to the interpreter (e.g., #!/bin/bash)	02a
+02a-012	How to make a script executable?	chmod +x script.sh	02a
