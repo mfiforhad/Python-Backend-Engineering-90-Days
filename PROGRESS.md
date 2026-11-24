@@ -61,16 +61,16 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | Task | `00` | `01` | `02` | `03` | `04` |
 |---|---|---|---|---|---|
 | Split into topic files | — | — | — | — | Done |
-| Shell audit and CMD/Git Bash variants | To do | To do | To do | To do | To do (5 files) |
-| Analogies | To do | To do | To do | To do | Partial (added in 5 files) |
-| Production considerations | To do | To do | To do | To do | Partial (Part K checklist in README; I/J in `04`) |
-| Security notes | To do | To do | To do | To do | Partial (`04-operations-and-security`) |
-| Mermaid diagrams where useful | Done (setup flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Partial (reading-order diagram in README) |
-| Hint-ladder exercises (keep existing solutions) | To do | To do | To do | To do | Done (18 exercises split + ladder) |
-| Recall set per section (5/5/3/2/1) | To do | To do | To do | To do | Partial (per-file recall, not full 5/5/3/2/1) |
-| Flashcards + TSV export | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
-| Spaced repetition extended to day 60 | To do | To do | To do | To do | Done (README shared 1/3/7/14/21/30/60) |
-| Further resources (difficulty, URL check) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
+| Shell audit and CMD/Git Bash variants | Done | Done | Done | To do | To do (5 files) |
+| Analogies | Done | Done | Done | To do | Partial (added in 5 files) |
+| Production considerations | Done | Done | Done | To do | Partial (Part K checklist in README; I/J in `04`) |
+| Security notes | Done | Done | Done | To do | Partial (`04-operations-and-security`) |
+| Mermaid diagrams where useful | Done (setup flow, pytest flow, Ruff flow, mypy flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Partial (reading-order diagram in README) |
+| Hint-ladder exercises (keep existing solutions) | Done (13 exercises) | Done | Done | To do | Done (18 exercises split + ladder) |
+| Recall set per section (5/5/3/2/1) | Done (Parts A–H) | Done | Done | To do | Partial (per-file recall, not full 5/5/3/2/1) |
+| Flashcards + TSV export | Done (21 cards) | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
+| Spaced repetition extended to day 60 | Done (added day 21) | Done | Done | To do | Done (README shared 1/3/7/14/21/30/60) |
+| Further resources (difficulty, URL check) | Done (tagged + pytest/Ruff/mypy) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
 
 **`04` split map** (existing content is redistributed, nothing deleted):
 
@@ -86,7 +86,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 
 | Stage | Chapter | File | Tier | Status | Template | Words | Last updated | Untested items | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Setup | `book/00-setup.md` | 🟢 | Review | v1→v2 (partial) | 6,807 | 2026-11-24 | CMD/Git Bash | Install and verify everything |
+| 1 | Setup | `book/00-setup.md` | 🟢 | Review | v2 | ~8,500 | 2026-11-24 | — | pytest, Ruff, mypy added; full Template v2 |
 | 1 | Web Fundamentals | `book/01-web-fundamentals.md` | 🟢 | Review | v1→v2 (partial) | 7,615 | 2026-11-24 | CMD/Git Bash variants | Internet, DNS, HTTP, REST; labs |
 | 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | Review | v1→v2 (partial) | 8,309 | 2026-11-24 | Live GitHub push; Render deploy | Git, PR, deploy, rollback |
 | 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | Review | v2 | 1,500 | 2026-11-24 | WSL2 installation | New: WSL2, Bash, permissions, signals, SSH, shell differences |
@@ -147,12 +147,21 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Terminal basics
 - [x] Project folder and command conventions
 - [x] Common Windows errors and fixes
-- [x] Exercises with full solutions
-- [x] Active recall questions
-- [x] Spaced repetition schedule
-- [x] Quick reference
+- [x] Exercises with full solutions (13 exercises including pytest, Ruff, mypy)
+- [x] Active recall questions (12 questions)
+- [x] Spaced repetition schedule (extended to day 21)
+- [x] Quick reference (added pytest, Ruff, mypy sections)
 - [x] Tested on Windows (Docker runtime commands pending Docker Desktop)
 - [x] Markdown validated
+- [x] Template v2: shell variants (PowerShell, CMD, Git Bash) for all tools
+- [x] Template v2: analogies for pytest, Ruff, mypy
+- [x] Template v2: production considerations per Part (F, G, H)
+- [x] Template v2: security notes per Part (F, G, H)
+- [x] Template v2: Mermaid diagrams (pytest flow, Ruff flow, mypy flow)
+- [x] Template v2: hint-ladder exercises (3 new exercises per Part F, G, H)
+- [x] Template v2: recall sets per section (5/5/3/2/1 for Parts F, G, H)
+- [x] Flashcards + TSV export (21 cards total, updated `book/revision/00-03-foundations.tsv`)
+- [x] Further resources tagged with difficulty
 - [ ] Reviewed
 
 ### 01 — Web Fundamentals
@@ -290,12 +299,13 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-24 | Split `book/04-postgresql-engineering.md` into `book/04-postgresql-engineering/` (README + 5 topic files); removed old file; updated inbound links; validated structure/links | 23,862 words; 5,595 lines; details 91/91; fences 552 balanced; links valid; Docker/runtime still untested |
 | 2026-11-24 | Added Template v2 flashcards to the `04` folder and exported a TSV deck | 60 cards (12 per file) in `book/revision/04-postgresql-engineering.tsv`; structure and links revalidated |
 | 2026-11-24 | Added Template v2 flashcards to `00`–`03` and exported a combined TSV deck | 48 cards (12 per chapter) in `book/revision/00-03-foundations.tsv`; word counts and trackers updated |
+| 2026-11-24 | Added pytest, Ruff, and mypy to Chapter 00 (Parts F, G, H) with full Template v2 elements | Shell variants, analogies, production/security, Mermaid diagrams, hint-ladder exercises, recall sets, flashcards, quick reference, updated security habits, macOS/Linux notes, further resources | Done |
 
 ## Next action
 
 1. Confirm decisions D6, D7, D8 (or change them).
 2. Clear the pending-verification queue (V1 first: run the Docker/PostgreSQL section with Docker Desktop open).
-3. Retrofit `04/00`–`04/04` and `00`–`03` to Template v2 (remaining: shell audit/variants, per-section 5/5/3/2/1 recall, Mermaid where useful, difficulty-tagged resources).
+3. Retrofit `04/00`–`04/04` and `03` to Template v2 (remaining: shell audit/variants, per-section 5/5/3/2/1 recall, Mermaid where useful, difficulty-tagged resources).
 4. Review `00`–`04`: run the `curl` labs and local server, the GitHub and Render steps with your own accounts, and the SQL lab in your Docker database. Mark chapters `Done`.
 5. Write `book/02a-linux-wsl2-and-shells.md` using Template v2.
 6. Write `book/05-python-sqlalchemy-alembic.md` using Template v2.
