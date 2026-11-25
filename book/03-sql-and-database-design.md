@@ -128,6 +128,18 @@ If it says `starting`, wait 10 seconds and run `docker compose ps` again.
 
 ## Part A — Think in tables before you type SQL
 
+### A.0 Shell audit / variants
+
+This chapter uses `psql` (PostgreSQL interactive terminal) inside the Docker container. Commands are run from PowerShell on Windows, but the same `docker compose exec` pattern works in Git Bash, WSL2, CMD, and Linux/macOS.
+
+| Shell | How to run the commands in this chapter |
+|---|---|
+| **PowerShell** | `docker compose exec db psql -U app -d app` |
+| **Git Bash / WSL2 / Linux / macOS** | Same command works identically |
+| **CMD** | `docker compose exec db psql -U app -d app` |
+
+All SQL in this chapter runs inside the `psql` prompt (`taskapi=#`). Exit with `\q`.
+
 ### A.1 The relational model in one page
 
 A relational database stores data in **tables**.
@@ -301,6 +313,36 @@ order_items(order_id, product_id, quantity, unit_price_cents)
 - [ ] I can explain why `task_tags` exists.
 - [ ] I can explain 1NF, 2NF, and 3NF in one sentence each.
 
+### Active recall — Part A
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What is a primary key?
+2. What is a foreign key?
+3. What does 1NF require?
+4. What is a many-to-many relationship?
+5. What does `NULL` mean in SQL?
+
+**Conceptual (5)**
+6. Why does a many-to-many relationship need a junction table?
+7. What is the difference between a natural key and a surrogate key?
+8. Why is 3NF important?
+9. When might you choose `BIGINT` over `UUID` for a primary key?
+10. What is the difference between `INNER JOIN` and `LEFT JOIN`?
+
+**Coding (3)**
+11. Write the SQL to create a `users` table with `id` (UUID, PK), `email` (TEXT, UNIQUE, NOT NULL), and `created_at` (TIMESTAMPTZ, DEFAULT now()).
+12. Write the SQL to create a `posts` table with a foreign key to `users`.
+13. Write a query that joins `users` to `posts` and shows user email with post title.
+
+**Real-world scenario (2)**
+14. You're designing a schema for a blog. A user can have many posts. Where does the foreign key go?
+15. A tag can be on many posts, and a post can have many tags. How do you model this?
+
+**Explain it to a child (1)**
+16. How would you explain a foreign key to a 10-year-old?
+
 ---
 
 ## Part B — Start PostgreSQL and connect
@@ -393,6 +435,36 @@ SELECT current_database(), current_user;
 - [ ] `\l` shows `taskapi`.
 - [ ] `\c taskapi` switches databases.
 - [ ] `current_database()` returns `taskapi`.
+
+### Active recall — Part B
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What command lists databases in `psql`?
+2. What command connects to a database in `psql`?
+3. What does `\dt` do?
+4. What does `\d table_name` do?
+5. How do you quit `psql`?
+
+**Conceptual (5)**
+6. What is the relationship between a PostgreSQL server, a database, and a schema?
+7. Why must you connect to a different database (e.g., `app`) to drop `taskapi`?
+8. What is the difference between a database and a schema?
+9. Why does PostgreSQL use `TIMESTAMPTZ` instead of `TIMESTAMP`?
+10. What does `current_database()` return?
+
+**Coding (3)**
+11. Write the `psql` commands to: list databases, connect to `taskapi`, list tables, describe the `users` table.
+12. Write a SQL query to show the current database and current user.
+13. Write the command to create a new database called `myapp` from the `app` database.
+
+**Real-world scenario (2)**
+14. You're on a team where each developer has their own database. How would you name them to avoid conflicts?
+15. In production, you don't drop databases. What do you do instead when you need a fresh schema?
+
+**Explain it to a child (1)**
+16. How would you explain what a database is to a 10-year-old?
 
 ---
 
@@ -681,6 +753,36 @@ Describe tasks:
 - [ ] `\d tasks` shows the check constraint and foreign keys.
 - [ ] I can explain why `task_tags` has a composite primary key.
 
+### Active recall — Part C
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `SERIAL` do in PostgreSQL?
+2. What is the difference between `TIMESTAMP` and `TIMESTAMPTZ`?
+3. What does `UUID GENERATED ALWAYS AS IDENTITY` do?
+4. What is a check constraint?
+5. What does `ON DELETE CASCADE` do?
+
+**Conceptual (5)**
+6. Why use UUID over SERIAL for primary keys in a distributed system?
+7. Why does `task_tags` use a composite primary key instead of a surrogate key?
+8. What is the difference between `ON DELETE CASCADE` and `ON DELETE SET NULL`?
+9. Why store `created_at` with a default instead of setting it in application code?
+10. What does `DEFAULT gen_random_uuid()` require?
+
+**Coding (3)**
+11. Write the SQL to create a `tasks` table with: UUID PK, title (TEXT NOT NULL), status (TEXT with CHECK constraint), owner_id (FK to users), project_id (FK to projects), created_at (TIMESTAMPTZ DEFAULT now()).
+12. Write the SQL to create a junction table `post_tags` with FKs to `posts` and `tags`, composite PK, and ON DELETE CASCADE.
+13. Write the SQL to add a check constraint that `priority` must be 'low', 'medium', or 'high'.
+
+**Real-world scenario (2)**
+14. You're building a multi-tenant app. How would you modify the `tasks` table to support tenant isolation?
+15. A requirement says "tasks can be reassigned between projects." What FK option handles this?
+
+**Explain it to a child (1)**
+16. How would you explain a composite primary key to a 10-year-old?
+
 ---
 
 ## Part D — Insert seed data
@@ -830,6 +932,36 @@ SELECT
 - [ ] `SELECT count(*)` returns those numbers.
 - [ ] I can explain what `INSERT 0 5` means (0 is the OID, 5 rows inserted).
 - [ ] I can find a task by its UUID.
+
+### Active recall — Part D
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `INSERT 0 5` mean in PostgreSQL output?
+2. What is the order of INSERT statements when tables have foreign keys?
+3. What happens if you insert a UUID that doesn't match the referenced table?
+4. How do you insert multiple rows in one statement?
+5. What does `DEFAULT` do in an INSERT?
+
+**Conceptual (5)**
+6. Why use fixed UUIDs in seed data instead of `gen_random_uuid()`?
+7. What is the difference between a single-row INSERT and a multi-row INSERT?
+8. Why must you insert parent rows before child rows?
+9. What does `ON CONFLICT DO NOTHING` do?
+10. How does PostgreSQL handle UUID generation?
+
+**Coding (3)**
+11. Write an INSERT that adds a user with email 'test@example.com' and lets PostgreSQL generate the UUID.
+12. Write a multi-row INSERT for three tags: 'bug', 'feature', 'docs'.
+13. Write an INSERT for a task that references existing project and owner UUIDs.
+
+**Real-world scenario (2)**
+14. You're loading production data and hit a duplicate key error. What's your first step?
+15. In CI, you need fresh seed data for every test run. How do you ensure isolation?
+
+**Explain it to a child (1)**
+16. How would you explain what an INSERT does to a 10-year-old?
 
 ---
 
@@ -1169,6 +1301,36 @@ You cannot use an aggregate such as `count(*)` in `WHERE`; use `HAVING`.
 - [ ] I can count tags and comments, including zero.
 - [ ] I can explain `WHERE` vs `HAVING`.
 
+### Active recall — Part E
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `ORDER BY created_at DESC` do?
+2. What is the difference between `INNER JOIN` and `LEFT JOIN`?
+3. What does `GROUP BY` do?
+4. What does `HAVING` do that `WHERE` cannot?
+5. How do you count rows in a group?
+
+**Conceptual (5)**
+6. When would you use `LEFT JOIN` instead of `INNER JOIN`?
+7. Why use `count(c.id)` instead of `count(*)` with a LEFT JOIN?
+7. What is the difference between `WHERE deleted_at IS NULL` in the `ON` clause vs `WHERE` clause?
+8. When does `NOT EXISTS` perform better than `LEFT JOIN ... WHERE ... IS NULL`?
+9. Why can't you use an aggregate function in `WHERE`?
+
+**Coding (3)**
+11. Write a query: list all projects with their active task count, including projects with zero tasks.
+12. Write a query: find users who have more than 2 active tasks.
+13. Write a query: list each tag with the number of tasks using it, sorted by count.
+
+**Real-world scenario (2)**
+14. Your dashboard query is slow. It joins 5 tables and groups by user. What's the first thing to check?
+15. You need to show "tasks per user per status" in a matrix. How would you query that?
+
+**Explain it to a child (1)**
+16. How would you explain the difference between WHERE and HAVING to a 10-year-old?
+
 ---
 
 ## Part F — Prove the constraints work
@@ -1378,6 +1540,36 @@ ROLLBACK;
 - [ ] I can use `BEGIN` and `ROLLBACK`.
 - [ ] I can soft-delete and filter with `deleted_at IS NULL`.
 
+### Active recall — Part F
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What error does a duplicate unique constraint produce?
+2. What error does a violated foreign key produce?
+3. What does `BEGIN` do?
+4. What does `ROLLBACK` do?
+5. What is a soft delete?
+
+**Conceptual (5)**
+6. Why test constraints if the application already validates?
+7. What is the difference between `ROLLBACK` and `COMMIT`?
+8. Why use soft delete instead of hard delete?
+9. What happens to a transaction if the client crashes mid-transaction?
+10. When would you use `ON DELETE CASCADE` vs `ON DELETE RESTRICT`?
+
+**Coding (3)**
+11. Write a transaction that soft-deletes a task and then rolls back.
+12. Write an INSERT that will violate a foreign key (intentionally).
+13. Write an INSERT that will violate a check constraint (intentionally).
+
+**Real-world scenario (2)**
+14. A user accidentally deletes a project. How does soft delete help recovery?
+15. In production, you see "duplicate key value violates unique constraint" in logs. What do you do?
+
+**Explain it to a child (1)**
+16. How would you explain a database transaction to a 10-year-old?
+
 ---
 
 ## Part G — Design decisions for the Task API
@@ -1502,6 +1694,36 @@ This is a preview; Part 8 and Part 19 go deeper.
 - [ ] I can name three schema anti-patterns.
 - [ ] I can explain why `task_tags` is in 3NF.
 
+### Active recall — Part G
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What is the main advantage of UUID over BIGINT for primary keys?
+2. What is a PostgreSQL enum type?
+3. What is a lookup table?
+4. What is soft delete?
+5. Name one schema anti-pattern.
+
+**Conceptual (5)**
+6. When would you choose a lookup table over an enum?
+7. What is the trade-off of soft delete (storage vs. audit)?
+8. Why is `VARCHAR(255)` everywhere an anti-pattern?
+9. Why store money as integer cents instead of FLOAT?
+10. What is Row-Level Security?
+
+**Coding (3)**
+11. Write the SQL to add a `tenant_id` column to `projects` and backfill it.
+12. Write the SQL to create an enum type for task status.
+13. Write the SQL to add a partial unique index: unique email per tenant.
+
+**Real-world scenario (2)**
+14. Your team wants to add "archived" as a task status. Enum or lookup table?
+15. A new requirement: "support multi-tenancy." What's the first schema change?
+
+**Explain it to a child (1)**
+16. How would you explain multi-tenancy to a 10-year-old?
+
 ---
 
 ## Part H — Schema evolution
@@ -1572,6 +1794,36 @@ Never make an undocumented change in production and hope you remember it.
 - [ ] I can explain expand → migrate → contract.
 - [ ] I know migrations are versioned files, not ad-hoc clicks.
 
+### Active recall — Part H
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `ALTER TABLE ... ADD COLUMN` do?
+2. What is a partial index?
+3. What is the expand → migrate → contract pattern?
+4. Why version migrations as files?
+5. What does `CHECK (estimate_minutes >= 0)` do?
+
+**Conceptual (5)**
+6. Why add a nullable column first, then backfill, then add NOT NULL?
+7. What is the risk of running `ALTER TABLE` on a large table in production?
+8. When would you use a partial index?
+9. How does `expand → migrate → contract` prevent downtime?
+10. What is the difference between a migration and a schema dump?
+
+**Coding (3)**
+11. Write the SQL to add a nullable `priority` column to `tasks`.
+12. Write the SQL to create a partial index on `tasks(status)` where `deleted_at IS NULL`.
+13. Write the three-step expand → migrate → contract to make `priority` NOT NULL.
+
+**Real-world scenario (2)**
+14. You need to rename a column in production. What's the safe process?
+15. A migration fails halfway through. What do you do?
+
+**Explain it to a child (1)**
+16. How would you explain a database migration to a 10-year-old?
+
 ---
 
 ## When to use / when not to
@@ -1631,14 +1883,24 @@ Check the line before the caret first. A missing comma or closing parenthesis of
 
 ## Practice
 
-Do the exercises before opening the solutions. Use `ROLLBACK` for destructive experiments.
+Do the exercises before opening the solutions. Use `ROLLBACK` for destructive experiments. Each exercise includes a time-box and a hint ladder — attempt the problem for the stated time before opening any hint.
 
-### Exercise 1 — Create the schema from scratch
+### Exercise 1 — Create the schema from scratch (time-box: 10 minutes)
 
 Drop and recreate `taskapi`, then create all six tables, two enums, and three indexes.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Connect to the `app` database first, then drop and create `taskapi`, then connect to it. Order of table creation matters because of foreign keys.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+Run `\c app` then the DROP/CREATE DATABASE commands, then `\c taskapi`. Create enums first (`task_status`, `task_priority`), then tables in dependency order: `users`, `projects`, `tags`, `tasks`, `task_tags`, `comments`. Finally create the three indexes from Part C.
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 -- From the app database:
@@ -1650,14 +1912,26 @@ CREATE DATABASE taskapi;
 
 Then run the `CREATE TYPE`, `CREATE TABLE`, and `CREATE INDEX` statements from Part C in order: users, projects, enums, tasks, tags, task_tags, comments, indexes.
 
+**Expected output:** Each command returns `CREATE TABLE`, `CREATE INDEX`, etc. No errors.
+**Common wrong turns:** Creating `tasks` before `projects` or `users` (foreign key failure); forgetting to create enums before tables that reference them.
 </details>
 
-### Exercise 2 — Insert seed data
+### Exercise 2 — Insert seed data (time-box: 5 minutes)
 
 Insert 4 users, 2 projects, 5 tasks, 3 tags, 5 tag links, and 3 comments.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Use the exact INSERT statements from Part D. Order matters: users → projects → tasks → tags → task_tags → comments.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+Run each INSERT block from Part D.1 through D.5. Verify with the count query from D.6.
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 Run the `INSERT` statements from Part D. Verify:
 
@@ -1671,15 +1945,25 @@ SELECT
 ```
 
 Expected: `4 | 2 | 5 | 3 | 3`.
-
+**Common wrong turns:** Inserting tasks before projects (FK error); inserting task_tags before tasks or tags (FK error); UUID typos in foreign key columns.
 </details>
 
-### Exercise 3 — Newest tasks
+### Exercise 3 — Newest tasks (time-box: 3 minutes)
 
 List active tasks newest first, showing title, status, and created time.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Filter with `deleted_at IS NULL` and sort by `created_at DESC`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT title, status, created_at FROM tasks WHERE deleted_at IS NULL ORDER BY created_at DESC;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT title, status, created_at
@@ -1688,14 +1972,26 @@ WHERE deleted_at IS NULL
 ORDER BY created_at DESC;
 ```
 
+**Expected output:** Five tasks, newest first (Add error messages, Parse expressions, Write release notes, Review pricing page, Draft launch checklist).
+**Common wrong turns:** Using `deleted_at = NULL` instead of `IS NULL`; forgetting the `WHERE` clause entirely (includes soft-deleted rows).
 </details>
 
-### Exercise 4 — Count by status
+### Exercise 4 — Count by status (time-box: 3 minutes)
 
 Count active tasks per status, most common first.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Use `GROUP BY status` and `count(*)`. Order by the count.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT status, count(*) AS task_count FROM tasks WHERE deleted_at IS NULL GROUP BY status ORDER BY task_count DESC, status;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT status, count(*) AS task_count
@@ -1705,14 +2001,26 @@ GROUP BY status
 ORDER BY task_count DESC, status;
 ```
 
+**Expected output:** `todo: 2`, `in_progress: 2`, `done: 1`.
+**Common wrong turns:** Putting `deleted_at IS NULL` in `HAVING` instead of `WHERE`; using `count(status)` instead of `count(*)` (same result here but different semantics).
 </details>
 
-### Exercise 5 — Users with zero tasks
+### Exercise 5 — Users with zero tasks (time-box: 4 minutes)
 
 Find users who own no active tasks.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Use `NOT EXISTS` with a correlated subquery, or a `LEFT JOIN` with `WHERE tasks.id IS NULL`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT u.email FROM users u WHERE NOT EXISTS (SELECT 1 FROM tasks t WHERE t.owner_id = u.id AND t.deleted_at IS NULL) ORDER BY u.email;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT u.email
@@ -1725,15 +2033,25 @@ ORDER BY u.email;
 ```
 
 Expected: `katherine@example.com`.
-
+**Common wrong turns:** Using `NOT IN` with a subquery that could return NULL (unsafe); forgetting `deleted_at IS NULL` in the subquery (counts soft-deleted tasks as active).
 </details>
 
-### Exercise 6 — Busy projects
+### Exercise 6 — Busy projects (time-box: 4 minutes)
 
 Find projects with more than one active task.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Left join tasks to projects, group by project, filter groups with `HAVING count(*) > 1`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT p.name, count(t.id) AS task_count FROM projects p LEFT JOIN tasks t ON t.project_id = p.id AND t.deleted_at IS NULL GROUP BY p.id, p.name HAVING count(t.id) > 1 ORDER BY task_count DESC, p.name;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT p.name, count(t.id) AS task_count
@@ -1745,15 +2063,25 @@ ORDER BY task_count DESC, p.name;
 ```
 
 Expected: `Launch plan` with 3, `Compiler rewrite` with 2.
-
+**Common wrong turns:** Using `INNER JOIN` (excludes projects with zero tasks); putting the `deleted_at` filter in `WHERE` instead of the `ON` clause (turns left join into inner join); using `count(*)` in `HAVING` instead of `count(t.id)` (would count the NULL row from the left join).
 </details>
 
-### Exercise 7 — Task details
+### Exercise 7 — Task details (time-box: 3 minutes)
 
 List each active task with its owner email and project name.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Join tasks → users and tasks → projects. Filter active tasks.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT t.title, u.email AS owner_email, p.name AS project_name FROM tasks t JOIN users u ON u.id = t.owner_id JOIN projects p ON p.id = t.project_id WHERE t.deleted_at IS NULL ORDER BY t.created_at DESC;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT t.title, u.email AS owner_email, p.name AS project_name
@@ -1764,14 +2092,26 @@ WHERE t.deleted_at IS NULL
 ORDER BY t.created_at DESC;
 ```
 
+**Expected output:** Five rows with title, owner_email, project_name columns.
+**Common wrong turns:** Forgetting `deleted_at IS NULL`; using `LEFT JOIN` when `INNER JOIN` is correct (every task has an owner and project); column name typos (`owner_email` vs `email`).
 </details>
 
-### Exercise 8 — Urgent tasks
+### Exercise 8 — Urgent tasks (time-box: 4 minutes)
 
 List active tasks tagged `urgent`.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Join tasks → task_tags → tags. Filter by tag name and `deleted_at IS NULL`. Use `DISTINCT` to avoid duplicates if a task has multiple urgent tags (impossible here but safe).
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT DISTINCT t.title FROM tasks t JOIN task_tags tt ON tt.task_id = t.id JOIN tags tag ON tag.id = tt.tag_id WHERE tag.name = 'urgent' AND t.deleted_at IS NULL ORDER BY t.title;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT DISTINCT t.title
@@ -1783,15 +2123,25 @@ ORDER BY t.title;
 ```
 
 Expected: `Draft launch checklist` and `Parse expressions`.
-
+**Common wrong turns:** Forgetting `DISTINCT` (not an issue with current data but incorrect pattern); joining in wrong order; filtering `deleted_at` on the wrong table.
 </details>
 
-### Exercise 9 — Tag usage
+### Exercise 9 — Tag usage (time-box: 3 minutes)
 
 List every tag with its usage count, most used first.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Left join tags to task_tags so tags with zero usage appear. Group by tag and count.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT tag.name, count(tt.task_id) AS usage_count FROM tags tag LEFT JOIN task_tags tt ON tt.tag_id = tag.id GROUP BY tag.id, tag.name ORDER BY usage_count DESC, tag.name;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT tag.name, count(tt.task_id) AS usage_count
@@ -1801,14 +2151,26 @@ GROUP BY tag.id, tag.name
 ORDER BY usage_count DESC, tag.name;
 ```
 
+**Expected output:** `docs: 2`, `urgent: 2`, `frontend: 1`.
+**Common wrong turns:** Using `INNER JOIN` (excludes unused tags); `count(*)` instead of `count(tt.task_id)` (would count the NULL row as 1); not grouping by both `tag.id` and `tag.name`.
 </details>
 
-### Exercise 10 — Top users by completed tasks
+### Exercise 10 — Top users by completed tasks (time-box: 4 minutes)
 
 Show the top three users by completed task count.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Join users to tasks, filter `status = 'done'` and `deleted_at IS NULL`, group by user, order by count, limit 3.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT u.email, count(t.id) AS completed FROM users u JOIN tasks t ON t.owner_id = u.id WHERE t.status = 'done' AND t.deleted_at IS NULL GROUP BY u.id, u.email ORDER BY completed DESC, u.email LIMIT 3;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT u.email, count(t.id) AS completed
@@ -1821,15 +2183,25 @@ LIMIT 3;
 ```
 
 Expected: `grace@example.com` with 1.
-
+**Common wrong turns:** Forgetting `deleted_at IS NULL`; using `LEFT JOIN` with `WHERE` on tasks (turns into inner join); not including `u.id` in GROUP BY (required in strict SQL mode).
 </details>
 
-### Exercise 11 — Prove unique email
+### Exercise 11 — Prove unique email (time-box: 2 minutes)
 
 Try to insert a duplicate email and explain the error.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Insert a row into `users` with an email that already exists in the seed data.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`INSERT INTO users (email, display_name) VALUES ('ada@example.com', 'Duplicate Ada');`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 INSERT INTO users (email, display_name)
@@ -1837,15 +2209,25 @@ VALUES ('ada@example.com', 'Duplicate Ada');
 ```
 
 PostgreSQL rejects it with `duplicate key value violates unique constraint "users_email_key"`. The `UNIQUE` constraint on `users.email` protects the data even if the application forgets to check.
-
+**Common wrong turns:** None — this is a straightforward constraint demo.
 </details>
 
-### Exercise 12 — Prove foreign keys
+### Exercise 12 — Prove foreign keys (time-box: 2 minutes)
 
 Try to insert a task with a non-existent owner and explain the error.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Insert into `tasks` with an `owner_id` that does not exist in `users`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+Use a made-up UUID like `'99999999-9999-4999-8999-999999999999'` for the owner_id.
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 INSERT INTO tasks (project_id, owner_id, title)
@@ -1857,15 +2239,25 @@ VALUES (
 ```
 
 The foreign key `tasks_owner_id_fkey` rejects the row because the owner does not exist in `users`.
-
+**Common wrong turns:** Using a valid project_id but invalid owner_id (correct); using an invalid project_id instead (also works but tests different FK).
 </details>
 
-### Exercise 13 — Soft delete safely
+### Exercise 13 — Soft delete safely (time-box: 3 minutes)
 
 Soft-delete one task inside a transaction, prove it disappears from a normal query, then roll back.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Use `BEGIN`, then `UPDATE` with `deleted_at = now()`, then a `SELECT count(*)` with `deleted_at IS NULL`, then `ROLLBACK`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+Target the task with ID `'c0000002-0000-4000-8000-000000000002'` (Review pricing page).
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 BEGIN;
@@ -1881,15 +2273,25 @@ ROLLBACK;
 ```
 
 Expected: `active_tasks` becomes 4 inside the transaction, then returns to 5 after the rollback.
-
+**Common wrong turns:** Forgetting `BEGIN`/`ROLLBACK` (makes the change permanent); using `DELETE` instead of `UPDATE` (hard delete, not soft delete); forgetting `WHERE deleted_at IS NULL` in the count query.
 </details>
 
-### Exercise 14 — Comment counts
+### Exercise 14 — Comment counts (time-box: 3 minutes)
 
 List every active task with its comment count, including tasks with zero comments.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Left join tasks to comments. Group by task. Use `count(c.id)` not `count(*)`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT t.title, count(c.id) AS comment_count FROM tasks t LEFT JOIN comments c ON c.task_id = t.id WHERE t.deleted_at IS NULL GROUP BY t.id, t.title ORDER BY comment_count DESC, t.title;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT t.title, count(c.id) AS comment_count
@@ -1900,14 +2302,26 @@ GROUP BY t.id, t.title
 ORDER BY comment_count DESC, t.title;
 ```
 
+**Expected output:** Draft launch checklist: 2, Parse expressions: 1, others: 0.
+**Common wrong turns:** Using `count(*)` (would show 1 for tasks with zero comments); inner join (excludes tasks with zero comments); not grouping by both `t.id` and `t.title`.
 </details>
 
-### Exercise 15 — Tasks with no tags
+### Exercise 15 — Tasks with no tags (time-box: 3 minutes)
 
 Find active tasks that have no tags.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+Use `NOT EXISTS` with a subquery on `task_tags`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT t.title FROM tasks t WHERE t.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_tags tt WHERE tt.task_id = t.id) ORDER BY t.title;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT t.title
@@ -1920,15 +2334,25 @@ ORDER BY t.title;
 ```
 
 Expected: `Add error messages`.
-
+**Common wrong turns:** Using `NOT IN` with a subquery (unsafe with NULLs); forgetting `deleted_at IS NULL`; checking `tags` table instead of `task_tags`.
 </details>
 
-### Exercise 16 — `WHERE` vs `HAVING`
+### Exercise 16 — `WHERE` vs `HAVING` (time-box: 3 minutes)
 
 Explain the difference with a query that uses both.
 
 <details>
-<summary>Show solution</summary>
+<summary>Hint 1 — direction</summary>
+`WHERE` filters rows before grouping. `HAVING` filters groups after aggregation. Show a query that filters out soft-deleted rows first, then groups, then keeps only groups with count > 1.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+`SELECT status, count(*) AS task_count FROM tasks WHERE deleted_at IS NULL GROUP BY status HAVING count(*) > 1 ORDER BY task_count DESC, status;`
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 ```sql
 SELECT status, count(*) AS task_count
@@ -1940,7 +2364,7 @@ ORDER BY task_count DESC, status;
 ```
 
 `WHERE deleted_at IS NULL` filters rows before grouping. `HAVING count(*) > 1` filters groups after aggregation. You cannot use `count(*)` in `WHERE`.
-
+**Common wrong turns:** Putting `deleted_at IS NULL` in `HAVING`; trying to use `count(*)` in `WHERE`; confusing `WHERE` (row filter) with `HAVING` (group filter).
 </details>
 
 ---

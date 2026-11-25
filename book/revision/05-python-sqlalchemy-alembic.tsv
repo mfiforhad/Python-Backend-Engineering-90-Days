@@ -1,0 +1,15 @@
+id	source	front	back
+05-001	05-python-sqlalchemy-alembic.md	What is an ORM?	A layer mapping Python objects to database rows.
+05-002	05-python-sqlalchemy-alembic.md	Engine vs session?	The engine owns the connection pool; a session is a unit-of-work transaction scope.
+05-003	05-python-sqlalchemy-alembic.md	Mapped vs mapped_column?	Mapped[T] declares the field type; mapped_column(...) configures the actual column.
+05-004	05-python-sqlalchemy-alembic.md	flush vs commit?	flush sends changes within the transaction; commit makes them permanent.
+05-005	05-python-sqlalchemy-alembic.md	What is the N+1 problem?	1 query for parents plus N for their children.
+05-006	05-python-sqlalchemy-alembic.md	selectinload vs joinedload?	selectinload uses an extra IN query for collections; joinedload uses a JOIN for single related rows.
+05-007	05-python-sqlalchemy-alembic.md	How do you filter NULL in SQLAlchemy?	column.is_(None).
+05-008	05-python-sqlalchemy-alembic.md	What does Alembic track?	Applied migrations in the alembic_version table.
+05-009	05-python-sqlalchemy-alembic.md	Why review an autogenerate migration?	It is a draft and can miss renames, enum changes, and some constraints.
+05-010	05-python-sqlalchemy-alembic.md	Three phases of expand-contract?	Expand (add nullable), migrate (backfill), contract (enforce NOT NULL and drop the old column).
+05-011	05-python-sqlalchemy-alembic.md	Why backfill in batches?	To avoid long locks and huge transactions on large tables.
+05-012	05-python-sqlalchemy-alembic.md	What is keyset pagination?	Paging by the last (created_at, id) cursor instead of OFFSET.
+05-013	05-python-sqlalchemy-alembic.md	What does expire_on_commit=False do?	Keeps loaded values usable after commit, avoiding reloads and DetachedInstanceError.
+05-014	05-python-sqlalchemy-alembic.md	What is optimistic locking?	A version column that rejects a write if the row changed since it was read, raising StaleDataError.

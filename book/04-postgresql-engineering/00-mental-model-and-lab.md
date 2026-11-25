@@ -613,6 +613,308 @@ psql -h localhost -p 5433 -U taskapi -d taskapi
 - [ ] I can explain why the planner can be wrong.
 - [ ] I can explain why autovacuum is not optional.
 
+## When to use / when not to
+
+| Decision | Use it when | Avoid it when |
+|---|---|---|
+| **ACID transactions** | Data integrity matters; money, inventory, bookings | Read-only analytics or append-only logs where eventual consistency is fine |
+| **MVCC (default)** | Almost all OLTP workloads | You need lock-free reads on stale data; consider read replicas instead |
+| **WAL archiving + PITR** | RPO < 1 minute; compliance requires point-in-time recovery | RPO is hours and you can tolerate full backup restore |
+| **Autovacuum (default)** | Every production database | Never; only tune the thresholds for large/busy tables |
+| **`EXPLAIN ANALYZE`** | Debugging a slow query or verifying an index | Every query in production; use `pg_stat_statements` for ongoing monitoring |
+| **Lab database with seed data** | Learning, prototyping, CI tests | Production; the schema and data are intentionally synthetic |
+
+## Common errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `relation "tasks" does not exist` | Wrong database or schema | Check `\conninfo`, `\dt`, `SHOW search_path;` |
+| `column "tenant_id" does not exist` | Migration not applied | Run `\d tasks`, apply migrations, verify database |
+| `duplicate key value violates unique constraint` | Row already exists | Use `ON CONFLICT` for idempotent writes or check first |
+| `could not connect to server: Connection refused` | PostgreSQL not running or wrong port | `docker compose up -d db`; verify port 5433 |
+| `password authentication failed` | Wrong user/database | Use `-U taskapi -d taskapi`; check compose.yaml |
+| `permission denied for schema public` | Role lacks `CREATE` | Grant privileges or use the database owner |
+| `canceling statement due to statement_timeout` | Query exceeded `statement_timeout` | Optimize query, add index, or increase timeout for that session |
+| `deadlock detected` | Two transactions locked rows in opposite order | Use consistent lock ordering; retry with exponential backoff |
+| `could not serialize access due to concurrent update` | Serializable transaction conflicted | Retry the transaction; it is a feature, not a bug |
+| `out of memory` | `work_mem` too high for concurrent sorts | Lower `work_mem` or rewrite query to avoid large sorts |
+
+## Practice
+
+Do the exercises before opening the solutions. Use the lab database.
+
+### Exercise 1 — Verify the lab
+
+Write one query that returns:
+- Total tasks.
+- Open tasks (`todo`, not deleted).
+- Number of distinct tenants.
+
+<details>
+<summary>Hint 1 — direction</summary>
+
+You need three aggregates in one `SELECT`. Two are `count(*)` variants; one uses `count(DISTINCT ...)`.
+
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+
+Use `count(*)` for the total and `count(*) FILTER (WHERE ...)` for the open count. Count tenants with `count(DISTINCT tenant_id)`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+**RUN IN: psql**
+
+```sql
+SELECT count(*) AS tasks,
+       count(*) FILTER (WHERE status = 'todo' AND deleted_at IS NULL) AS open_tasks,
+       count(DISTINCT tenant_id) AS tenants
+FROM tasks;
+```
+
+Expected: about `100005`, `40002`, `2`. Your exact numbers may differ because of chapter 03 rows and later updates.
+
+</details>
+
+### Exercise 2 — Check autovacuum status
+
+Query `pg_stat_user_tables` for `tasks` and check if `n_dead_tup` is high and `last_autovacuum` is recent.
+
+<details>
+<summary>Solution</summary>
+
+**RUN IN: psql**
+
+```sql
+SELECT relname,
+       n_live_tup,
+       n_dead_tup,
+       last_autovacuum,
+       last_autoanalyze
+FROM pg_stat_user_tables
+WHERE relname = 'tasks';
+```
+
+If `n_dead_tup` is large and `last_autovacuum` is old, autovacuum may not be keeping up.
+
+</details>
+
+### Exercise 3 — Explain a simple query
+
+Run `EXPLAIN` on `SELECT * FROM tasks WHERE tenant_id = '99999999-9999-4999-8999-999999999999' LIMIT 10;` and identify the scan type.
+
+<details>
+<summary>Solution</summary>
+
+**RUN IN: psql**
+
+```sql
+EXPLAIN SELECT * FROM tasks WHERE tenant_id = '99999999-9999-4999-8999-999999999999' LIMIT 10;
+```
+
+Expected: `Seq Scan` (no index on `tenant_id` yet). In [02 Indexes and query plans](02-indexes-and-query-plans.md) you will add one.
+
+</details>
+
+### Exercise 4 — Mental model check
+
+Answer with the book closed:
+1. What does MVCC let readers do?
+2. Why does `DELETE` not shrink the table file?
+3. Why is autovacuum part of correctness, not just maintenance?
+4. Why is planner cost not measured in milliseconds?
+
+<details>
+<summary>Answers</summary>
+
+1. Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
+2. It marks row versions dead. `VACUUM` reclaims the space for reuse, but the file does not shrink. `VACUUM FULL` rewrites the table and can shrink it, but it locks the table.
+3. Dead tuples accumulate, statistics go stale, and transaction IDs advance toward wraparound. Autovacuum reclaims space, refreshes statistics, and prevents wraparound problems.
+4. Cost is an abstract estimate built from statistics and settings such as `random_page_cost`. It is useful for comparing plans, not for predicting wall-clock time.
+
+</details>
+
+## Active recall
+
+Answer with the book closed. Then check.
+
+<details>
+<summary>1. What does MVCC let readers do?</summary>
+
+Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
+
+</details>
+
+<details>
+<summary>2. Why does `DELETE` not shrink the table file?</summary>
+
+It marks row versions dead. `VACUUM` reclaims the space for reuse, but the file does not shrink. `VACUUM FULL` rewrites the table and can shrink it, but it locks the table.
+
+</details>
+
+<details>
+<summary>3. Why is autovacuum part of correctness, not just maintenance?</summary>
+
+Dead tuples accumulate, statistics go stale, and transaction IDs advance toward wraparound. Autovacuum reclaims space, refreshes statistics, and prevents wraparound problems.
+
+</details>
+
+<details>
+<summary>4. Why is planner cost not measured in milliseconds?</summary>
+
+Cost is an abstract estimate built from statistics and settings such as `random_page_cost`. It is useful for comparing plans, not for predicting wall-clock time.
+
+</details>
+
+## Spaced repetition
+
+| Review | Prompt |
+|---|---|
+| Day 1 | Explain ACID, MVCC, WAL, planner, and autovacuum in one sentence each. |
+| Day 3 | Re-run the lab setup script. Verify `tasks` has ~100k rows and `ANALYZE` ran. |
+| Day 7 | Query `pg_stat_user_tables` for `tasks`. Explain `n_dead_tup` and `last_autovacuum`. |
+| Day 14 | Run `EXPLAIN` on a simple filter. Identify the scan type without running `ANALYZE`. |
+| Day 30 | Teach the mental model to someone else without looking at the book. |
+
+## Flashcards
+
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-00-001` to `04-00-012`.
+
+| # | Front | Back |
+|---|---|---|
+| 1 | What does ACID stand for? | Atomicity, Consistency, Isolation, Durability. |
+| 2 | What does atomicity guarantee? | All statements in a transaction commit together or none do. |
+| 3 | What problem does MVCC solve? | Readers see a consistent snapshot without blocking writers, and writers do not block readers. |
+| 4 | Why does `UPDATE` create a new row version? | MVCC keeps the old version visible to existing snapshots until it is no longer needed. |
+| 5 | What is the write-ahead log (WAL)? | An append-only log of changes written before data files, used for crash recovery and replication. |
+| 6 | What does the query planner use to choose a plan? | Statistics and cost estimates for access paths, joins, and sorting. |
+| 7 | Why might the planner choose a sequential scan over an index? | The table is small or the query needs a large fraction of rows, so a scan is cheaper. |
+| 8 | What does autovacuum do? | Removes dead tuples, updates statistics, and helps prevent transaction ID wraparound. |
+| 9 | What happens to a deleted row before vacuum runs? | The tuple remains as a dead version and its space is not yet reusable. |
+| 10 | What is the difference between `EXPLAIN` and `EXPLAIN ANALYZE`? | `EXPLAIN` shows the estimated plan; `EXPLAIN ANALYZE` executes the query and shows actual times and rows. |
+| 11 | What does `pg_stat_activity` show? | Current sessions, their state, waits, and running queries. |
+| 12 | Why should lab SQL be idempotent? | It can be re-run safely without duplicate rows or errors. |
+
+## Quick reference
+
+### Connection and inspection
+
+**RUN IN: PowerShell**
+
+```powershell
+docker compose exec db psql -U taskapi -d taskapi
+```
+
+**RUN IN: Any shell**
+
+```text
+psql -h localhost -p 5433 -U taskapi -d taskapi
+```
+
+| Task | Command |
+|---|---|
+| List tables | `\dt` |
+| Describe a table | `\d tasks` |
+| List indexes | `\di` |
+| Show privileges | `\dp tasks` |
+| Show connection info | `\conninfo` |
+| Time queries | `\timing` |
+| Refresh statistics | `ANALYZE tasks;` |
+| Reclaim dead tuples | `VACUUM (ANALYZE) tasks;` |
+
+### Mental-model checklist
+
+- [ ] I can explain ACID in one sentence per property.
+- [ ] I can explain why MVCC avoids reader/writer blocking.
+- [ ] I can explain what WAL is for.
+- [ ] I can explain why the planner can be wrong.
+- [ ] I can explain why autovacuum is not optional.
+
+## Resources
+
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL documentation — MVCC](https://www.postgresql.org/docs/current/mvcc.html) | Multi-version concurrency control internals | Intermediate |
+| [PostgreSQL documentation — WAL](https://www.postgresql.org/docs/current/wal.html) | Write-ahead log and crash recovery | Intermediate |
+| [PostgreSQL documentation — Planner](https://www.postgresql.org/docs/current/planner-stats.html) | Statistics and cost estimation | Intermediate |
+| [PostgreSQL documentation — Autovacuum](https://www.postgresql.org/docs/current/routine-vacuuming.html) | Autovacuum configuration and monitoring | Intermediate |
+| [PostgreSQL documentation — EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html) | Reading query plans | Beginner–Intermediate |
+| [PostgreSQL Exercises](https://pgexercises.com/) | Practice SQL against real schemas | Beginner–Intermediate |
+| [explain.dalibo.com](https://explain.dalibo.com/) | Visual plan analysis | Intermediate |
+| [Use The Index, Luke!](https://use-the-index-luke.com/) | Index design across databases | Intermediate–Advanced |
+
+## Per-File Recall Sets
+
+### Basic (5)
+
+1. **What is the default PostgreSQL superuser created during initialization?**
+   - Answer: `postgres`
+
+2. **Which command starts an interactive psql session as the superuser?**
+   - Answer: `psql -U postgres`
+
+3. **What does `\l` do inside psql?**
+   - Answer: Lists all databases.
+
+4. **What does `\dt` do inside psql?**
+   - Answer: Lists all tables in the current database.
+
+5. **How do you exit psql?**
+   - Answer: `\q` or Ctrl+D.
+
+### Conceptual (5)
+
+1. **Why does PostgreSQL use a process-per-connection model instead of threads?**
+   - Answer: Isolation—each backend process has its own memory space, so a crash in one connection cannot corrupt another. It also simplifies locking and avoids global interpreter lock issues.
+
+2. **What is the relationship between a cluster, a database, a schema, and a table?**
+   - Answer: Cluster (data directory) contains databases; each database contains schemas; each schema contains tables (and other objects). The default schema is `public`.
+
+3. **Explain the purpose of the `template1` and `template0` databases.**
+   - Answer: `template1` is the default template for `CREATE DATABASE` (user-modifiable). `template0` is pristine (no user objects, encoding fixed) and used for creating databases with different encodings or locale settings.
+
+4. **What happens when you run `CREATE DATABASE` without specifying a template?**
+   - Answer: PostgreSQL copies `template1` by default.
+
+5. **Why is the `postgres` database created by initdb and when would you use it?**
+   - Answer: It's a default maintenance database for administrative connections; used when you need a database to connect to before creating your own (e.g., for running `CREATE DATABASE`).
+
+### Coding (3)
+
+1. **Write SQL to create a new database named `lab_db` owned by the `postgres` user with UTF8 encoding.**
+   ```sql
+   CREATE DATABASE lab_db OWNER postgres ENCODING 'UTF8';
+   ```
+
+2. **Write the psql meta-commands to: (a) connect to `lab_db`, (b) create a schema `app`, (c) set the search path to `app,public`.**
+   ```
+   \c lab_db
+   CREATE SCHEMA app;
+   SET search_path TO app,public;
+   ```
+
+3. **Write a query that returns the current database name, current user, and server version.**
+   ```sql
+   SELECT current_database(), current_user, version();
+   ```
+
+### Real-World (2)
+
+1. **You're onboarding a new developer. They run `psql` and get `psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed`. What are the three most likely causes?**
+   - Answer: (1) PostgreSQL service not running (`systemctl start postgresql` or `brew services start postgresql`), (2) wrong port (check `postgresql.conf` or `psql -p 5433`), (3) `pg_hba.conf` rejecting local connections (check auth method for local/unix sockets).
+
+2. **A CI pipeline creates a fresh database per test run using `createdb -T template1 myapp_test`. One run fails with `source database "template1" is being accessed by other users`. Why and how do you fix it?**
+   - Answer: Another session is connected to `template1` (e.g., a stray psql). Fix: terminate connections to `template1` first (`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='template1';`) or use `template0` which is never connected to.
+
+### Explain-to-Child (1)
+
+1. **Explain a PostgreSQL "cluster" like you're talking to a 10-year-old.**
+   - Answer: Imagine a big filing cabinet (the cluster). Inside it, each drawer is a "database." Inside each drawer, you have folders called "schemas." Inside those folders, you keep your papers—those are "tables." The cabinet comes with one drawer already made called "postgres" for the librarian, and two master templates called "template0" and "template1" that get photocopied whenever you ask for a new drawer.
+
 ## Next
 
 Next file: [01 Data types and advanced SQL](01-data-types-and-advanced-sql.md). You will choose types deliberately and replace application loops with CTEs, window functions, and triggers.

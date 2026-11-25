@@ -1222,6 +1222,137 @@ SET idle_in_transaction_session_timeout = '30s';
 | `40001` | Serialization failure | Retry the whole transaction with jitter. |
 | `40P01` | Deadlock detected | Retry the transaction; fix lock order. |
 
+## When to use / when not to
+
+| Decision | Use it when | Avoid it when |
+|---|---|---|
+| `BEGIN` / `COMMIT` / `ROLLBACK` | Every multi-statement write | Single-statement reads or idempotent writes |
+| Savepoint | Partial rollback inside a large transaction | Clean transaction boundaries are possible |
+| Read Committed (default) | Most web requests, CRUD | Reports needing consistent snapshot |
+| Repeatable Read | Reports needing one snapshot | High-contention updates; expect serialization failures |
+| Serializable | Invariants across rows (inventory, booking, ledger) | Low-contention CRUD; adds retry complexity |
+| `SELECT ... FOR UPDATE` | Pessimistic locking; conflicts are frequent | Low contention; long holds block others |
+| Optimistic locking (version column) | Low-contention edits; user-facing forms | High contention; frequent retries hurt UX |
+| `SKIP LOCKED` | Job queues, worker coordination | Strict ordering required; every row must be processed |
+| `NOWAIT` | Fail fast if lock unavailable | You are willing to wait briefly |
+| Advisory lock | Coordination outside rows (cleanup, cache rebuild) | Row-level protection; do not replace row locks |
+| `statement_timeout` | Every session; prevent runaway queries | Long-running analytics (use replica or larger timeout) |
+| `lock_timeout` | DDL and short transactions | You must wait for a lock |
+| `idle_in_transaction_session_timeout` | All app roles; catch leaked transactions | Connection poolers that manage this |
+
+## Common errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `deadlock detected` | Two transactions hold locks the other needs | Use consistent lock order, keep transactions short, retry aborted transaction (SQLSTATE `40P01`) |
+| `could not serialize access due to concurrent update` | REPEATABLE READ/SERIALIZABLE transaction conflicts | Roll back and retry whole transaction (SQLSTATE `40001`); add jitter |
+| `canceling statement due to lock timeout` | Waited longer than `lock_timeout` for a lock | Find blocker with `pg_blocking_pids`; shorten transaction; retry later |
+| `canceling statement due to statement timeout` | Statement exceeded `statement_timeout` | Optimize query, add index, or raise timeout for specific role |
+| `canceling statement due to idle_in_transaction_session_timeout` | Session idle in transaction too long | Fix application to not leave transactions open; set timeout |
+| `ERROR:  deadlock detected` on DDL | Migration blocked by long query | Use `CREATE INDEX CONCURRENTLY`; set `lock_timeout`; use `pg_repack` |
+| `could not obtain lock` on DDL | `ACCESS EXCLUSIVE` blocked by readers/writers | Use `SET lock_timeout = '2s'`; schedule maintenance window |
+| `SELECT ... FOR UPDATE` hangs | Another transaction holds conflicting lock | Find blocker; keep lock section short; do not call APIs while holding locks |
+| `UPDATE 0` with optimistic locking | Stale version; another client updated first | Reload row, merge changes, retry with new version |
+| `ERROR:  savepoint "sp1" does not exist` | Savepoint name typo or already released | Check spelling; savepoints disappear at commit/rollback |
+
+## Spaced repetition
+
+| Review | Prompt |
+|---|---|
+| Day 1 | Reproduce a lost update with two terminals. Fix with `FOR UPDATE`. |
+| Day 3 | Reproduce a deadlock. Fix by consistent lock order. |
+| Day 7 | Build a `SKIP LOCKED` worker that claims the next pending job. |
+| Day 14 | Write an optimistic locking update with a version column. Show `UPDATE 0` on stale retry. |
+| Day 30 | Set `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` per role. |
+
+## Resources
+
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL documentation — Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html) | Isolation levels and anomalies | Intermediate |
+| [PostgreSQL documentation — Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html) | `FOR UPDATE`, `SKIP LOCKED`, advisory locks | Intermediate |
+| [PostgreSQL documentation — Deadlocks](https://www.postgresql.org/docs/current/deadlocks.html) | Deadlock detection and prevention | Intermediate |
+| [PostgreSQL documentation — Serializable Snapshot Isolation](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-SERIALIZABLE) | SSI implementation | Advanced |
+| [Use The Index, Luke — Concurrency](https://use-the-index-luke.com/sql/locking) | Locking patterns and pitfalls | Intermediate |
+| [PostgreSQL Wiki — Lock Monitoring](https://wiki.postgresql.org/wiki/Lock_Monitoring) | Queries to find blockers | Intermediate |
+| [pg_repack](https://github.com/reorg/pg_repack) | Online table reorganization | Advanced |
+
+## Per-File Recall Sets
+
+### Basic (5)
+
+1. **What is PostgreSQL's default transaction isolation level?**
+   - Answer: Read Committed.
+
+2. **What does `SELECT ... FOR UPDATE` do?**
+   - Answer: Locks the selected rows until the transaction ends, blocking other writers on those rows.
+
+3. **What is the difference between `FOR UPDATE` and `SKIP LOCKED`?**
+   - Answer: `FOR UPDATE` waits for locked rows. `SKIP LOCKED` skips locked rows and takes the next available one (used for job queues).
+
+4. **What SQLSTATE is raised on a deadlock, and what should the application do?**
+   - Answer: `40P01` — retry the aborted transaction.
+
+5. **What SQLSTATE is raised on a serialization failure (Repeatable Read/Serializable), and what should the application do?**
+   - Answer: `40001` — retry the whole transaction with jitter.
+
+### Conceptual (5)
+
+1. **What is a lost update, and why does it happen under Read Committed?**
+   - Answer: Two transactions read the same value, both compute a new value, and both write. The second write overwrites the first. Under Read Committed, each statement gets a fresh snapshot, so the second transaction doesn't see the first's uncommitted write until it's too late.
+
+2. **How does Repeatable Read prevent non-repeatable reads but still allow serialization failures?**
+   - Answer: Repeatable Read uses one snapshot for the whole transaction. Reads are repeatable. But if the transaction tries to update a row that was modified after its snapshot was taken, PostgreSQL aborts with a serialization failure (`40001`) to maintain consistency.
+
+3. **Why does consistent lock ordering prevent deadlocks?**
+   - Answer: Deadlocks require a cycle (A waits for B, B waits for A). If all transactions acquire locks in the same global order (e.g., by primary key), cycles cannot form—one transaction always acquires locks before the other.
+
+4. **What is an advisory lock, and when would you use one instead of a row lock?**
+   - Answer: An advisory lock is an application-defined lock identified by a number, not tied to a table row. Use it for coordinating work outside rows: ensuring one worker runs a cleanup job, one process rebuilds a cache, or serializing access to an external API.
+
+5. **Why should you set `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout`?**
+   - Answer: They prevent one bad query or leaked transaction from holding resources forever. `statement_timeout` cancels runaway queries. `lock_timeout` fails fast on DDL contention. `idle_in_transaction_session_timeout` catches application bugs that leave transactions open.
+
+### Coding (3)
+
+1. **Write a transaction that uses pessimistic locking to increment `priority_score` for a task by 1, ensuring no lost update.**
+   ```sql
+   BEGIN;
+   SELECT priority_score FROM tasks WHERE id = '...' FOR UPDATE;
+   UPDATE tasks SET priority_score = priority_score + 1 WHERE id = '...';
+   COMMIT;
+   ```
+
+2. **Write an optimistic locking update that increments `priority_score` and `version`, failing if another client updated the row first.**
+   ```sql
+   UPDATE tasks
+   SET priority_score = priority_score + 1, version = version + 1
+   WHERE id = '...' AND version = 5;
+   -- Returns UPDATE 1 if version was 5, UPDATE 0 if stale
+   ```
+
+3. **Write a `SKIP LOCKED` query that claims the next pending job from a `jobs` table.**
+   ```sql
+   SELECT id, payload FROM jobs
+   WHERE status = 'pending'
+   ORDER BY id
+   LIMIT 1
+   FOR UPDATE SKIP LOCKED;
+   ```
+
+### Real-World (2)
+
+1. **Your API handles a "transfer money between accounts" request. You read account A balance, read account B balance, subtract from A, add to B. Under high load, you sometimes see negative balances. Why and how do you fix it?**
+   - Answer: Lost update / race condition. Fix: use `SELECT ... FOR UPDATE` on both accounts in a consistent order (e.g., lower account ID first), or use `SERIALIZABLE` isolation with retries.
+
+2. **A nightly cleanup job runs `DELETE FROM logs WHERE created_at < now() - interval '90 days'`. It takes 45 minutes and blocks other queries. You add `lock_timeout = '2s'` and it fails. What's the real fix?**
+   - Answer: Delete in small batches (e.g., 1000 rows per loop with a short sleep) to hold locks for milliseconds, not minutes. Or use `pg_repack` for table reorganization if bloat is the issue.
+
+### Explain-to-Child (1)
+
+1. **Explain a deadlock like you're talking to a 10-year-old who knows what "waiting in line" means.**
+   - Answer: Imagine two kids, Alice and Bob. Alice is holding a red toy and wants the blue one. Bob is holding the blue toy and wants the red one. Neither will let go until they get the other toy. They stand there forever—that's a deadlock. The teacher (PostgreSQL) sees this and sends one kid back to their seat (aborts one transaction). To avoid it, always pick up toys in the same order: red first, then blue. Then you can never get stuck in a circle.
+
 ## Next
 
 Next file: [04 Operations and security](04-operations-and-security.md). You will keep the database healthy, back it up, recover it, and limit what a bug can reach.

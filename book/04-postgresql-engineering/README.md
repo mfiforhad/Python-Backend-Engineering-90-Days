@@ -252,6 +252,132 @@ Next chapter: `05-python-sqlalchemy-alembic.md` (planned).
 
 You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely. The indexes and constraints you built here become part of the application's model.
 
+## New terms
+
+| Term | Meaning |
+|---|---|
+| **MVCC** | Multi-version concurrency control. PostgreSQL keeps old row versions until no transaction needs them. |
+| **WAL** | Write-ahead log. Changes are written to WAL before data files, enabling crash recovery and replication. |
+| **`EXPLAIN (ANALYZE, BUFFERS)`** | The command that shows the planner's chosen plan plus actual timing and I/O. |
+| **Partial index** | An index that only covers rows matching a `WHERE` predicate. |
+| **Covering index** | An index with `INCLUDE` columns so the query can be answered without visiting the heap. |
+| **Serialization failure** | PostgreSQL aborts a `SERIALIZABLE`/`REPEATABLE READ` transaction because the result could not be serial. |
+| **Deadlock** | Two transactions each wait for a lock the other holds. PostgreSQL aborts one. |
+| **`SKIP LOCKED`** | Skip rows already locked by another transaction; the standard job queue pattern. |
+| **Row-level security (RLS)** | PostgreSQL filters rows by policy per role; a defense-in-depth layer for multi-tenant data. |
+| **`VACUUM`** | Reclaims dead tuples and updates the visibility map; does not shrink the table file. |
+| **Transaction ID wraparound** | If old transaction IDs are not frozen, PostgreSQL stops accepting writes. |
+| **PITR** | Point-in-time recovery: restore a base backup and replay WAL to a target moment. |
+| **RPO / RTO** | Recovery point objective (data loss tolerance) and recovery time objective (downtime tolerance). |
+| **Least privilege** | Give each role only the permissions it needs; the application should not be a superuser. |
+
+## Active recall
+
+Answer with the book closed. Then check.
+
+<details>
+<summary>1. What does MVCC mean, and why does it matter?</summary>
+
+PostgreSQL keeps old row versions so readers do not block writers and writers do not block readers. Dead versions are cleaned up by `VACUUM`.
+
+</details>
+
+<details>
+<summary>2. When does a partial index help, and when does it not?</summary>
+
+It helps when every query includes the index predicate. It does not help when the query could return rows outside the predicate.
+
+</details>
+
+<details>
+<summary>3. What is a lost update, and how do you fix it?</summary>
+
+Two transactions read the same value and both write based on it. Fix with `SELECT ... FOR UPDATE`, atomic `UPDATE ... SET x = x + 1`, or optimistic locking with a version column.
+
+</details>
+
+<details>
+<summary>4. Why do superusers bypass RLS?</summary>
+
+Superusers have `BYPASSRLS` by design. Table owners also bypass unless `ALTER TABLE ... FORCE ROW LEVEL SECURITY` is set. Test RLS with the application's non-superuser role.
+
+</details>
+
+<details>
+<summary>5. What is the difference between `pg_dump` and PITR?</summary>
+
+`pg_dump` is a logical backup (SQL/custom format). PITR uses a physical base backup plus WAL replay to restore to any moment. `pg_dump` cannot do point-in-time recovery.
+
+</details>
+
+<details>
+<summary>6. Why size the connection pool from the database side?</summary>
+
+Total connections = `pool_size_per_instance * number_of_instances + admin_connections`. If this exceeds `max_connections`, new connections fail. More connections add memory and context-switch overhead without guaranteed throughput.
+
+</details>
+
+## Flashcards
+
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-00-001` to `04-00-024`.
+
+| # | Front | Back |
+|---|---|---|
+| 1 | What is MVCC? | Multi-version concurrency control; readers do not block writers. |
+| 2 | What does WAL do? | Writes changes to a log before data files; enables crash recovery and replication. |
+| 3 | What is `EXPLAIN (ANALYZE, BUFFERS)`? | Shows the plan with actual timing, row counts, and buffer I/O. |
+| 4 | When does a partial index apply? | When the query's `WHERE` implies the index predicate. |
+| 5 | What is a covering index? | An index with `INCLUDE` columns that enables index-only scans. |
+| 6 | What is a serialization failure? | `SERIALIZABLE`/`REPEATABLE READ` abort because result could not be serial; retry. |
+| 7 | What causes a deadlock? | Two transactions wait for locks the other holds in a cycle. |
+| 8 | What does `SKIP LOCKED` do? | Skips locked rows; standard pattern for job queues. |
+| 9 | What is RLS? | Row-level security; policies filter rows per role. Superusers bypass it. |
+| 10 | What does `VACUUM` do? | Marks dead tuples reusable; updates visibility map; does not shrink the file. |
+| 11 | What is transaction ID wraparound? | Old XIDs must be frozen or PostgreSQL stops accepting writes. |
+| 12 | What is PITR? | Restore base backup + replay WAL to a target time. |
+| 13 | What is RPO? | Recovery point objective: how much data you can afford to lose. |
+| 14 | What is RTO? | Recovery time objective: how long recovery may take. |
+| 15 | What is least privilege? | Application role is not a superuser; separate migration role for DDL. |
+| 16 | B-tree vs GIN vs BRIN? | B-tree: most queries. GIN: jsonb, arrays, tsvector. BRIN: huge append-only tables. |
+| 17 | `FOR UPDATE` vs `SKIP LOCKED`? | `FOR UPDATE` waits; `SKIP LOCKED` ignores locked rows. |
+| 18 | Optimistic vs pessimistic locking? | Optimistic: version column, retry on conflict. Pessimistic: lock early, hold briefly. |
+| 19 | Why test a backup? | A backup is only real if it restores within RTO. |
+| 20 | Why `SET LOCAL` for tenant? | Session-level `SET` can leak through a connection pool. |
+| 21 | What does `pg_stat_statements` show? | Aggregated query stats by normalized query; sort by `total_exec_time`. |
+| 22 | What does `pg_stat_activity` show? | Live sessions: state, wait event, query age, query text. |
+| 23 | What does `ANALYZE` do? | Refreshes planner statistics; run after bulk load. |
+| 24 | What does `REINDEX CONCURRENTLY` do? | Rebuilds an index without blocking writes. |
+
+## Quick reference
+
+### Chapter map
+
+| File | Focus | Key skill |
+|---|---|---|
+| 00 | Mental model, ACID, MVCC, WAL, lab setup | Run the lab |
+| 01 | Types, CTEs, windows, LATERAL, views, triggers, upsert | Choose types; write set-based SQL |
+| 02 | B-tree, partial, composite, covering, expression, GIN, BRIN; EXPLAIN | Measure, index, read plans |
+| 03 | Transactions, isolation, lost update, FOR UPDATE, SKIP LOCKED, deadlocks | Make concurrent writes correct |
+| 04 | VACUUM, bloat, wraparound, backups, roles, RLS, SQL injection, TLS | Operate and secure the database |
+
+### One-liners you will reuse
+
+| Task | Command |
+|---|---|
+| Lab psql | `docker compose exec db psql -U taskapi -d taskapi` |
+| Explain with timing | `EXPLAIN (ANALYZE, BUFFERS) SELECT ...` |
+| Index build online | `CREATE INDEX CONCURRENTLY ...` |
+| Reindex online | `REINDEX INDEX CONCURRENTLY index_name` |
+| Vacuum and analyze | `VACUUM (ANALYZE) tasks` |
+| Top queries | `SELECT ... FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10` |
+| Active sessions | `SELECT ... FROM pg_stat_activity ORDER BY query_age DESC` |
+| Blocked sessions | `SELECT pid, pg_blocking_pids(pid) FROM pg_stat_activity WHERE ...` |
+| Backup (custom) | `pg_dump -Fc -f backup.dump database` |
+| Restore | `pg_restore -d database backup.dump` |
+| Create app role | `CREATE ROLE app_rw LOGIN PASSWORD '...'; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES ...` |
+| Enable RLS | `ALTER TABLE t ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON t USING (tenant_id = current_setting('app.tenant_id',true)::uuid) WITH CHECK (...)` |
+| Set tenant | `SET LOCAL app.tenant_id = '...';` |
+
 ## Resources
 
 | Resource | What it teaches | Difficulty |

@@ -365,13 +365,43 @@ You will use this when you start a local server later.
 
 ---
 
-### Recall set (Part A)
+### Checkpoint A
 
-1. What command shows your current folder? (`pwd`)
-2. What command lists files in a folder? (`ls` or `dir`)
-3. How do you move up one folder level? (`cd ..`)
-4. How do you create a new folder? (`mkdir`)
-5. What keyboard shortcut stops a running terminal command? (`Ctrl+C`)
+- [ ] `pwd` shows your current folder.
+- [ ] `ls` lists files.
+- [ ] `cd` moves into and out of folders.
+- [ ] `mkdir` creates a folder.
+- [ ] You know how to stop a running command with `Ctrl+C`.
+
+### Active recall — Part A
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `pwd` stand for?
+2. What does `ls` do?
+3. What does `cd ..` do?
+4. What does `mkdir` do?
+5. What does `Ctrl+C` do?
+
+**Conceptual (5)**
+6. What is the difference between `ls` and `ls -la`?
+7. What is the difference between a relative path and an absolute path?
+8. Why does `cd` with no arguments go to your home directory?
+9. What is a shell prompt?
+10. What is the difference between PowerShell, CMD, and Git Bash?
+
+**Coding (3)**
+11. Write the commands to: create a folder `test`, enter it, create a file `hello.txt`, go back up.
+12. Write the PowerShell command to list all files including hidden ones.
+13. Write the Git Bash command to show your home directory.
+
+**Real-world scenario (2)**
+14. You're in a deep folder and need to get to `C:\Users\You\Documents`. Fastest way?
+15. A command is hanging. How do you stop it?
+
+**Explain it to a child (1)**
+16. How would you explain a folder to a 10-year-old?
 
 ---
 
@@ -1046,6 +1076,36 @@ Content-Type: text/html; charset=utf-8
 4. How do you log into GitHub from the terminal? (`gh auth login`)
 5. Which tool runs PostgreSQL in a container? (`docker`)
 
+### Active recall — Part B
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `winget` do?
+2. What does `uv` do?
+3. What does `gh auth login` do?
+4. What does `docker run hello-world` verify?
+5. What does `curl.exe -I https://example.com` test?
+
+**Conceptual (5)**
+6. Why pin tool versions in CI/CD?
+7. Why avoid OneDrive for development folders?
+8. What is the difference between `curl` and `curl.exe` in PowerShell?
+9. Why use a private package index in production?
+10. What does `gh auth status` tell you?
+
+**Coding (3)**
+11. Write the `winget` command to install Python 3.12.
+12. Write the command to verify Docker is working.
+13. Write the command to check your Git identity.
+
+**Real-world scenario (2)**
+14. `uv --version` fails with "command not found". First thing to check?
+15. `docker run hello-world` fails. Common causes?
+
+**Explain it to a child (1)**
+16. How would you explain a package manager to a 10-year-old?
+
 ---
 
 ## Part C — Create your workspace and run Python
@@ -1345,6 +1405,36 @@ Then open `http://127.0.0.1:8001/`.
 1. How do you open the current folder in VS Code from the terminal? (`code .`)
 2. What command initializes a new Python project with `uv`? (`uv init`)
 3. How do you run a specific Python file using `uv`? (`uv run python filename.py`)
+
+### Active recall — Part C
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `code .` do?
+2. What does `uv init` create?
+3. What does `uv run python hello.py` do?
+4. What is a virtual environment?
+5. Why is `.venv` in `.gitignore`?
+
+**Conceptual (5)**
+6. Why use `uv init` instead of manually creating files?
+7. What is the difference between `uv add` and `uv run`?
+8. Why avoid spaces in project paths?
+9. Why avoid OneDrive for development folders?
+10. What does `uv.lock` do?
+
+**Coding (3)**
+11. Write the commands to: create folder `myproject`, `cd` into it, `uv init`, `uv add requests`.
+12. Write the command to run a Python script in the project's virtual environment.
+13. Write the commands to create and activate a venv manually (without `uv`).
+
+**Real-world scenario (2)**
+14. `uv run python` says "No Python version found". Fix?
+15. You accidentally committed `.venv`. How to fix?
+
+**Explain it to a child (1)**
+16. How would you explain a virtual environment to a 10-year-old?
 
 ---
 
@@ -1745,6 +1835,36 @@ If the `app` user or database already exists, skip that statement or choose diff
 1. What command starts containers in the background? (`docker compose up -d`)
 2. How do you see if your database container is healthy? (`docker compose ps`)
 
+### Active recall — Part D
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `docker compose up -d` do?
+2. What does `docker compose ps` show?
+3. What does `psql -U app -d app` do?
+4. What does `SELECT version();` return?
+5. What does `\q` do in `psql`?
+
+**Conceptual (5)**
+6. Why map host port 5433 to container port 5432?
+7. What is the difference between `docker compose up -d` and `docker compose up`?
+8. Why use `app`/`app` only for learning?
+9. What does `healthy` mean in `docker compose ps`?
+10. Why not expose PostgreSQL port to the internet?
+
+**Coding (3)**
+11. Write the `docker compose up` command to start PostgreSQL in the background.
+12. Write the `psql` command to connect as user `app` to database `app` on port 5433.
+13. Write the SQL to show current database and user.
+
+**Real-world scenario (2)**
+14. `docker compose ps` shows `db` as `unhealthy`. Debug steps?
+15. `psql` says "connection refused". Most likely cause?
+
+**Explain it to a child (1)**
+16. How would you explain a database container to a 10-year-old?
+
 ---
 
 ## Part E — Final verification
@@ -1804,6 +1924,36 @@ If every row works, your environment is ready.
 ### Recall set (Part E)
 
 1. What does `SELECT version();` do? (Returns the PostgreSQL version)
+
+### Active recall — Part E
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `py --version` show?
+2. What does `uv --version` show?
+3. What does `git config --global user.name` show?
+4. What does `gh auth status` show?
+5. What does `code --version` show?
+
+**Conceptual (5)**
+6. Why verify every tool before moving on?
+7. What does it mean if `python --version` differs from `py --version`?
+8. Why check `gh auth status`?
+9. What if `docker --version` works but `docker compose ps` fails?
+10. Why run these checks from a normal PowerShell window?
+
+**Coding (3)**
+11. Write a one-liner to check all tools at once.
+12. Write the command to verify Git identity is set.
+13. Write the command to verify VS Code CLI works.
+
+**Real-world scenario (2)**
+14. A check fails. What's your first step?
+15. You're on a new machine. How long should setup take?
+
+**Explain it to a child (1)**
+16. How would you explain "verification" to a 10-year-old?
 
 ---
 
@@ -2002,6 +2152,36 @@ The output shows each file with coverage % and line numbers not executed.
 | 5 week | Name two pytest conventions for test discovery. |
 | 5 month | Why separate unit, integration, and e2e test suites? |
 
+### Active recall — Part F
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `uv add --dev pytest` do?
+2. What does `uv run pytest -v` do?
+3. What does `@pytest.mark.parametrize` do?
+4. What does `--cov=src` do?
+5. What does `--cov-fail-under=80` do?
+
+**Conceptual (5)**
+6. Why use `uv run pytest` instead of `pytest` directly?
+7. What is the difference between unit and integration tests?
+8. Why use `pytest-mock`?
+9. What does 80% coverage mean?
+10. Why parametrize tests?
+
+**Coding (3)**
+11. Write a test function that checks `add(2, 3) == 5`.
+12. Write a parametrized test for a `multiply` function.
+13. Write the command to run tests with coverage and fail under 80%.
+
+**Real-world scenario (2)**
+14. A test fails intermittently. How do you debug?
+15. Coverage is 75% but `--cov-fail-under=80`. What do you do?
+
+**Explain it to a child (1)**
+16. How would you explain automated testing to a 10-year-old?
+
 ---
 
 ## Part G — Code Quality — Ruff
@@ -2172,6 +2352,36 @@ uv run ruff format --check
 | 5 week | Name three tools Ruff replaces. |
 | 5 month | Why pin Ruff version in pyproject.toml? |
 
+### Active recall — Part G
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `uv add --dev ruff` do?
+2. What does `uv run ruff check` do?
+3. What does `uv run ruff check --fix` do?
+4. What does `uv run ruff format` do?
+5. What does `ruff format --check` do?
+
+**Conceptual (5)**
+6. Why use Ruff instead of separate tools?
+7. What is the difference between linting and formatting?
+8. Why pin Ruff version in `pyproject.toml`?
+9. Why run Ruff in pre-commit and CI?
+10. What does `per-file-ignores` do?
+
+**Coding (3)**
+11. Write the command to add Ruff and run a clean check.
+12. Write the `pyproject.toml` config to set line length to 100.
+13. Write the command to check and format in one pipeline.
+
+**Real-world scenario (2)**
+14. Ruff suggests a fix you disagree with. What do you do?
+15. A legacy file has 200 lint errors. Strategy?
+
+**Explain it to a child (1)**
+16. How would you explain a linter to a 10-year-old?
+
 ---
 
 ## Part H — Static Typing — mypy
@@ -2340,6 +2550,36 @@ uv run mypy .
 | 5 day | How do you install stubs for a third-party library? |
 | 5 week | What is the difference between mypy and Pydantic? |
 | 5 month | Why use `# type: ignore[code]` instead of bare ignore? |
+
+### Active recall — Part H
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What does `uv add --dev mypy` do?
+2. What does `uv run mypy .` do?
+3. What does `uv run mypy --strict .` do?
+4. What does `uv add --dev types-requests` do?
+5. What does `# type: ignore[code]` do?
+
+**Conceptual (5)**
+6. What is the difference between mypy and Pydantic?
+7. Why use `--strict` for new projects?
+8. What are stub packages?
+9. Why use specific error codes in `# type: ignore`?
+10. What is `dmypy`?
+
+**Coding (3)**
+11. Write a function with type hints that mypy would accept.
+12. Write the `pyproject.toml` config to enable strict mode.
+13. Write the command to install stubs for `requests`.
+
+**Real-world scenario (2)**
+14. Mypy reports an error on third-party code. Fix?
+15. You're adding types to a large legacy codebase. Strategy?
+
+**Explain it to a child (1)**
+16. How would you explain static typing to a 10-year-old?
 
 ---
 
@@ -2809,19 +3049,47 @@ Paths differ: use `~` for your home folder. Activation uses `source .venv/bin/ac
 
 ---
 
+## When to use / when not to
+
+| Decision | Use it when | Avoid it when |
+|---|---|---|
+| **PowerShell** | Daily Windows development, Windows-specific tasks | Cross-platform scripts meant for Linux/macOS |
+| **Git Bash** | Running Linux-style commands on Windows | Windows-specific APIs, COM, WMI |
+| **CMD** | Legacy scripts, simple commands | Any modern development |
+| **uv** | All Python package/environment management | You're forced to use pip/venv by policy |
+| **Docker Desktop** | Local databases, containers, matching prod | Production deployments (use Docker Engine) |
+| **PostgreSQL in Docker** | Local dev, CI, ephemeral environments | Production data (use managed PG) |
+| **`py` launcher** | Multiple Python versions on Windows | Linux/macOS (use `python3` directly) |
+| **VS Code** | Primary editor for this course | You prefer another editor |
+
+## What just happened
+
+You built a complete Windows backend development environment:
+
+- Configured **PowerShell** as your daily driver with Git Bash for Linux-style commands.
+- Installed **Python 3.12+** via `py` launcher and **uv** for fast, reproducible dependency management.
+- Set up **Git** with your identity and **GitHub CLI** for authenticated operations.
+- Installed **VS Code** with extensions for Python, Docker, Git, and PostgreSQL.
+- Started **Docker Desktop** (WSL2 backend) and ran **PostgreSQL 16** in a container.
+- Created the **`backend-journey`** workspace and ran your first Python program via `uv`.
+- Verified **pytest**, **Ruff**, and **mypy** are ready for testing, linting, and type-checking.
+- Connected to PostgreSQL with **`psql`** and ran a real SQL query.
+
+The key lesson: **a verified toolchain prevents hours of "it works on my machine" debugging**. Every tool here has a `RUN IN` / `EXPECTED` pair — if your output differs, stop and fix it before continuing.
+
 ## Further resources
 
-| Resource | What it teaches | Difficulty |
-|---|---|---|
-| [MDN — Command line crash course](https://developer.mozilla.org/en-US/docs/Learn/Tools_and_testing/Understanding_client-side_tools/Command_line) | Terminal basics beyond the five commands | Beginner |
-| [uv documentation](https://docs.astral.sh/uv/) | Projects, dependencies, lockfiles, and tools | Beginner–Intermediate |
-| [Docker — Get started](https://docs.docker.com/get-started/) | Images, containers, and Compose | Beginner |
-| [PostgreSQL Tutorial](https://www.postgresql.org/docs/current/tutorial.html) | The database you will use all course | Beginner |
-| [GitHub — Authentication](https://docs.github.com/en/authentication) | PATs, SSH keys, and account security | Intermediate |
-| [The Twelve-Factor App](https://12factor.net/) | Config, dependencies, and deployable services | Intermediate |
-| [pytest documentation](https://docs.pytest.org/) | Fixtures, parametrization, plugins, and best practices | Beginner–Intermediate |
-| [Ruff documentation](https://docs.astral.sh/ruff/) | Linting, formatting, configuration, and CI integration | Beginner |
-| [mypy documentation](https://mypy.readthedocs.io/) | Static typing, gradual typing, and stub packages | Intermediate |
+| Resource | What it teaches | Difficulty | Tags |
+|---|---|---|---|
+| [MDN — Command line crash course](https://developer.mozilla.org/en-US/docs/Learn/Tools_and_testing/Understanding_client-side_tools/Command_line) | Terminal basics beyond the five commands | Beginner | terminal, fundamentals |
+| [uv documentation](https://docs.astral.sh/uv/) | Projects, dependencies, lockfiles, and tools | Beginner–Intermediate | python, packaging |
+| [Docker — Get started](https://docs.docker.com/get-started/) | Images, containers, and Compose | Beginner | docker, containers |
+| [PostgreSQL Tutorial](https://www.postgresql.org/docs/current/tutorial.html) | The database you will use all course | Beginner | postgresql, sql |
+| [GitHub — Authentication](https://docs.github.com/en/authentication) | PATs, SSH keys, and account security | Intermediate | git, security |
+| [The Twelve-Factor App](https://12factor.net/) | Config, dependencies, and deployable services | Intermediate | architecture, production |
+| [pytest documentation](https://docs.pytest.org/) | Fixtures, parametrization, plugins, and best practices | Beginner–Intermediate | testing, python |
+| [Ruff documentation](https://docs.astral.sh/ruff/) | Linting, formatting, configuration, and CI integration | Beginner | linting, python |
+| [mypy documentation](https://mypy.readthedocs.io/) | Static typing, gradual typing, and stub packages | Intermediate | typing, python |
 
 ## What to do next
 

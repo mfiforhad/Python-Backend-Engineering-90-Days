@@ -1137,6 +1137,139 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | BRIN | Huge append-only tables with natural order. |
 | Hash | Equality only; B-tree is usually better. |
 
+## When to use / when not to
+
+| Decision | Use it when | Avoid it when |
+|---|---|---|
+| B-tree index | Equality, range, sort, most queries | No useful order in values |
+| Partial index | Queries consistently filter on fixed condition | Query predicate varies or does not include the index predicate |
+| Composite index | Multiple equality/range columns in same query | Single-column queries; wrong column order |
+| Covering index (INCLUDE) | Hot read queries where all columns are in index | Write-heavy tables; every query |
+| Expression index | Queries filter/sort by expression (lower(email)) | Direct column equality |
+| GIN index | jsonb, arrays, full-text search, containment | Simple scalar equality; range queries |
+| GiST index | Geometry, ranges, exclusion constraints, nearest-neighbor | Simple scalar equality |
+| BRIN index | Huge append-only tables with natural physical order | Random point lookups; heavily updated tables |
+| Hash index | Equality only | Range, sort; B-tree is usually better |
+| CREATE INDEX CONCURRENTLY | Production tables with write traffic | Inside a transaction block |
+| REINDEX CONCURRENTLY | Rebuilding index without blocking writes | When downtime is acceptable |
+| EXPLAIN ANALYZE | You need actual timing and row counts | Just checking plan structure |
+| EXPLAIN (ANALYZE, BUFFERS) | You need to see cache vs disk reads | Not needed |
+| ANALYZE table | Estimates far from actual; after bulk load | After every insert |
+| CREATE STATISTICS | Correlated columns cause misestimates | No evidence of misestimate |
+| work_mem increase | Sort spills to disk (external merge) | Global setting; use SET LOCAL |
+
+## Common errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `CREATE INDEX CONCURRENTLY cannot run inside a transaction block` | Ran inside BEGIN or migration transaction | Run outside transaction; check for invalid index with pg_index query |
+| `canceling statement due to lock timeout` | Waited longer than lock_timeout for a lock | Find blocking session with pg_blocking_pids; shorten transaction; retry later |
+| `canceling statement due to statement timeout` | Statement exceeded statement_timeout | Optimize query, add index, or raise timeout for specific role |
+| `could not create unique index ... is duplicated` | Duplicate data violates uniqueness | Find and resolve duplicates before creating index |
+| `operator does not exist: uuid = text` | Comparing UUID to text literal | Cast literal: `'...'::uuid` or use parameter |
+| `index "..." does not exist` | Typo or index not created | Check \d table_name, verify index name |
+| `plan shows Seq Scan on large table` | Missing or unusable index | Add index matching filter; check expression match |
+| `Rows Removed by Filter is huge` | Index not selective enough | Composite or partial index |
+| `Sort before LIMIT` | No index provides the order | Index sort columns in same order |
+| `Nested Loop with high loops` | Missing index on inner side | Add index on join key |
+| `external merge Disk` | work_mem too low for sort | Raise work_mem for query or add index |
+| `Heap Fetches high on index-only scan` | Visibility map stale | VACUUM the table |
+| `Estimated rows 100x actual` | Stale or insufficient statistics | ANALYZE; consider CREATE STATISTICS |
+| `Filter on indexed column` | Expression mismatch or wrong column order | Match index expression and leading columns |
+
+## Spaced repetition
+
+| Review | Prompt |
+|---|---|
+| Day 1 | Add a partial index for `status='todo' ORDER BY created_at DESC`. Verify the sort disappears. |
+| Day 3 | Add a covering index with INCLUDE, run VACUUM, prove Heap Fetches: 0. |
+| Day 7 | Create an expression index for lower(email). Compare before/after plans. |
+| Day 14 | Run pg_stat_user_indexes on a real table. Identify idx_scan = 0 candidates. |
+| Day 30 | On a slow query, run EXPLAIN (ANALYZE, BUFFERS), find the largest actual-time node, and fix one thing. |
+
+## Resources
+
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL documentation — Indexes](https://www.postgresql.org/docs/current/indexes.html) | Complete index reference | Beginner–Intermediate |
+| [PostgreSQL documentation — EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html) | EXPLAIN options and output | Intermediate |
+| [PostgreSQL documentation — Planner Statistics](https://www.postgresql.org/docs/current/planner-stats.html) | Statistics, ANALYZE, CREATE STATISTICS | Intermediate |
+| [Use The Index, Luke](https://use-the-index-luke.com/) | Index design and query tuning | Intermediate |
+| [PostgreSQL Wiki — Slow Query Questions](https://wiki.postgresql.org/wiki/Slow_Query_Questions) | Checklist for debugging slow queries | Intermediate |
+| [Modern SQL — Indexing](https://modern-sql.com/concept/index) | Index patterns and pitfalls | Intermediate |
+| [PostgreSQL documentation — Concurrent Index Creation](https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY) | CONCURRENTLY rules and caveats | Advanced |
+
+## Per-File Recall Sets
+
+### Basic (5)
+
+1. **What is the default PostgreSQL index type?**
+   - Answer: B-tree.
+
+2. **What does `EXPLAIN (ANALYZE, BUFFERS)` show that `EXPLAIN` does not?**
+   - Answer: Actual execution time, actual row counts, loops, and shared buffer hits/reads per plan node.
+
+3. **What does a partial index do?**
+   - Answer: Indexes only rows matching a `WHERE` predicate, making it smaller and faster for queries that match that predicate.
+
+4. **What does `INCLUDE` do in a B-tree index?**
+   - Answer: Adds non-key columns to the index so an index-only scan can answer the query without visiting the heap.
+
+5. **What does `Heap Fetches: 0` mean in an index-only scan?**
+   - Answer: The visibility map indicates all needed rows are visible, so the scan never visits the heap.
+
+### Conceptual (5)
+
+1. **Why does PostgreSQL sometimes choose a sequential scan over an index scan on a large table?**
+   - Answer: If the query needs a large fraction of rows (low selectivity), scanning the table sequentially is cheaper than random index lookups. Cost model prefers the lower estimated cost.
+
+2. **What is the difference between a Bitmap Index Scan and a regular Index Scan?**
+   - Answer: Index Scan walks the index in order and fetches rows one by one (preserves ordering). Bitmap Index Scan builds a bitmap of matching tuples, then fetches heap pages in physical order (loses ordering, but reduces random I/O for many matches).
+
+3. **When does a composite index help a query with `WHERE a = 1 AND b = 2`?**
+   - Answer: When the index starts with the equality columns (`a`, then `b` or `b`, then `a`). The leading column(s) must match the query's equality conditions.
+
+4. **Why can `CREATE INDEX CONCURRENTLY` leave an invalid index, and how do you detect it?**
+   - Answer: It builds without blocking writes, but if a transaction that modified the table rolls back after the index build started, the index may miss those rows. Detect with: `SELECT indexrelid::regclass FROM pg_index WHERE indrelid = 'table'::regclass AND NOT indisvalid;`
+
+5. **What does `correlation` in `pg_stats` tell you, and how does it relate to BRIN indexes?**
+   - Answer: Correlation near 1 or -1 means physical row order matches the column order. BRIN indexes work best when correlation is high because they summarize blocks of physically adjacent rows.
+
+### Coding (3)
+
+1. **Write a partial index for finding the 20 newest open tasks (status='todo', not deleted) ordered by created_at DESC.**
+   ```sql
+   CREATE INDEX tasks_status_created_idx
+   ON tasks (status, created_at DESC)
+   WHERE deleted_at IS NULL;
+   ```
+
+2. **Write a covering index that lets the query `SELECT title, created_at FROM tasks WHERE status = 'todo' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 20` return results with `Heap Fetches: 0`.**
+   ```sql
+   CREATE INDEX tasks_status_covering_idx
+   ON tasks (status, created_at DESC)
+   INCLUDE (title)
+   WHERE deleted_at IS NULL;
+   ```
+
+3. **Write an expression index to make `WHERE lower(email) = 'ada@example.com'` use an index.**
+   ```sql
+   CREATE INDEX users_email_lower_idx ON users (lower(email));
+   ```
+
+### Real-World (2)
+
+1. **Your dashboard query on a 50M-row table does a `Sort` before `LIMIT 10` and takes 4 seconds. You add an index matching the `ORDER BY` and it drops to 2 ms. What changed in the plan?**
+   - Answer: The `Sort` node disappeared. The `Index Scan` (or `Index Only Scan`) now reads rows in the required order directly from the index and stops after 10 rows (top-N heapsort or no sort at all).
+
+2. **After a bulk load of 10M rows, all queries on that table show wildly wrong row estimates. You run `ANALYZE` and estimates are fixed. Why did this happen?**
+   - Answer: `pg_stats` still had old statistics from before the bulk load. The planner used those stale stats to estimate rows. `ANALYZE` (or autovacuum) refreshes the statistics.
+
+### Explain-to-Child (1)
+
+1. **Explain a database index like you're talking to a 10-year-old who knows what a textbook index is.**
+   - Answer: A database index is just like the index at the back of a textbook. If you want to find "photosynthesis," you don't read every page—you look in the index, it says "page 47," and you jump straight there. A B-tree index keeps the topics in alphabetical order. A partial index is like an index that only lists the bold words. A covering index is like an index that also writes the definition right next to the page number so you don't even need to open the book.
+
 ## Next
 
 Next file: [03 Transactions and concurrency](03-transactions-and-concurrency.md). Fast queries are not enough: you also need correct results when two requests touch the same rows at the same time.

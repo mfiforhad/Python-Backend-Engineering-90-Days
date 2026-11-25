@@ -1140,6 +1140,157 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | Keep `updated_at` or audit | Trigger |
 | Idempotent insert | `ON CONFLICT` |
 
+## When to use / when not to
+
+| Decision | Use it when | Avoid it when |
+|---|---|---|
+| `UUID` for IDs | Public APIs, distributed systems, IDs generated in app | Internal high-volume tables where index size matters |
+| `BIGINT IDENTITY` for IDs | Internal tables, single database, you want compact/sequential | Public APIs where enumeration is a risk |
+| `TIMESTAMPTZ` | Event times, any instant tied to a clock | Birthdays, calendar dates without time zone |
+| `NUMERIC` for money | Invoices, balances, anything where cents must add up | High-volume scientific calculations where speed > exactness |
+| `JSONB` | Webhook payloads, feature flags, sparse metadata | Core fields you filter/join daily; use real columns |
+| Array column | Small lists (tags, labels) per row | Large lists or lists you query element-by-element frequently |
+| Range type | Bookings, price windows, scheduling intervals | Single timestamps; use two columns instead |
+| Enum | Small, stable value sets (status, priority) | Lists that change often or need metadata (descriptions, colors) |
+| CTE | Readability, breaking up complex queries | Forcing materialization by default; use `MATERIALIZED` hint only when needed |
+| Recursive CTE | Org charts, category trees, graph walks | Deep hierarchies without cycle detection; can loop forever |
+| Window function | Rank, running totals, top N per group | When `GROUP BY` already collapses rows to the grain you need |
+| `LATERAL` | Top N per group, per-row subqueries | Simple joins where the subquery does not reference outer columns |
+| `FILTER` | Conditional aggregates in one pass | Simple unconditional aggregates; use plain `count(*)` |
+| `GROUPING SETS` | Multiple groupings in one query (subtotals + grand total) | Single grouping; adds complexity for no benefit |
+| View | Simple saved queries that should always be live | Expensive queries that would be too slow on every read |
+| Materialized view | Expensive dashboard/report queries | Data that must be real-time; refresh latency is unacceptable |
+| Trigger | `updated_at`, audit log, simple invariants | Heavy business logic, external calls, long-running work |
+| `ON CONFLICT` | Idempotent writes, webhooks, retries | When you want an error on duplicate instead of an update |
+
+## Common errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `could not create unique index ... is duplicated` | Duplicate data violates uniqueness | Find and resolve duplicates before creating the index |
+| `refresh materialized view ... concurrently requires a unique index` | No unique index on the materialized view | Create a unique index on a column set that uniquely identifies each row |
+| `invalid input syntax for type uuid` | Value is not a valid UUID | Use a valid UUID and let the driver bind it as a parameter |
+| `duplicate key value violates unique constraint` | Row already exists | Use `ON CONFLICT` for idempotent write, or check first |
+| `there is no unique or exclusion constraint matching the ON CONFLICT specification` | `ON CONFLICT (col)` has no matching unique constraint/index | Add the unique constraint/index, or use the correct conflict target |
+| `column "..." does not exist` | Typo or migration not applied | Check `\d table_name`, apply migrations, verify database |
+| `operator does not exist: uuid = text` | Comparing UUID to text literal | Cast the literal: `'...'::uuid` or use a parameter |
+| `value too long for type character varying(n)` | Input exceeds `VARCHAR(n)` limit | Use `TEXT` with a `CHECK` constraint instead |
+| `ERROR: recursive query ... infinite loop` | Cycle in hierarchy data | Add a cycle detection column or `LIMIT` in the recursive CTE |
+| `trigger for relation ... already exists` | Re-running trigger creation without `OR REPLACE` | Use `CREATE OR REPLACE FUNCTION` and `DROP TRIGGER IF EXISTS` before create |
+
+## Spaced repetition
+
+| Review | Prompt |
+|---|---|
+| Day 1 | For each of 5 fields, name the right type and why: order ID, invoice total, webhook time, settings JSON, lifecycle state. |
+| Day 3 | Write a CTE, recursive CTE, window function, `LATERAL`, and `FILTER` query from memory. |
+| Day 7 | Create a materialized view, add a unique index, and refresh concurrently. Explain why the index is required. |
+| Day 14 | Write a trigger for `updated_at` and an audit insert. Explain `BEFORE` vs `AFTER`. |
+| Day 30 | Replace a Python loop with `ON CONFLICT` upsert. Explain why it is atomic. |
+
+## Resources
+
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL documentation — Data Types](https://www.postgresql.org/docs/current/datatype.html) | Complete type reference | Beginner–Intermediate |
+| [PostgreSQL documentation — JSON Functions](https://www.postgresql.org/docs/current/functions-json.html) | `jsonb` operators and indexing | Intermediate |
+| [PostgreSQL documentation — WITH Queries](https://www.postgresql.org/docs/current/queries-with.html) | CTEs and recursive CTEs | Intermediate |
+| [PostgreSQL documentation — Window Functions](https://www.postgresql.org/docs/current/functions-window.html) | Window function syntax and frames | Intermediate |
+| [PostgreSQL documentation — Triggers](https://www.postgresql.org/docs/current/triggers.html) | Trigger creation and rules | Intermediate |
+| [PostgreSQL documentation — Upsert](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT) | `ON CONFLICT` syntax and examples | Intermediate |
+| [Modern SQL — Window Functions](https://modern-sql.com/concept/window-functions) | Window function patterns | Intermediate |
+| [Modern SQL — Recursive Queries](https://modern-sql.com/concept/recursive-queries) | Recursive CTE patterns | Intermediate |
+
+## Per-File Recall Sets
+
+### Basic (5)
+
+1. **Why should you never use `float` or `real` for money?**
+   - Answer: Floating-point types cannot represent many decimal fractions exactly (e.g., 0.1). Sums drift by cents. Use `NUMERIC` or store integer cents.
+
+2. **What does `TIMESTAMPTZ` actually store, and how does it display?**
+   - Answer: It stores an instant in UTC and displays it converted to the session time zone.
+
+3. **What is the difference between `json` and `jsonb`?**
+   - Answer: `jsonb` is binary, indexable, normalizes keys, and strips whitespace. `json` preserves the original text formatting. Use `jsonb` for almost everything.
+
+4. **What does `UUID` generate by default with `gen_random_uuid()`?**
+   - Answer: A version 4 (random) UUID. It is globally unique and unpredictable.
+
+5. **What does `ON CONFLICT (email) DO UPDATE` require to exist?**
+   - Answer: A unique constraint or unique index on the `email` column.
+
+### Conceptual (5)
+
+1. **When would you choose an enum over a lookup table for a status column?**
+   - Answer: Use an enum when the set is small, stable, and never needs metadata (descriptions, colors, ordering). Use a lookup table when users can edit the list or you need extra attributes per value.
+
+2. **Why does `NULL = NULL` evaluate to false (unknown) in SQL?**
+   - Answer: `NULL` means "unknown value." Two unknowns are not equal to each other. Use `IS DISTINCT FROM` or `IS NOT DISTINCT FROM` for null-safe comparison.
+
+3. **What is the practical difference between a view and a materialized view?**
+   - Answer: A view is a saved query that runs every time you select from it (always fresh). A materialized view stores the result physically and must be refreshed (can be stale but fast for expensive aggregations).
+
+4. **When does a recursive CTE risk an infinite loop?**
+   - Answer: When the data has cycles (e.g., a category that is its own ancestor). The CTE will recurse until it hits the default limit or runs out of memory. Add a `path` array and check `NOT id = ANY(path)` to detect cycles.
+
+5. **Why is `row_number()` preferred over a correlated subquery for "top N per group"?**
+   - Answer: `row_number()` computes ranks in a single pass over the data. A correlated subquery typically executes once per outer row, which is much slower on large datasets.
+
+### Coding (3)
+
+1. **Write a `CREATE TABLE` for a `products` table with: UUID primary key, name (text, not null), price in cents (integer, not null), tags (text array), metadata (jsonb), created_at (timestamptz default now()), updated_at (timestamptz default now()).**
+   ```sql
+   CREATE TABLE products (
+       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+       name TEXT NOT NULL,
+       price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+       tags TEXT[] DEFAULT '{}',
+       metadata JSONB DEFAULT '{}',
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   );
+   ```
+
+2. **Write a recursive CTE that finds all descendants of category `id = '00000001-0000-4000-8000-000000000001'` (include depth) and stops if it detects a cycle.**
+   ```sql
+   WITH RECURSIVE tree AS (
+       SELECT id, name, parent_id, 1 AS depth, ARRAY[id] AS path
+       FROM categories
+       WHERE id = '00000001-0000-4000-8000-000000000001'
+
+       UNION ALL
+
+       SELECT c.id, c.name, c.parent_id, t.depth + 1, t.path || c.id
+       FROM categories c
+       JOIN tree t ON c.parent_id = t.id
+       WHERE NOT c.id = ANY(t.path)
+   )
+   SELECT * FROM tree ORDER BY depth;
+   ```
+
+3. **Write an `INSERT ... ON CONFLICT` that upserts a user by email and returns the final row.**
+   ```sql
+   INSERT INTO users (email, display_name)
+   VALUES ('ada@example.com', 'Ada L.')
+   ON CONFLICT (email) DO UPDATE
+   SET display_name = EXCLUDED.display_name
+   RETURNING id, email, display_name;
+   ```
+
+### Real-World (2)
+
+1. **A teammate adds a `status` column as `TEXT` with no constraint. Six months later, you find `status` values: `active`, `ACTIVE`, `Active`, `pending`, `pendng`. What is the root cause and the fix?**
+   - Answer: Root cause: no domain integrity. Fix: change to an enum or add a `CHECK` constraint with allowed values, then backfill/clean the dirty data.
+
+2. **Your dashboard query joins `tasks` (10M rows) to `users` (500K rows) and groups by `users.email`. It takes 12 seconds. You change the group by to `users.id` (bigint primary key) and it drops to 0.8 seconds. Why?**
+   - Answer: Grouping by a large text column (email) requires more memory for hash aggregation and more comparisons. Grouping by an integer primary key is much faster. Use the PK for grouping; join to email only in the outer select if needed.
+
+### Explain-to-Child (1)
+
+1. **Explain `JSONB` like you're talking to a 10-year-old who knows what a backpack is.**
+   - Answer: `JSONB` is like a magical backpack. You can stuff anything in it—strings, numbers, lists, even other backpacks—and it organizes everything so you can find any item instantly by its name. Unlike a messy backpack where you have to dump everything out to find your pencil, `JSONB` keeps a secret index so `SELECT metadata->>'color'` is fast.
+
 ## Next
 
 Next file: [02 Indexes and query plans](02-indexes-and-query-plans.md). You will make these queries fast and learn to read the planner's plan.

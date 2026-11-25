@@ -1282,6 +1282,141 @@ LIMIT 5;
 | TLS with `sslmode=verify-full` | Encrypts traffic and verifies the server. |
 | Secrets in a secret manager | Keeps credentials out of Git and logs. |
 
+## When to use / when not to
+
+| Decision | Use it when | Avoid it when |
+|---|---|---|
+| `pg_stat_activity` monitoring | Every production deployment | As a replacement for distributed tracing |
+| `pg_stat_statements` | Finding top time consumers | Low-traffic dev where overhead is not justified |
+| `VACUUM (ANALYZE)` | Manual reclaim after bulk delete/update | Routine; autovacuum handles it |
+| `VACUUM FULL` | Table shrink is necessary; downtime acceptable | Busy production tables; use `pg_repack` instead |
+| `REINDEX CONCURRENTLY` | Index rebuild without blocking writes | When downtime is acceptable; regular `REINDEX` is faster |
+| Autovacuum tuning per table | Large tables with specific patterns | Default is fine for most tables |
+| Connection pool (app-level) | Every web application | Tiny scripts; serverless with low concurrency |
+| PgBouncer | Many app instances; connection churn | Single instance with stable pool |
+| `pg_dump` / `pg_restore` | Logical backup, migration, testing restore | Very large DB where physical backup is faster |
+| `pg_basebackup` + WAL archiving | PITR requirement | Logical backup is sufficient |
+| Least-privilege roles | Every production database | Dev-only databases |
+| Row-level security | Multi-tenant data in shared tables | Single-tenant or schema-isolated data |
+| `SET LOCAL` for tenant context | RLS with connection pooling | Session-level `SET` is fine for dedicated connections |
+| Parameterized queries | Every query with user input | Static queries with no parameters |
+| TLS + `sslmode=verify-full` | Production and staging | Local development only |
+| `pg_audit` / `log_statement` | Compliance or incident investigation | High-volume dev where logs are noise |
+| `statement_timeout` / `idle_in_transaction_session_timeout` | All app roles | Long-running analytics (use replica) |
+
+## Common errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `permission denied for table tasks` | Role lacks required privilege | `GRANT SELECT, INSERT, UPDATE, DELETE ON tasks TO app_rw;` check `\dp tasks` |
+| `new row violates row-level security policy` | Row fails RLS `WITH CHECK` | Set tenant with `SET LOCAL app.tenant_id = ...` inside transaction |
+| `VACUUM cannot run inside a transaction block` | Ran `VACUUM` inside `BEGIN` | Run `VACUUM` as standalone command |
+| `too many connections` / `sorry, too many clients already` | Exceeded `max_connections` | Use connection pool; reduce per-instance pool; add PgBouncer |
+| `pg_stat_statements must be loaded via shared_preload_libraries` | Extension created but not preloaded | Add `shared_preload_libraries=pg_stat_statements`, restart, then `CREATE EXTENSION` |
+| `canceling statement due to user request` | Someone ran `pg_cancel_backend(pid)` | Expected when cancelling runaway query; investigate root cause |
+| `canceling statement due to statement timeout` | Query exceeded `statement_timeout` | Optimize query, add index, or raise timeout for specific role |
+| `canceling statement due to lock timeout` | Waited longer than `lock_timeout` | Find blocker with `pg_blocking_pids`; shorten transaction |
+| `canceling statement due to idle_in_transaction_session_timeout` | Session idle in transaction too long | Fix application to not leave transactions open; set timeout |
+| `ERROR:  deadlock detected` on DDL | Migration blocked by long query | Use `CREATE INDEX CONCURRENTLY`; set `lock_timeout`; use `pg_repack` |
+| `could not obtain lock` on DDL | `ACCESS EXCLUSIVE` blocked by readers/writers | Use `SET lock_timeout = '2s'`; schedule maintenance window |
+| Backup restore fails with missing roles/extensions | `pg_dump` does not include globals by default | Use `pg_dumpall --globals-only` and restore globals first |
+| `SSL connection has been closed unexpectedly` | TLS misconfiguration or cert mismatch | Verify `sslmode`, server cert, CA; check `pg_hba.conf` |
+
+## Spaced repetition
+
+| Review | Prompt |
+|---|---|
+| Day 1 | Take a `pg_dump -Fc` backup, restore to a scratch DB, verify count. |
+| Day 3 | Create `app_rw` and `analytics_reader` roles. Prove `analytics_reader` cannot write. |
+| Day 7 | Enable RLS on a table, add a tenant policy, test as non-superuser with two tenants. |
+| Day 14 | Run `pg_stat_activity` and `pg_stat_statements` queries. Identify top time consumer. |
+| Day 30 | Set `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` per role. |
+
+## Resources
+
+| Resource | What it teaches | Difficulty |
+|---|---|---|
+| [PostgreSQL documentation — Monitoring](https://www.postgresql.org/docs/current/monitoring.html) | `pg_stat_activity`, `pg_stat_statements`, system views | Intermediate |
+| [PostgreSQL documentation — Backup](https://www.postgresql.org/docs/current/backup.html) | `pg_dump`, `pg_basebackup`, PITR | Intermediate |
+| [PostgreSQL documentation — Roles](https://www.postgresql.org/docs/current/user-manag.html) | Role management and privileges | Beginner–Intermediate |
+| [PostgreSQL documentation — Row Security Policies](https://www.postgresql.org/docs/current/rowsecurity.html) | RLS syntax and examples | Intermediate |
+| [PostgreSQL documentation — Connection Pooling](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-MAX-CONNECTIONS) | `max_connections` and poolers | Intermediate |
+| [PgBouncer documentation](https://www.pgbouncer.org/) | PgBouncer modes and configuration | Intermediate |
+| [pg_repack](https://github.com/reorg/pg_repack) | Online table reorganization | Advanced |
+| [pgtune](https://pgtune.leopard.in.ua/) | Starting PostgreSQL configuration | Beginner |
+
+## Per-File Recall Sets
+
+### Basic (5)
+
+1. **What does `VACUUM` do, and what does it not do?**
+   - Answer: It reclaims dead tuples for reuse and updates the visibility map/statistics. It does NOT shrink the table file on disk.
+
+2. **What is the difference between `pg_dump` and `pg_basebackup`?**
+   - Answer: `pg_dump` is a logical backup (SQL/COPY data, portable, selective). `pg_basebackup` is a physical backup (binary copy of data directory, used for PITR and replication).
+
+3. **Why must you test a backup restore?**
+   - Answer: A backup is only useful if it can be restored within your RTO. Untested backups often fail due to missing roles, extensions, permissions, or corruption.
+
+4. **What does `SET LOCAL` do differently from `SET` for a tenant context in RLS?**
+   - Answer: `SET LOCAL` lasts only for the current transaction. `SET` lasts for the session and can leak to the next request when a connection pool reuses the connection.
+
+5. **What is the SQLSTATE for a statement timeout, and how do you handle it in the application?**
+   - Answer: `57014`. The application should log it, not retry blindly, and investigate the root cause (missing index, bad plan).
+
+### Conceptual (5)
+
+1. **Why does `VACUUM FULL` require an `ACCESS EXCLUSIVE` lock, and what is the alternative?**
+   - Answer: It rewrites the entire table. Use `pg_repack` for online table reorganization without long locks.
+
+2. **What is point-in-time recovery (PITR), and what two components does it require?**
+   - Answer: Restoring a base backup and replaying WAL up to a chosen moment. Requires: (1) a base backup (`pg_basebackup`), (2) continuous WAL archiving (`archive_command`).
+
+3. **Why is a connection pooler (PgBouncer or app-level) necessary when you have many application instances?**
+   - Answer: Each instance holds a pool of connections. Without a pooler, total connections = instances × pool size, which can exceed `max_connections`. A pooler multiplexes many app connections over fewer DB connections.
+
+4. **How does row-level security (RLS) provide defense in depth beyond application logic?**
+   - Answer: Even if the application forgets to filter by `tenant_id`, the database enforces it. A bug or SQL injection cannot read another tenant's data. Superusers bypass RLS, so test with the app role.
+
+5. **Why should the application role not have `CREATE` (DDL) privileges?**
+   - Answer: Separates migration time (schema changes) from runtime (data changes). A runtime bug or injection cannot drop/alter tables if the role lacks DDL permissions.
+
+### Coding (3)
+
+1. **Write the `pg_dump` command to take a custom-format backup of database `taskapi` as user `taskapi` to file `backup.dump`.**
+   ```bash
+   pg_dump -U taskapi -d taskapi -Fc -f backup.dump
+   ```
+
+2. **Write the SQL to create a read-only role `analytics_reader` with login, grant it `CONNECT`, `USAGE` on `public`, and `SELECT` on all tables in `public`.**
+   ```sql
+   CREATE ROLE analytics_reader LOGIN PASSWORD 'password';
+   GRANT CONNECT ON DATABASE taskapi TO analytics_reader;
+   GRANT USAGE ON SCHEMA public TO analytics_reader;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO analytics_reader;
+   ```
+
+3. **Write the SQL to enable RLS on `tasks` and create a tenant isolation policy using `app.tenant_id` session setting for both `USING` and `WITH CHECK`.**
+   ```sql
+   ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+   CREATE POLICY tasks_tenant_isolation ON tasks
+   USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+   WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+   ```
+
+### Real-World (2)
+
+1. **Your production database hits `too many connections`. You increase `max_connections` from 100 to 500. Now the database uses more memory and CPU but throughput doesn't improve. Why?**
+   - Answer: More connections = more memory per backend, more context switching, and more lock contention. The fix is a connection pooler (PgBouncer in transaction mode) to multiplex many app connections over fewer DB connections.
+
+2. **A developer runs `DELETE FROM tasks WHERE created_at < now() - interval '1 year'` on a 50M-row table. It runs for 30 minutes, blocking other queries. How do you fix it?**
+   - Answer: Delete in small batches (e.g., 1000 rows) with a short sleep between batches. Use a loop with `DELETE ... WHERE ctid IN (SELECT ctid FROM tasks WHERE ... LIMIT 1000) RETURNING 1` and `pg_sleep(0.1)`. This holds locks for milliseconds, not minutes.
+
+### Explain-to-Child (1)
+
+1. **Explain a database backup like you're talking to a 10-year-old who knows what a photocopy is.**
+   - Answer: A backup is like making a photocopy of your entire notebook. If you spill juice on the original (the database crashes), you can grab the photocopy and copy it back. `pg_dump` is a careful photocopy—it writes down every page as text so you can read it anywhere. `pg_basebackup` is a perfect clone—it copies the actual paper and ink. If you want to go back to Tuesday at 3 PM (point-in-time recovery), you need the photocopy from Monday night plus a diary of every change since then (WAL logs).
+
 ## Next
 
 Next chapter: `05-python-sqlalchemy-alembic.md` (planned). You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely.
