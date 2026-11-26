@@ -1,6 +1,6 @@
 # 02 — Git, GitHub, and Your First Deployment
 
-> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → **02 Git & First Deployment** → 03 SQL & Database Design
+> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → **02 Git & First Deployment** → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md)
 >
 > **Roadmap reference:** [Part 2 — Git, GitHub, and Your First Deployment](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment)
 
@@ -10,9 +10,6 @@ You will create a real repository, make a real pull request, and deploy a real p
 
 ```text
 task-api/
-├── .github/
-│   └── workflows/
-│       └── ci.yml            # optional, added near the end
 ├── app/
 │   ├── __init__.py
 │   └── main.py               # FastAPI Hello API
@@ -112,6 +109,8 @@ uv --version
 `EXPECTED:` a Git version, a GitHub CLI version, a logged-in account, and a uv version.
 
 If `gh auth status` says you are not logged in:
+
+RUN IN: PowerShell
 
 ```powershell
 gh auth login
@@ -240,6 +239,8 @@ A branch is just a movable pointer to a commit. Creating a branch is cheap. Swit
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 mkdir git-demo
 cd git-demo
@@ -265,6 +266,8 @@ git log --oneline
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git show --stat HEAD
 git cat-file -p HEAD
@@ -282,6 +285,8 @@ git cat-file -p HEAD
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git switch -c feature/test
 echo "feature" > file.txt
@@ -295,44 +300,13 @@ type file.txt
 
 ---
 
-## Recall Sets — Part A
+## Active recall — Part A
 
-### 5-Minute Recall
-1. What are the four places code lives in Git? (Working tree, staging area, local repository, remote)
-2. What command moves code from working tree to staging area? (`git add`)
-3. What command moves code from staging area to local repository? (`git commit`)
-4. What command moves code from local repository to remote? (`git push`)
-5. What is a commit hash? (A unique cryptographic identifier for a commit)
-
-### 5-Hour Recall
-1. Explain the difference between a snapshot model and a diff model.
-2. What does `HEAD` point to? (The current branch/commit)
-3. Why is creating a branch cheap in Git? (It's just a pointer, not a copy)
-4. What three things does a commit contain besides the file snapshot? (Parent pointer, author/committer info, timestamp, message)
-5. Draw the four-area flow from memory.
-
-### 5-Day Recall
-1. How would you explain Git's staging area to a colleague who only knows SVN?
-2. Why does Git use hashes instead of sequential numbers?
-3. What happens to the working tree when you switch branches?
-4. If you delete a branch pointer, are the commits gone? (No, they're reachable from other refs or reflog)
-5. Describe a scenario where the four-area model breaks down (e.g., submodules, worktrees).
-
-### 5-Week Recall
-1. Compare Git's branching model to a feature-flag system in production.
-2. How does the commit graph enable bisect debugging?
-3. What are the security implications of unsigned commits in a supply chain?
-4. Design a Git workflow for a team of 20 that minimizes merge conflicts.
-5. How would you teach the four-area model using a physical analogy?
-
-### 5-Month Recall
-1. If you had to rebuild Git from scratch, what would you keep and what would you change?
-2. How does Git's snapshot model affect storage growth compared to delta-based systems?
-3. What would happen to your team's velocity if the staging area were removed?
-4. Explain how Git's object model (blobs, trees, commits) enables distributed workflows.
-5. Write a one-paragraph summary of Git's mental model for a new hire onboarding doc.
-
----
+**Basic (5):** What are the four Git areas? What is a commit hash? What does `HEAD` point to? What is the difference between `git add` and `git commit`? Why is a branch cheap?
+**Conceptual (5):** Snapshot vs diff model? Why content-addressable hashes? What happens to the working tree when you switch branches? Branch vs tag? Merge vs rebase?
+**Coding (3):** Run `git status`; stage and commit a change; create and switch to a branch; show the graph; inspect one commit.
+**Real-world scenario (2):** A colleague only knows SVN; explain the staging area. You are in a detached HEAD; how do you recover?
+**Explain it to a child (1):** Explain the four-area model with a physical analogy.
 
 ## Part B — Create the project and first commit
 
@@ -599,6 +573,8 @@ Notice what is **missing**: `.venv/` and `.env` do not appear. `.gitignore` is w
 
 ### B.9 Commit
 
+RUN IN: PowerShell
+
 ```powershell
 git commit -m "chore: scaffold task-api"
 ```
@@ -679,6 +655,8 @@ nothing to commit, working tree clean
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 uv init --bare test-project
 cd test-project
@@ -698,6 +676,8 @@ ls uv.lock .python-version
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 type uv.lock | findstr /A:0E "fastapi" -A 5
 # Or open in VS Code and search for "fastapi"
@@ -714,6 +694,8 @@ type uv.lock | findstr /A:0E "fastapi" -A 5
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 echo "test" > test.txt
@@ -735,6 +717,8 @@ git status
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 echo "# Test" > docs.md
 git add docs.md
@@ -753,6 +737,8 @@ git commit -m "docs: add test documentation"
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 echo "SECRET=123" > .env
 git status
@@ -763,44 +749,13 @@ git check-ignore -v .env
 
 ---
 
-## Recall Sets — Part B
+## Active recall — Part B
 
-### 5-Minute Recall
-1. What does `uv init --bare` create? (Only `pyproject.toml`)
-2. What does `uv.lock` contain? (Exact versions and hashes of all dependencies)
-3. What command stages all changes? (`git add .`)
-4. What command creates a commit? (`git commit -m "message"`)
-5. What file must never be committed? (`.env`)
-
-### 5-Hour Recall
-1. Why use `--vcs none` with `uv init`? (To initialize Git manually and see each step)
-2. What is the difference between `pyproject.toml` and `uv.lock`? (Ranges vs exact versions)
-3. What does `git diff --staged` show? (Changes that will go into the next commit)
-4. Why is `.env` in `.gitignore` but `.env.example` is not? (Secrets vs template)
-5. What does a conventional commit message format look like? (`type(scope): description`)
-
-### 5-Day Recall
-1. How would you explain the purpose of a lockfile to a junior developer?
-2. What happens if you delete `.venv/` and run `uv sync`?
-3. Why is `git add` separate from `git commit`?
-4. What are the risks of not pinning Python version in a team project?
-5. Design a `.gitignore` for a Node.js project by analogy.
-
-### 5-Week Recall
-1. How does `uv` achieve faster installs than `pip`?
-2. What would happen if you committed `.venv/` to a repository?
-3. How do conventional commits enable automation in CI/CD?
-4. Compare `uv`'s approach to dependency resolution with `pip-tools` or `poetry`.
-5. Write a script that validates all `.env` files are ignored across a monorepo.
-
-### 5-Month Recall
-1. If you designed a package manager from scratch, what would you keep from `uv`?
-2. How does the staging area enable partial commits, and when is that useful?
-3. What are the supply-chain security implications of committing `uv.lock` without verification?
-4. How would you migrate a large codebase from `requirements.txt` to `uv`?
-5. Write a one-page guide: "Git and uv for new team members."
-
----
+**Basic (5):** What does `uv init` create? What does `uv add` do? What is `uv.lock`? What belongs in `.gitignore`? What is the first commit?
+**Conceptual (5):** `pyproject.toml` vs `uv.lock`? Why commit the lockfile? `.env` vs `.env.example`? Why conventional commits? Why README and CHANGELOG?
+**Coding (3):** Create a uv project; add a dependency; write `.gitignore`; stage and commit; show the log.
+**Real-world scenario (2):** A lockfile conflicts during merge; how do you resolve it? You committed `.env`; what now?
+**Explain it to a child (1):** Explain a lockfile to a 10-year-old.
 
 ## Part C — Run and verify locally
 
@@ -942,6 +897,8 @@ Press **Ctrl+C** in the terminal running Uvicorn.
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 # Terminal 1
 uv run uvicorn app.main:app --reload
@@ -964,6 +921,8 @@ curl.exe -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8000/health
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 # Stop server with Ctrl+C
@@ -991,6 +950,8 @@ Remove-Item Env:LOG_LEVEL
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 curl.exe -s http://127.0.0.1:8000/openapi.json | python -m json.tool
 ```
@@ -1007,6 +968,8 @@ curl.exe -s http://127.0.0.1:8000/openapi.json | python -m json.tool
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 uv run uvicorn app.main:app
 # Test in another terminal
@@ -1018,44 +981,13 @@ curl.exe -s http://127.0.0.1:8000/health
 
 ---
 
-## Recall Sets — Part C
+## Active recall — Part C
 
-### 5-Minute Recall
-1. What command starts the development server? (`uv run uvicorn app.main:app --reload`)
-2. What does `--reload` do? (Watches files and restarts on changes)
-3. What URL shows the interactive API docs? (`/docs`)
-4. What URL shows the raw OpenAPI JSON? (`/openapi.json`)
-5. How do you check the HTTP status code with curl? (`curl -s -o NUL -w "%{http_code}\n" URL`)
-
-### 5-Hour Recall
-1. Why must you bind to `0.0.0.0` in production but `127.0.0.1` locally?
-2. What is the difference between `curl -s` and `curl -v`?
-3. How do environment variables affect the `/config` endpoint?
-4. Why is `--reload` dangerous in production?
-5. What does `uv run` do? (Runs a command inside the project's virtual environment)
-
-### 5-Day Recall
-1. Explain the Twelve-Factor App principle "config in environment" using this chapter's example.
-2. How would you modify the health check to verify database connectivity?
-3. What are the trade-offs of auto-generated API docs vs. hand-written ones?
-4. Design a `/ready` endpoint distinct from `/health` for Kubernetes readiness probes.
-5. How does `uv run` find the correct Python interpreter?
-
-### 5-Week Recall
-1. Compare Uvicorn's `--reload` with `watchmedo` or `nodemon` in other ecosystems.
-2. What happens to in-flight requests when `--reload` triggers a restart?
-3. How would you implement structured logging that includes the request ID?
-4. Design a local development setup that mirrors production (multiple workers, no reload).
-5. Write a script that validates the OpenAPI schema against a contract test.
-
-### 5-Month Recall
-1. If you built a custom ASGI server, what would you learn from Uvicorn's architecture?
-2. How does the OpenAPI schema enable client SDK generation?
-3. What are the security implications of exposing `/docs` and `/openapi.json` publicly?
-4. How would you design a configuration system that works across local, CI, staging, and production?
-5. Write a one-page decision record: "When to use --reload and when not to."
-
----
+**Basic (5):** What starts the FastAPI server? What does `--reload` do? What does `/health` return? Where are the docs? How do you stop the server?
+**Conceptual (5):** `127.0.0.1` vs `0.0.0.0`? What does `$PORT` mean? Why no `--reload` in production? How do environment variables reach the app? What does OpenAPI describe?
+**Coding (3):** Start uvicorn; curl `/health`; override an environment variable; open `/docs`; run without reload.
+**Real-world scenario (2):** Port 8000 is already in use; how do you diagnose it? The app works locally but not on Render; what do you check?
+**Explain it to a child (1):** Explain a development server to a 10-year-old.
 
 ## Part D — Push to GitHub
 
@@ -1173,6 +1105,8 @@ If you prefer the GitHub website:
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 gh repo create test-repo --public --source=. --remote=origin --push
 git remote -v
@@ -1190,6 +1124,8 @@ git branch -vv
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 # After creating on GitHub.com
@@ -1209,6 +1145,8 @@ git push -u origin main
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 # Install gitleaks (one time)
 # scoop install gitleaks  # or download from GitHub
@@ -1219,44 +1157,13 @@ gitleaks detect --source . --verbose
 
 ---
 
-## Recall Sets — Part D
+## Active recall — Part D
 
-### 5-Minute Recall
-1. What command checks GitHub CLI authentication? (`gh auth status`)
-2. What command creates a repo and pushes in one step? (`gh repo create ... --push`)
-3. What does `git remote -v` show? (Fetch and push URLs for each remote)
-4. What does `git branch -vv` show? (Local branches and their upstream tracking)
-5. Why should you not create a README on GitHub when you already have one locally? (Unrelated histories)
-
-### 5-Hour Recall
-1. What does `--source=.` do in `gh repo create`? (Uses current folder as source)
-2. What does `--remote=origin` do? (Names the remote "origin")
-3. What does `--push` do? (Pushes commits immediately after creating remote)
-4. What is the difference between `git push` and `git push -u origin main`? (`-u` sets upstream tracking)
-5. Why use `--private` instead of `--public` for proprietary code?
-
-### 5-Day Recall
-1. How would you automate repo creation for a new microservice in a team?
-2. What are the risks of using a personal GitHub token in CI/CD?
-3. How do deploy keys differ from personal access tokens?
-4. Design a GitHub repository template for your organization's standard project structure.
-5. What happens if you push to a repo that has branch protection requiring reviews?
-
-### 5-Week Recall
-1. Compare `gh repo create` with the GitHub REST API for repo creation.
-2. How does Git's distributed model affect remote synchronization strategies?
-3. What are the security implications of a public fork of a private repo?
-4. How would you implement a "verify no secrets" gate in your CI pipeline?
-5. Write a script that creates a repo, enables branch protection, and adds a deploy key.
-
-### 5-Month Recall
-1. If you designed a Git hosting platform, what would you change about the remote model?
-2. How does the `git remote` abstraction enable workflows like triangular workflows?
-3. What are the supply-chain risks of trusting GitHub's secret scanning alone?
-4. How would you migrate 100 repositories from one Git host to another?
-5. Write a one-page guide: "GitHub repository hygiene for new projects."
-
----
+**Basic (5):** What checks `gh` auth? What creates and pushes a repo? What does `git remote -v` show? What does `git push -u origin main` do? Why `--private`?
+**Conceptual (5):** `origin` vs upstream? HTTPS vs SSH remotes? Risks of personal tokens? How do deploy keys differ? When is a remote private?
+**Coding (3):** Create a repo and push; add a remote manually; verify the remote; push a branch; check for secrets before pushing.
+**Real-world scenario (2):** `git push` is rejected as non-fast-forward; what do you do? A token leaked; what is your response?
+**Explain it to a child (1):** Explain a remote repository to a 10-year-old.
 
 ## Part E — Branch, commit, PR, merge
 
@@ -1381,7 +1288,7 @@ Review:
 
 - **Files changed**: only what you intended.
 - **Commits**: clear messages.
-- **Checks**: none yet, unless you added CI.
+- **Reviewers**: require at least one approval before merge.
 - **Secrets**: none.
 - **Generated files**: none.
 
@@ -1462,6 +1369,8 @@ Update local `main` with the squashed commit.
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git switch -c feature/test
 echo "# Test" > test.md
@@ -1486,6 +1395,8 @@ git pull --rebase
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git diff main...feature/version
 git log main..feature/version --oneline
@@ -1502,6 +1413,8 @@ git log main..feature/version --oneline
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 # Squash
@@ -1534,44 +1447,13 @@ git log --oneline --graph -10
 
 ---
 
-## Recall Sets — Part E
+## Active recall — Part E
 
-### 5-Minute Recall
-1. What command creates and switches to a new branch? (`git switch -c branch-name`)
-2. What command pushes a branch and sets upstream? (`git push -u origin branch-name`)
-3. What command creates a PR from the CLI? (`gh pr create --fill --base main`)
-4. What does `--squash` do in `gh pr merge`? (Combines PR into one commit)
-5. What does `git pull --rebase` do? (Fetches and replays local commits on top)
-
-### 5-Hour Recall
-1. Why keep `main` deployable at all times?
-2. What is the difference between `git push` and `git push -u origin branch`?
-3. What information should a good PR description contain?
-4. Why prefer squash merge for small teams?
-5. What does `git log --oneline --graph --decorate --all` show?
-
-### 5-Day Recall
-1. How would you explain the branch/PR/merge workflow to a new developer?
-2. What are the trade-offs of squash merge vs. merge commit for history?
-3. How does `git pull --rebase` differ from `git pull` (merge)?
-4. Design a PR template for your team's workflow.
-5. What happens if you forget `--delete-branch` when merging?
-
-### 5-Week Recall
-1. Compare trunk-based development with GitFlow using this chapter's workflow.
-2. How does squash merge affect `git bisect` debugging?
-3. What are the security implications of auto-merging PRs without review?
-4. How would you implement a "merge queue" for high-traffic repos?
-5. Write a script that finds all merged branches not deleted locally.
-
-### 5-Month Recall
-1. If you designed a Git workflow for a 50-person team, what would you change?
-2. How does the PR model enable code ownership and knowledge sharing?
-3. What would happen to velocity if you removed the PR requirement?
-4. How do merge strategies affect release automation and semantic versioning?
-5. Write a one-page ADR: "Why we use squash merge on main."
-
----
+**Basic (5):** What creates a branch? What commits a change? What pushes with upstream? What creates a PR? What does squash merge do?
+**Conceptual (5):** Why keep `main` deployable? What belongs in a PR description? Squash vs merge commit? What is a merge queue? What are the risks of auto-merge?
+**Coding (3):** Create a branch, commit, push, and open a PR; review the diff; merge and clean up.
+**Real-world scenario (2):** You hit a merge conflict; walk through the resolution. PR checks fail; how do you debug without force-pushing?
+**Explain it to a child (1):** Explain a pull request to a 10-year-old.
 
 ## Part F — Deploy to Render
 
@@ -1764,6 +1646,8 @@ If the build or health check fails, Render keeps the last successful deploy live
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 # Generate secret locally
 python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -1785,6 +1669,8 @@ curl.exe -s -o NUL -w "%{http_code}\n" https://<your-service>.onrender.com/healt
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 # Paste directly into Render Environment tab
@@ -1802,6 +1688,8 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 git switch -c test/break-health
@@ -1822,44 +1710,13 @@ git pull --rebase
 
 ---
 
-## Recall Sets — Part F
+## Active recall — Part F
 
-### 5-Minute Recall
-1. What is the build command for Render? (`uv sync --frozen --no-dev`)
-2. What is the start command? (`uv run --no-dev --frozen uvicorn app.main:app --host 0.0.0.0 --port $PORT`)
-3. What does `--frozen` do? (Fail if lockfile is out of date)
-4. Why use `--host 0.0.0.0`? (Listen on all interfaces for platform routing)
-5. What does Render do if health check fails? (Keeps previous deploy live)
-
-### 5-Hour Recall
-1. Why not use `--reload` in production?
-2. What three environment variables are required for this deployment?
-3. How do you generate a secure `SECRET_KEY`?
-4. What does `$PORT` expand to in Render?
-5. What is the health check path and why must it be lightweight?
-
-### 5-Day Recall
-1. Explain the auto-deploy flow: `git push` → live service.
-2. How does Render's "keep last successful deploy" work as a safety net?
-3. What are the differences between Free and paid Render tiers for production?
-4. How would you debug a build failure in Render logs?
-5. Design a production-ready environment variable strategy for multiple environments.
-
-### 5-Week Recall
-1. Compare Render's PaaS model with deploying to a VM (e.g., EC2) or Kubernetes.
-2. What are the security implications of GitHub App permissions for Render?
-3. How would you implement blue-green deployments on Render?
-4. What happens to in-flight requests during a deploy on Render?
-5. Write a runbook: "Render deployment failure troubleshooting."
-
-### 5-Month Recall
-1. If you built a PaaS, what would you improve about the build/deploy model?
-2. How does the lockfile (`uv.lock`) enable reproducible builds across environments?
-3. What are the supply-chain risks of pulling dependencies at build time?
-4. How would you implement zero-downtime deployments for a stateful service?
-5. Write an ADR: "Why we chose Render (or another PaaS) for initial deployment."
-
----
+**Basic (5):** What is the build command? The start command? What does `--frozen` do? What does a health check probe? What does `$PORT` expand to?
+**Conceptual (5):** Why not `--reload` in production? How do you generate `SECRET_KEY`? Free vs paid tier trade-offs? What does “keep last successful deploy” protect? Which env vars are secrets?
+**Coding (3):** Create a web service; set environment variables; deploy; verify the public URL; read the logs.
+**Real-world scenario (2):** The build fails on Render; how do you reproduce it locally? The app starts but crashes on the first request; what do you check?
+**Explain it to a child (1):** Explain deploying to a platform to a 10-year-old.
 
 ## Part G — Practice a rollback
 
@@ -2067,6 +1924,8 @@ The difference is your **RTO** (Recovery Time Objective) for this exercise. The 
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git switch -c experiment/break-health
 # Edit app/main.py: raise RuntimeError in health()
@@ -2100,6 +1959,8 @@ curl.exe -s https://<your-service>.onrender.com/health
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 # Use Get-Date or note timestamps manually
 # Example calculation:
@@ -2123,6 +1984,8 @@ curl.exe -s https://<your-service>.onrender.com/health
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git switch -c test/merge-commit
 echo "test" > test.txt
@@ -2142,44 +2005,13 @@ git push
 
 ---
 
-## Recall Sets — Part G
+## Active recall — Part G
 
-### 5-Minute Recall
-1. What is RTO? (Recovery Time Objective - time to restore service)
-2. What command rolls back a bad commit in Git? (`git revert <hash> --no-edit`)
-3. What does platform rollback do? (Redeploys previous successful deploy)
-4. Why not `git reset --hard` on shared `main`? (Rewrites history, breaks others)
-5. What is the difference between rollback and revert? (Rollback = platform, fast, no Git change; Revert = Git, keeps history)
-
-### 5-Hour Recall
-1. Why practice rollback before you need it?
-2. What happens if Render's health check fails on a new deploy?
-3. When would you use `git revert -m 1`?
-4. What should you record during a rollback exercise?
-5. How does `git revert` differ from `git reset`?
-
-### 5-Day Recall
-1. Design a runbook for rolling back a failed deployment on Render.
-2. What are the limitations of platform-level rollback for database changes?
-3. How would you automate rollback based on health check failures?
-4. What is a blameless postmortem and why does it matter after rollback?
-5. Compare RTO and RPO for a stateless API vs. a stateful database.
-
-### 5-Week Recall
-1. How would you implement blue-green deployment to reduce RTO to near-zero?
-2. What are the security implications if a rolled-back commit exposed a secret?
-3. How does the squash merge strategy affect `git revert` simplicity?
-4. Design a CI gate that prevents merges if the last 3 deploys failed.
-5. Write a one-page incident response checklist for deployment failures.
-
-### 5-Month Recall
-1. If you built a deployment platform, what rollback features would you include?
-2. How does the CAP theorem apply to rollback strategies in distributed systems?
-3. What would happen to your RTO if you had 10 microservices with dependencies?
-4. How do feature flags interact with rollback strategies?
-5. Write an ADR: "Rollback strategy for production deployments."
-
----
+**Basic (5):** What is RTO? What does `git revert` do? What does platform rollback do? Why not `git reset --hard`? When use `revert -m 1`?
+**Conceptual (5):** Why practice rollback before you need it? What happens when health checks fail? What are platform rollback limits? How do database migrations complicate rollback? What is a blameless postmortem?
+**Coding (3):** Break health on a branch; merge; roll back; revert the bad commit; measure RTO.
+**Real-world scenario (2):** A bad deploy lands at 2 a.m.; what is your sequence? A migration cannot be rolled back; what do you do?
+**Explain it to a child (1):** Explain rollback to a 10-year-old.
 
 ## Part H — Finish the release
 
@@ -2296,6 +2128,8 @@ Tags are not pushed by a normal `git push` unless you configure it. Push the tag
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 # Edit README.md and CHANGELOG.md first
 git add README.md CHANGELOG.md
@@ -2318,6 +2152,8 @@ gh release create v0.1.0 --generate-notes
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git tag
 git show v0.1.0 --stat
@@ -2337,6 +2173,8 @@ git show v0.1.0 --stat
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git tag -a v0.1.1 -m "Patch: fix typo"
 git tag -a v0.2.0 -m "Minor: add new endpoint"
@@ -2348,304 +2186,17 @@ git tag --sort=-v:refname
 
 ---
 
-## Recall Sets — Part H
+## Active recall — Part H
 
-### 5-Minute Recall
-1. What command creates an annotated tag? (`git tag -a v0.1.0 -m "message"`)
-2. How do you push a tag to GitHub? (`git push origin v0.1.0`)
-3. What is the difference between a tag and a GitHub Release? (Tag = Git label; Release = tag + notes + artifacts)
-4. What should a README include? (What, URL, requirements, run, endpoints, test, deploy, structure)
-5. Why not use lightweight tags for releases? (No message, author, date — not auditable)
+**Basic (5):** What creates an annotated tag? How do you push a tag? Tag vs release? What is semantic versioning? What belongs in a changelog?
+**Conceptual (5):** Why tag every release? How does semver signal compatibility? What does `gh release create --generate-notes` do? How can releases be automated? How do feature flags reduce release coordination?
+**Coding (3):** Update the changelog; create an annotated tag; push it; create a GitHub release; verify the tag.
+**Real-world scenario (2):** You tagged the wrong commit; how do you fix it safely? You need a hotfix release; what version bump do you choose?
+**Explain it to a child (1):** Explain a release to a 10-year-old.
 
-### 5-Hour Recall
-1. Why tag every release?
-2. What is semantic versioning and what do MAJOR/MINOR/PATCH mean?
-3. How does `gh release create --generate-notes` work?
-4. What should go in a CHANGELOG vs commit messages?
-5. How can CI verify documentation matches the tagged version?
+## CI preview
 
-### 5-Day Recall
-1. Design a release process for a team: who tags, who reviews, what gates?
-2. How would you automate changelog generation from conventional commits?
-3. What are the trade-offs of signing tags with GPG?
-4. How do release tags interact with deployment pipelines?
-5. Write a release checklist for a production service.
-
-### 5-Week Recall
-1. Compare Git tags, GitHub Releases, and package registry versions (PyPI, npm).
-2. How would you implement "release please" automation for a monorepo?
-3. What happens if you force-push a tag? How to prevent it?
-4. How do feature flags reduce the need for release coordination?
-5. Write an ADR: "Versioning and release strategy for our APIs."
-
-### 5-Month Recall
-1. If you designed a release tool, what would it do that existing tools don't?
-2. How does the release process change when moving from solo to team to organization?
-3. What are the regulatory/compliance requirements for release artifacts in your industry?
-4. How would you handle a "bad release" that needs immediate recall?
-5. Write a one-page guide: "Releases that don't require a rollback."
-
----
-
-## Part I — Optional: first CI
-
-CI runs checks automatically on every push. Start small: lint the code.
-
-### Mermaid: CI flow
-
-```mermaid
-flowchart LR
-    A[git push] --> B[GitHub Actions triggers]
-    B --> C[Checkout code]
-    C --> D[Setup uv]
-    D --> E[uv sync --frozen]
-    E --> F[uv run ruff check .]
-    F -->|pass| G[Green checkmark on PR]
-    F -->|fail| H[Red X on PR]
-    G --> I[Merge allowed]
-    H --> J[Fix and push again]
-    J --> A
-```
-
-### I.1 Add ruff
-
-Add the linter as a dev dependency and test locally:
-
-| Action | PowerShell | CMD | Git Bash |
-|---|---|---|---|
-| Add ruff | `uv add --dev ruff` | `uv add --dev ruff` | `uv add --dev ruff` |
-| Run lint | `uv run ruff check .` | `uv run ruff check .` | `uv run ruff check .` |
-
-`EXPECTED:`
-
-```text
-All checks passed!
-```
-
-If ruff reports issues, fix them before continuing.
-
-> **Analogy:** `ruff` is a spell-checker for code. It runs before you "publish" (merge) to catch typos and style issues.
-
-### I.2 Add the workflow
-
-Create the workflow directory:
-
-| Action | PowerShell | CMD | Git Bash |
-|---|---|---|---|
-| Create dir | `mkdir .github\workflows` | `mkdir .github\workflows` | `mkdir -p .github/workflows` |
-
-`FILE: .github/workflows/ci.yml`
-
-```yaml
-name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  checks:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v10.3.3
-      - run: uv sync --frozen
-      - run: uv run ruff check .
-```
-
-Why these pieces:
-
-| Line | Meaning |
-|---|---|
-| `on:` | When the workflow runs |
-| `permissions` | Least privilege for the token |
-| `runs-on` | The runner operating system |
-| `actions/checkout` | Download your repository |
-| `setup-uv` | Install uv |
-| `uv sync --frozen` | Install exactly the lockfile, including the dev group by default |
-| `uv run ruff check .` | Lint the code |
-
-> **Action versions:** Use a full tag such as `v10.3.3`, or pin a commit SHA for stricter supply-chain security. Avoid assuming a floating major tag will always exist.
-
-> **Analogy:** The workflow is a recipe. `on:` says when to cook. `jobs` is the menu. `steps` are the instructions. Each step runs in a fresh kitchen (runner).
-
-### I.3 Push and watch
-
-Create a branch, commit, push, open PR, and watch checks:
-
-| Action | PowerShell | CMD | Git Bash |
-|---|---|---|---|
-| Create branch | `git switch -c ci/ruff` | `git switch -c ci/ruff` | `git switch -c ci/ruff` |
-| Stage files | `git add .github/workflows/ci.yml pyproject.toml uv.lock` | `git add .github/workflows/ci.yml pyproject.toml uv.lock` | `git add .github/workflows/ci.yml pyproject.toml uv.lock` |
-| Commit | `git commit -m "ci: add ruff checks"` | `git commit -m "ci: add ruff checks"` | `git commit -m "ci: add ruff checks"` |
-| Push | `git push -u origin ci/ruff` | `git push -u origin ci/ruff` | `git push -u origin ci/ruff` |
-| Create PR | `gh pr create --fill --base main` | `gh pr create --fill --base main` | `gh pr create --fill --base main` |
-
-Watch the checks:
-
-| Action | PowerShell | CMD | Git Bash |
-|---|---|---|---|
-| View checks | `gh pr checks` | `gh pr checks` | `gh pr checks` |
-
-Merge when green:
-
-| Action | PowerShell | CMD | Git Bash |
-|---|---|---|---|
-| Squash merge | `gh pr merge --squash --delete-branch` | `gh pr merge --squash --delete-branch` | `gh pr merge --squash --delete-branch` |
-| Update main | `git switch main` | `git switch main` | `git switch main` |
-| Pull rebase | `git pull --rebase` | `git pull --rebase` | `git pull --rebase` |
-
-> **Analogy:** `gh pr checks` is watching the test results come back. Green = the recipe worked. Red = adjust ingredients and try again.
-
-### Checkpoint I
-
-- [ ] `ruff` is a dev dependency.
-- [ ] `uv run ruff check .` passes.
-- [ ] The workflow file exists.
-- [ ] The PR checks run on GitHub.
-- [ ] The PR is merged after checks pass.
-
-## Production considerations (Part I)
-
-- **CI as gate, not just check:** Require CI to pass before merge (branch protection). `gh pr merge` will fail if checks are required and not passing.
-- **Parallel jobs:** Split lint, test, type-check into parallel jobs for speed. `ruff check` is fast; `pytest` and `mypy` can run concurrently.
-- **Cache dependencies:** Use `actions/cache` for `~/.cache/uv` to speed up `uv sync`. The setup-uv action has built-in caching.
-- **Fail fast:** Set `fail-fast: true` on the job matrix so one failure stops others.
-- **Matrix testing:** Test multiple Python versions (`3.11`, `3.12`, `3.13`) and OS (`ubuntu-latest`, `windows-latest`, `macos-latest`).
-- **Artifact upload:** Upload test reports (JUnit XML), coverage (Cobertura), and build artifacts for review.
-
-## Security notes (Part I)
-
-- **Minimal permissions:** `permissions: contents: read` is the least privilege. Add `security-events: write` only if uploading SARIF for code scanning.
-- **Pinned actions:** Pin GitHub Actions to commit SHAs, not tags. Tags are mutable; SHAs are immutable.
-  - Example: `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683` (v4.2.2)
-- **Secrets in CI:** Never hardcode secrets in workflow files. Use GitHub Environments and encrypted secrets.
-- **Dependabot:** Enable Dependabot alerts and security updates for the repo. It opens PRs for vulnerable dependencies.
-- **Supply chain:** `uv sync --frozen` with a lockfile is your first defense. Add `pip-audit` or `snyk` as a CI step for vulnerability scanning.
-
----
-
-## Hint-Ladder Exercises (Part I)
-
-### Exercise I.1 — Add CI locally and verify
-**Task:** Add ruff, run it locally, create workflow, push, watch PR checks.
-
-**Hint 1:** `uv add --dev ruff` then `uv run ruff check .`
-**Hint 2:** Create `.github/workflows/ci.yml` with the YAML above.
-**Hint 3:** `git switch -c ci/ruff`, add, commit, push, `gh pr create --fill --base main`
-**Hint 4:** `gh pr checks` to watch. Wait for green.
-**Hint 5:** `gh pr merge --squash --delete-branch`, then `git switch main && git pull --rebase`
-
-<details>
-<summary>Solution</summary>
-
-```powershell
-uv add --dev ruff
-uv run ruff check .
-# Create .github/workflows/ci.yml
-git switch -c ci/ruff
-git add .github/workflows/ci.yml pyproject.toml uv.lock
-git commit -m "ci: add ruff checks"
-git push -u origin ci/ruff
-gh pr create --fill --base main
-gh pr checks
-# Wait for green
-gh pr merge --squash --delete-branch
-git switch main
-git pull --rebase
-```
-
-</details>
-
-### Exercise I.2 — Add type checking to CI
-**Task:** Add `mypy` to dev dependencies and a CI step.
-
-**Hint 1:** `uv add --dev mypy`
-**Hint 2:** Add `- run: uv run mypy app` to the workflow steps.
-**Hint 3:** Run locally first: `uv run mypy app`
-**Hint 4:** Fix any type errors, then push and watch CI.
-
-<details>
-<summary>Solution</summary>
-
-```powershell
-uv add --dev mypy
-uv run mypy app
-# Add to ci.yml:
-#   - run: uv run mypy app
-git add .github/workflows/ci.yml pyproject.toml uv.lock
-git commit -m "ci: add mypy type checking"
-git push
-```
-
-</details>
-
-### Exercise I.3 — Add tests to CI
-**Task:** Add `pytest` and a simple test, run in CI.
-
-**Hint 1:** `uv add --dev pytest httpx`
-**Hint 2:** Create `tests/test_health.py` with a test for `/health`.
-**Hint 3:** Add `- run: uv run pytest -v` to CI.
-**Hint 4:** Run locally, then push.
-
-<details>
-<summary>Solution</summary>
-
-```powershell
-uv add --dev pytest httpx
-# Create tests/test_health.py
-# Add to ci.yml: - run: uv run pytest -v
-git add .github/workflows/ci.yml pyproject.toml uv.lock tests/
-git commit -m "ci: add pytest tests"
-git push
-```
-
-</details>
-
----
-
-## Recall Sets — Part I
-
-### 5-Minute Recall
-1. What command adds a dev dependency with uv? (`uv add --dev <package>`)
-2. What file defines the GitHub Actions workflow? (`.github/workflows/ci.yml`)
-3. What does `actions/checkout@v4` do? (Downloads the repository code)
-4. What does `uv sync --frozen` do in CI? (Installs exact lockfile versions)
-5. How do you watch PR checks from CLI? (`gh pr checks`)
-
-### 5-Hour Recall
-1. Why pin GitHub Actions to commit SHAs instead of tags?
-2. What does `permissions: contents: read` do?
-3. How does `uv` caching work in GitHub Actions?
-4. What is the difference between `on: push` and `on: pull_request`?
-5. Why run lint locally before pushing?
-
-### 5-Day Recall
-1. Design a CI pipeline with parallel lint, test, and type-check jobs.
-2. How would you add code coverage reporting to CI?
-3. What are the trade-offs of `fail-fast: true` vs `false`?
-4. How do you handle flaky tests in CI?
-5. Write a workflow that tests against Python 3.11, 3.12, 3.13 on Ubuntu and Windows.
-
-### 5-Week Recall
-1. Compare GitHub Actions with GitLab CI, CircleCI, and Jenkins for a small team.
-2. How would you implement "required status checks" branch protection via API?
-3. What are the security implications of self-hosted runners?
-4. How does CI/CD change when you have multiple environments (dev, staging, prod)?
-5. Write an ADR: "CI platform selection and configuration standards."
-
-### 5-Month Recall
-1. If you built a CI system, what would you optimize for?
-2. How does the "shift left" philosophy apply to CI pipeline design?
-3. What would happen to developer velocity if CI took 30 minutes vs 2 minutes?
-4. How do you measure and improve CI reliability (flake rate, queue time)?
-5. Write a one-page guide: "CI that developers trust and don't bypass."
-
----
+CI belongs in chapter 13, where you will run lint, tests, type checks, and deployment gates together. The optional first-CI lab was moved to [`book/optional/first-ci.md`](optional/first-ci.md) so this chapter stays focused on Git and first deployment.
 
 ## When to use / when not to
 
@@ -2727,6 +2278,8 @@ Do the exercises before opening the solutions. Each exercise has progressive hin
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 echo "# Test" >> README.md
 git status
@@ -2778,6 +2331,8 @@ Format: `type(scope): imperative summary`. Use the body to explain **why**, not 
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git switch -c feature/docs
 # make two changes and commit each
@@ -2802,6 +2357,8 @@ The two branch commits become one squashed commit on `main`. The branch history 
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 git add README.md
 git restore --staged README.md
@@ -2823,6 +2380,8 @@ git restore README.md
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 Remove-Item README.md
@@ -2865,6 +2424,8 @@ git commit -m "docs: restore readme"
 <details>
 <summary>Solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 Set-Content .env "SECRET_KEY=dev-only"
 git status
@@ -2886,6 +2447,8 @@ git ls-files .env.example
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 git tag -a v0.1.0 -m "Hello API v0.1.0"
@@ -2909,6 +2472,8 @@ A normal `git push` does not push tags unless configured, so push the tag explic
 
 <details>
 <summary>Solution</summary>
+
+RUN IN: PowerShell
 
 ```powershell
 git switch -c feature/a
@@ -2967,6 +2532,8 @@ The elapsed time is your measured RTO for this exercise.
 
 Merge:
 
+RUN IN: PowerShell
+
 ```powershell
 git switch main
 git merge --no-ff feature/example -m "merge: feature example"
@@ -2974,6 +2541,8 @@ git log --oneline --graph --decorate
 ```
 
 Rebase:
+
+RUN IN: PowerShell
 
 ```powershell
 git switch feature/example
@@ -2987,124 +2556,49 @@ Merge preserves the branch shape and adds a merge commit. Rebase produces a line
 
 </details>
 
-### Exercise 12 — Add CI
-**Task:** Add `ruff` and a GitHub Actions workflow that runs `uv run ruff check .` on every push and pull request.
-
-**Hint 1:** `uv add --dev ruff`
-**Hint 2:** `mkdir .github\workflows`
-**Hint 3:** Create `.github/workflows/ci.yml` with the workflow
-**Hint 4:** Commit, push, open PR, watch `gh pr checks`
-
-<details>
-<summary>Solution</summary>
-
-```powershell
-uv add --dev ruff
-mkdir .github\workflows
-```
-
-`FILE: .github/workflows/ci.yml`
-
-```yaml
-name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  checks:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v10.3.3
-      - run: uv sync --frozen
-      - run: uv run ruff check .
-```
-
-Commit, push, open a PR, and watch `gh pr checks`.
-
-</details>
-
 ---
 
-## Active recall — Per-part recall sets
+## Active recall — Chapter
 
-### Part A (Git mental model) — 5/5/3/2/1 Recall
+Answer with the book closed.
 
-**5-Minute:** What are the four Git areas? What is HEAD? What is a commit hash?
-**5-Hour:** Explain the relationship between working tree, staging area, and local repository. What does a commit contain?
-**5-Day:** How does Git's content-addressable storage enable distributed workflows? What is the difference between a branch and a tag?
-**5-Week:** Design a Git mental model diagram showing all areas, commands, and data flow. How would you teach this to a new developer?
-**5-Month:** If you built a version control system from scratch, what would you keep and what would you change about Git's model?
+**Basic (4)**
+1. What are the four places code lives in Git?
+2. What does a commit contain besides the file snapshot?
+3. What is the difference between a branch and a tag?
+4. What does `git push -u origin main` do?
 
-### Part B (Create project & first commit) — 5/5/3/2/1 Recall
+**Conceptual (4)**
+5. Merge vs rebase: what changes, and when would you choose each?
+6. Why commit `uv.lock` alongside `pyproject.toml`?
+7. Why is `git revert` safer than `git reset --hard` on a shared branch?
+8. What does a platform health check prove, and what does it not prove?
 
-**5-Minute:** What command creates a new uv project? What does `uv add` do? How do you stage and commit?
-**5-Hour:** Explain the difference between `pyproject.toml` and `uv.lock`. Why commit the lockfile?
-**5-Day:** How would you set up a project template for your team with standard structure, dependencies, and Git config?
-**5-Week:** Compare uv with pip/venv, Poetry, and PDM. What are the trade-offs for a team?
-**5-Month:** Write an ADR: "Why we standardized on uv for Python dependency management."
+**Coding (2)**
+9. Write the commands to stage all changes and create a conventional commit.
+10. Write the commands to create a branch, push it with upstream, and open a PR with `gh`.
 
-### Part C (Run & verify locally) — 5/5/3/2/1 Recall
+**Real-world scenario (2)**
+11. A deploy passes its health check but users see errors. What do you check next?
+12. A release broke production. Describe the rollback sequence and the follow-up commit.
 
-**5-Minute:** What command starts the FastAPI server? What does `--reload` do? How do you test `/health`?
-**5-Hour:** Why bind to `127.0.0.1` locally vs `0.0.0.0` in production? What does `$PORT` mean on Render?
-**5-Day:** Design a local development setup with hot reload, debugger, and test runner. How does it differ from CI?
-**5-Week:** What are the security implications of `--reload` in production? How would you enforce "no reload" in CI?
-**5-Month:** Write a developer onboarding guide: "From clone to running test suite in 5 minutes."
+<details>
+<summary>Show answers</summary>
 
-### Part D (Push to GitHub) — 5/5/3/2/1 Recall
+1. Working tree, staging area, local repository, and remote.
+2. Parent pointer, author/committer metadata, timestamp, and message.
+3. A branch moves as you commit; a tag is a fixed label on one commit.
+4. Pushes `main` and sets `origin/main` as its upstream tracking branch.
+5. Merge preserves both histories with a merge commit; rebase replays commits for a linear history and rewrites hashes.
+6. The lockfile pins exact versions so local, CI, and production installs match.
+7. Revert adds a new commit and preserves shared history; reset rewrites history and can destroy teammates' work.
+8. It proves the process is alive and can answer; it does not prove every dependency or user flow works.
+9. `git add .` then `git commit -m "feat: add task endpoint"`.
+10. `git switch -c feat/tasks`, `git push -u origin feat/tasks`, `gh pr create --fill`.
+11. Check logs, error rates, dependency health, and a real user flow; a health check can be too shallow.
+12. Use the platform rollback or `git revert` the bad commit, deploy the revert, verify health and user flow, then write a blameless follow-up.
 
-**5-Minute:** What command checks gh auth? What creates a repo and pushes? What does `git remote -v` show?
-**5-Hour:** Explain the difference between `git push` and `git push -u origin main`. Why use `--private`?
-**5-Day:** How would you automate repo creation for new microservices? What GitHub App permissions are needed?
-**5-Week:** What are the supply-chain risks of GitHub tokens in CI? How do deploy keys differ?
-**5-Month:** Write a policy: "Repository creation and hygiene standards for the organization."
-
-### Part E (Branch, commit, PR, merge) — 5/5/3/2/1 Recall
-
-**5-Minute:** What creates a branch? What pushes with upstream? What creates a PR? What does squash merge do?
-**5-Hour:** Why keep main deployable? What should a good PR description contain? Why prefer squash for small teams?
-**5-Day:** Compare trunk-based development with GitFlow using this workflow. How does squash affect `git bisect`?
-**5-Week:** How would you implement a merge queue for high-traffic repos? What are the security implications of auto-merge?
-**5-Month:** Write an ADR: "Why we use squash merge on main and our branching strategy."
-
-### Part F (Deploy to Render) — 5/5/3/2/1 Recall
-
-**5-Minute:** What are the build and start commands? What does `--frozen` do? What does health check do?
-**5-Hour:** Why not use `--reload` in production? How do you generate a SECRET_KEY? What does `$PORT` expand to?
-**5-Day:** Compare Render Free vs paid tiers. How does "keep last successful deploy" work as a safety net?
-**5-Week:** How would you implement blue-green on Render? What happens to in-flight requests during deploy?
-**5-Month:** Write an ADR: "Why we chose Render for initial deployment and our migration path."
-
-### Part G (Practice rollback) — 5/5/3/2/1 Recall
-
-**5-Minute:** What is RTO? What command reverts a commit? What does platform rollback do? Why not reset --hard?
-**5-Hour:** Why practice rollback before you need it? What happens if health check fails? When use `revert -m 1`?
-**5-Day:** Design a rollback runbook for Render. What are limitations of platform rollback for database changes?
-**5-Week:** How would you automate rollback on health check failure? What is a blameless postmortem?
-**5-Month:** Write an ADR: "Rollback strategy for production deployments across environments."
-
-### Part H (Finish release) — 5/5/3/2/1 Recall
-
-**5-Minute:** What creates an annotated tag? How do you push a tag? What is the difference between tag and release?
-**5-Hour:** Why tag every release? What is semantic versioning? How does `gh release create --generate-notes` work?
-**5-Day:** Design a release process for a team. How would you automate changelog from conventional commits?
-**5-Week:** Compare Git tags, GitHub Releases, and package registry versions. How do feature flags reduce release coordination?
-**5-Month:** Write an ADR: "Versioning and release strategy for our APIs."
-
-### Part I (Optional CI) — 5/5/3/2/1 Recall
-
-**5-Minute:** What adds a dev dependency? What file defines the workflow? What does actions/checkout do? How watch checks?
-**5-Hour:** Why pin actions to SHA? What does permissions: contents: read do? How does uv caching work? Why run lint locally first?
-**5-Day:** Design CI with parallel lint/test/type-check. How add code coverage? What are fail-fast trade-offs?
-**5-Week:** Compare GitHub Actions with GitLab CI, CircleCI, Jenkins. How implement required status checks via API?
-**5-Month:** Write an ADR: "CI platform selection and configuration standards for the organization."
+</details>
 
 ---
 
@@ -3116,13 +2610,14 @@ Commit, push, open a PR, and watch `gh pr checks`.
 | Day 3 | Explain the four Git areas and the three daily commands. |
 | Day 7 | Practice a revert and a platform rollback. |
 | Day 14 | Teach branching and PRs to a friend. |
-| Day 30 | Add CI, make a release, and deploy from a clean clone. |
+| Day 30 | Make a release and deploy from a clean clone. |
+| Day 60 | Recreate the repository, branch, PR, merge, tag, and rollback flow from memory, then explain the Git graph you produced. |
 
 ---
 
 ## Flashcards
 
-Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-012`.
+Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-020`.
 
 | # | Front | Back |
 |---|---|---|
@@ -3136,7 +2631,7 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 | 8 | Tag vs release? | A tag is a label on a commit; a release adds notes and artifacts to that tag. |
 | 9 | What is semantic versioning? | Version numbers in `MAJOR.MINOR.PATCH` form, where each part signals compatibility. |
 | 10 | Revert vs reset? | Revert creates a new commit that undoes an old one; reset moves history and is dangerous on shared branches. |
-| 11 | CI vs CD? | CI runs automated checks on every change; CD deploys automatically after those checks pass. |
+| 11 | What is a merge conflict? | Git cannot combine overlapping changes automatically; you resolve the markers and commit the result. |
 | 12 | What is a health check? | An endpoint the platform probes to decide whether the app is alive and ready. |
 | 13 | What does `git push -u origin main` do? | Pushes `main` to `origin` and sets `origin/main` as the upstream tracking branch. |
 | 14 | What does `--frozen` do in `uv sync`? | Fails if the lockfile is out of date; guarantees reproducible installs. |
@@ -3201,7 +2696,6 @@ main → feature/xyz → commit → push → PR → checks → squash merge → 
 | `test` | Tests |
 | `chore` | Maintenance |
 | `perf` | Performance |
-| `ci` | CI configuration |
 | `build` | Build system or dependencies |
 
 Format: `type(scope): imperative summary`.
@@ -3262,7 +2756,7 @@ You also learned the habits that keep this safe: small commits, clear messages, 
 
 ## Next
 
-Next chapter: [03 SQL and Database Design](03-sql-and-database-design.md). You will design a schema, write SQL by hand, and connect a real database to the Task API.
+Next chapter: [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md). You will harden your Linux environment, work with processes and permissions, and automate the database connection. Then continue to [03 SQL and Database Design](03-sql-and-database-design.md).
 
 ## Resources
 
@@ -3277,5 +2771,3 @@ Next chapter: [03 SQL and Database Design](03-sql-and-database-design.md). You w
 | [Render — Deploy a FastAPI App](https://render.com/docs/deploy-fastapi) | Build, start, and health-check settings | Intermediate |
 | [Render — uv version](https://render.com/docs/uv-version) | Pinning uv in a Render build | Intermediate |
 | [The Twelve-Factor App](https://12factor.net/) | Config, logs, and deployable services | Intermediate |
-| [GitHub Actions documentation](https://docs.github.com/en/actions) | CI workflows and checks | Intermediate–Advanced |
-| [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) | Caching and installing uv in CI | Intermediate |

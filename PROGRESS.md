@@ -12,10 +12,10 @@
 | Field | Value |
 |---|---|
 | Stage | Stage 2 — Core backend |
-| Status | `00`, `01`, `02`, `03`, `02a`, `04`, `05` all **Done** (Template v2). Next: write `06`. |
-| Planning version | v2 drafted 2026-11-24; `04` split applied; decisions D6, D7, D8 confirmed; per-file 5/5/3/2/1 recall added to all 04 topic files |
-| Next action | Write `06-fastapi-fundamentals.md` using Template v2 from the start |
-| Blockers | None — all verification items (V2 GitHub+Render, V3 shell variants, V4 WSL2+Docker) complete |
+| Status | **Review** for `00`, `01`, `02`, `02a`, `03`. Audit remediation is complete; user verification is pending. Do **not** start `06` until review is signed off. |
+| Planning version | v2; audit remediation tracked in `TODO.md` (2026-11-25) |
+| Next action | User verifies the five Review chapters, then mark them **Done** and begin `06-fastapi-fundamentals.md` |
+| Blockers | None for authoring. Verification pending; see V6. |
 
 ## Status legend
 
@@ -41,6 +41,8 @@
 | D6 | 2026-11-24 | Simplest tool first: PostgreSQL full-text search before Elasticsearch; Postgres/Redis tasks before Kafka; modular monolith before services | Confirmed |
 | D7 | 2026-11-24 | Proposed additions: realtime chapter `10a`; mini-projects M1–M7; game day X1; pgvector X2; Appendices F–I; Project P5 as modular monolith plus two extracted services | Confirmed |
 | D8 | 2026-11-24 | Work-in-progress limit of 3 chapters in `Review` | Confirmed |
+| D9 | 2026-11-25 | Audit remediation: hard Template v2 failures + polish; trim `00` Part F–H to install/verify; move `02` CI and trim `01` advanced frontend; status Review then Done | Completed (Review) |
+| D10 | 2026-11-25 | Temporary waiver of the 3-chapter Review limit: `00`, `01`, `02`, `02a`, `03` enter Review together after audit remediation, pending user sign-off | Active |
 
 ## Pending-verification queue
 
@@ -53,8 +55,11 @@ Nothing here may be called "tested" in a chapter until the row is cleared.
 | V3 | Shell-sensitive commands in **CMD** and **Git Bash** (env vars, venv activation, line continuation, JSON quoting, `curl` vs `curl.exe`) | `00`, `01`, `02`, `03` | Windows terminals | Done |
 | V4 | WSL2 Ubuntu steps (new chapter `02a`, Docker via WSL2 backend) | `00`, `02a` | WSL2 installed | Done |
 | V5 | Run the `04` lab and examples through the Docker database (not only native) | `04` | V1 cleared | Done |
+| V6 | Re-run commands changed during audit remediation (WSL2/shell, curl, SQL, Git/deploy) | `00`, `01`, `02`, `02a`, `03` | Windows terminals, WSL2, Docker, GitHub/Render | Pending — NOT YET RUN |
 
 ## Template v2 retrofit (chapters `00`–`04` + `02a`)
+
+> **Audit note (2026-11-25):** The "Done" cells below are **stale and under correction**. A direct audit found missing sections/topics, recall-format drift, missing day 60, and flashcard/TSV mismatches in `00`–`03`/`02a`. Treat `TODO.md` as the active worklist; do not cite this table as verified until the audit is complete.
 
 Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.md` §21). `02a` was partial v1, now expanded to full v2.
 
@@ -65,12 +70,12 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | Analogies | Done | Done | Done | Done | Done | **Done (5 files + README)** |
 | Production considerations | Done | Done | Done | Done | Done | **Done (5 files + README)** |
 | Security notes | Done | Done | Done | Done | Done | **Done (5 files + README)** |
-| Mermaid diagrams where useful | Done (setup flow, pytest flow, Ruff flow, mypy flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Done (WSL2 arch, FS, SSH, psql-manager) | **Done (5 files + README)** |
-| Hint-ladder exercises (keep existing solutions) | Done (13 exercises) | Done | Done | Done | Done | Done (18 exercises split + ladder) |
-| Recall set per section (5/5/3/2/1) | Done (Parts A–H) | Done | Done | Done | Done | **Done (5 files + README; per-file 5/5/3/2/1 added)** |
-| Flashcards + TSV export | Done (21 cards) | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
-| Spaced repetition extended to day 60 | Done (added day 21) | Done | Done | Done | Done | Done (README shared 1/3/7/14/21/30/60) |
-| Further resources (difficulty, URL check) | Done (tagged + pytest/Ruff/mypy) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
+| Mermaid diagrams where useful | Done (setup flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Done (WSL2 arch, FS, SSH, psql-manager) | **Done (5 files + README)** |
+| Hint-ladder exercises (keep existing solutions) | Done | Done | Done | Done | Done | Done (18 exercises split + ladder) |
+| Recall set per section (5/5/3/2/1) | Done (Parts A–E) | Done | Done | Done | Done | **Done (5 files + README; per-file 5/5/3/2/1 added)** |
+| Flashcards + TSV export | Done (12 cards) | Done (20 cards) | Done (12 cards) | Done (16 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
+| Spaced repetition extended to day 60 | Done (Day 60) | Done | Done | Done | Done | Done (README shared 1/3/7/14/21/30/60) |
+| Further resources (difficulty, URL check) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
 | What just happened | Done | Done | Done | Done | Done | **Done (README)** |
 | When to use / when not to | Done | Done | Done | Done | Done | **Done (README)** |
 | Common errors and fixes | Done | Done | Done | Done | Done | **Done (5 files + README)** |
@@ -91,11 +96,11 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 
 | Stage | Chapter | File | Tier | Status | Template | Words | Last updated | Untested items | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Setup | `book/00-setup.md` | 🟢 | **Done** | v2 | ~8,500 | 2026-11-24 | — | pytest, Ruff, mypy added; full Template v2 with per-part active recall |
-| 1 | Web Fundamentals | `book/01-web-fundamentals.md` | 🟢 | **Done** | v2 | 7,615 | 2026-11-24 | — | Internet, DNS, HTTP, REST; labs |
-| 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | **Done** | v2 | 8,309 | 2026-11-24 | — | Git, PR, deploy, rollback; GitHub push + Render deploy verified |
-| 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | **Done** | v2 | ~4,500 | 2026-11-24 | — | Expanded from partial v1 to full v2: New terms, Before you start, What just happened, Checkpoints, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, hint-ladder exercises; WSL2 + Docker verified |
-| 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | **Done** | **v2** | 9,182 | 2026-11-24 | — | ERD, DDL, joins, transactions, soft delete; all Template v2 sections present; hint-ladder exercises added; per-part active recall |
+| 1 | Setup | `book/00-setup.md` | 🟢 | **Review** | v2 | ~9,600 | 2026-11-25 | Audit-remediation commands; see V6 | Setup + verification; toolchain primers moved to `book/optional/`; 12 cards |
+| 1 | Web Fundamentals | `book/01-web-fundamentals.md` | 🟢 | **Review** | v2 | ~10,700 | 2026-11-25 | Audit-remediation commands; see V6 | Internet, DNS, HTTP, REST, caching, rate limits, RFC 9457, real-time choices; labs |
+| 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | **Review** | v2 | ~16,600 | 2026-11-25 | Audit-remediation commands; see V6 | Git, PR, deploy, rollback; CI lab moved to `book/optional/`; 20 cards |
+| 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | **Review** | v2 | ~6,500 | 2026-11-25 | Audit-remediation commands; see V6 | Users/groups, processes/signals, networking, env/`PATH`, pipes, CRLF/`.gitattributes`, Docker permissions; 16 cards |
+| 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | **Review** | **v2** | ~13,100 | 2026-11-25 | Audit-remediation commands; see V6 | ERD, DDL, joins, transactions, BCNF, audit columns, production/security; 12 cards |
 | 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | **Done** | **v2** | 25,424 | 2026-11-24 | — | Split into `00`–`04`; content preserved; hint ladders and 60 flashcards added; TSV deck exported; per-file 5/5/3/2/1 recall complete |
 | 2 | Python, SQLAlchemy, Alembic | `book/05-python-sqlalchemy-alembic.md` | 🟢 | **Done** | v2 | ~10,800 | 2026-11-25 | — | Sync-first 2.0 models, eager loading (N+1 6→2), pool settings, Alembic expand–contract (4 migrations), repository + keyset pagination, Pydantic preview, pytest rollback; lab `sqlalchemy-lab/` verified end-to-end |
 | 2 | FastAPI Fundamentals | `book/06-fastapi-fundamentals.md` | 🟢 | Planned | v2 | 0 | — | — | CRUD, validation, sync sessions, pytest basics, P1 |
@@ -152,20 +157,20 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Terminal basics
 - [x] Project folder and command conventions
 - [x] Common Windows errors and fixes
-- [x] Exercises with full solutions (13 exercises including pytest, Ruff, mypy)
-- [x] Active recall questions (12 questions)
-- [x] Spaced repetition schedule (extended to day 21)
-- [x] Quick reference (added pytest, Ruff, mypy sections)
+- [x] Practice: 5 setup exercises with hint ladders and full solutions
+- [x] Active recall questions per part (16-question sets)
+- [x] Spaced repetition schedule (day 1/3/7/14/30/60)
+- [x] Quick reference (terminal, Python/uv, Git, Docker/PostgreSQL, psql, curl)
 - [x] Tested on Windows (Docker runtime commands pending Docker Desktop)
 - [x] Markdown validated
 - [x] Template v2: shell variants (PowerShell, CMD, Git Bash) for all tools
-- [x] Template v2: analogies for pytest, Ruff, mypy
-- [x] Template v2: production considerations per Part (F, G, H)
-- [x] Template v2: security notes per Part (F, G, H)
-- [x] Template v2: Mermaid diagrams (pytest flow, Ruff flow, mypy flow)
-- [x] Template v2: hint-ladder exercises (3 new exercises per Part F, G, H)
-- [x] Template v2: recall sets per section (5/5/3/2/1 for Parts F, G, H)
-- [x] Flashcards + TSV export (21 cards total, updated `book/revision/00-03-foundations.tsv`)
+- [x] Template v2: analogies for core setup concepts
+- [x] Template v2: production considerations per Part (A–D)
+- [x] Template v2: security notes per Part (A–D)
+- [x] Template v2: Mermaid diagram (setup flow)
+- [x] Template v2: hint-ladder exercises (5 setup exercises)
+- [x] Template v2: recall sets per section (Parts A–E)
+- [x] Flashcards + TSV export (12 cards, synced with `book/revision/00-03-foundations.tsv`)
 - [x] Further resources tagged with difficulty
 - [ ] Reviewed
 
@@ -318,8 +323,18 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-25 | Added per-file recall sets (5 Basic + 5 Conceptual + 3 Coding + 2 Real-world + 1 Explain-to-child) to all 5 topic files in 04-postgresql-engineering/ | 00-mental-model, 01-data-types, 02-indexes, 03-transactions, 04-operations all have 16 recall questions each | Done |
 | 2026-11-25 | Updated PROGRESS.md: all chapters 00-04 + 02a marked Done (Template v2); pending-verification queue cleared; Next action set to write 05 | Tracker reflects complete Stage 1 | Done |
 | 2026-11-25 | Wrote `book/05-python-sqlalchemy-alembic.md` (Template v2) and built the `sqlalchemy-lab` lab project | 10,807 words; all v2 sections; 10 hint-ladder exercises; 14 flashcards + TSV; expand–contract migrations; lab verified (seed, Alembic, pytest, ruff, mypy) | Done |
+| 2026-11-25 | Audited `00`–`03` + `02a` against `PLAN.md` §14 and `PROMPT.md` Modules 1–3 | Found hard gaps: `03` production/security, `01` Module 1 topics, `01`/`02` recall format, day 60, flashcard/TSV mismatches, `02a` Module 2 gaps, shell labels. Remediation started; `TODO.md` created | In progress |
+| 2026-11-25 | Phase 0: archived `00` toolchain primers, `02` first-CI lab, and `01` advanced frontend notes | `book/optional/toolchain-primers.md`, `first-ci.md`, `frontend-debugging.md` created; core chapters point to them | Done |
+| 2026-11-25 | Phase 1a: `03` compliance fixes | Added `02a` nav/prereq, analogies, BCNF, audit columns, `ON UPDATE CASCADE`, production/security sections, day 60 | Done |
+| 2026-11-25 | Phase 1b: `02a` compliance fixes | Added users/groups, processes/signals, networking, env/`PATH`, cross-shell matrix, pipes, packages, CRLF/`.gitattributes`, Docker permission notes; changed default DB to `app`; softened I/O claims; labeled code blocks; 16 flashcards/TSV; day 60 | Done |
+| 2026-11-25 | Phase 2: `01` compliance fixes | Added caching/ETag lab, rate limiting, RFC 9457, SSE/WebSockets/long polling, NAT/firewall/proxy coverage, Part A recall, Part B 5/5/3/2/1 recall, chapter When-to-use, fixed shell labels and CMD/curl examples, day 60 | Done |
+| 2026-11-25 | Phase 3: `02` compliance fixes | Removed CI lab/tree/exercise/flashcard/spaced/resource refs; added `02a` nav/Next; converted Parts A–H to 5/5/3/2/1 recall; added 12-question chapter recall; exported 20 flashcards/TSV; labeled code blocks; day 60 | Done |
+| 2026-11-25 | Phase 4: `00` compliance fixes | Removed duplicate `A.2`/`Checkpoint A`; kept short toolchain install/verify; removed pytest/Ruff/mypy primers, stale cards, quick-ref sections, and Day +21; kept 12 cards/TSV; moved When-to-use before Common errors; added Day 60 and labels | Done |
+| 2026-11-25 | Phase 5: tracker/TSV/README updates | TSV counts: `00` 12, `01` 12, `02` 20, `02a` 16, `03` 12; `book/README.md` links `02a` as Review; current status set to Review; V6 added for audit-remediation commands | Done |
+| 2026-11-25 | Phase 6: audit remediation verification | TSV counts match (00 12, 01 12, 02 20, 02a 16, 03 12); Day 60 in all five; fences/details balanced (00 320/15, 01 122/22, 02 166/39, 02a 56/24, 03 248/49); local links valid; no stale `RFC 7807`/`RUN IN: Shell`/CMD PowerShell-only labels; `00` has 5 hint-ladder exercises | Done (V6 pending) |
 
 ## Next action
 
-1. Write `06-fastapi-fundamentals.md` using Template v2 from the start.
-2. Update this tracker after completion.
+1. User verifies the five **Review** chapters and clears V6.
+2. Mark `00`, `01`, `02`, `02a`, `03` **Done** after sign-off.
+3. Only then write `06-fastapi-fundamentals.md` using Template v2.

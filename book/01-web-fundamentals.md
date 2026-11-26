@@ -1,6 +1,6 @@
 # 01 — Web Fundamentals: How the Internet Works
 
-> **You are here:** Phase 1 → [00 Setup](00-setup.md) → **01 Web Fundamentals** → 02 Git & First Deployment
+> **You are here:** Phase 1 → [00 Setup](00-setup.md) → **01 Web Fundamentals** → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md)
 >
 > **Roadmap reference:** [Part 1 — Web Fundamentals](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals)
 
@@ -47,6 +47,19 @@ All commands in this guide are provided for:
 | Change directory | `cd` | `cd` | `cd` |
 | Print environment | `Get-ChildItem Env:` | `set` | `env` |
 | Remove file | `rm` | `del` | `rm` |
+
+## Analogies
+
+| Concept | Analogy |
+|---|---|
+| **DNS** | The internet’s phone book: it turns a name into an address. |
+| **IP address and port** | A building address plus an apartment number. |
+| **TCP** | Registered mail: delivery is confirmed and order is preserved. |
+| **TLS** | A sealed, tamper-evident envelope that also proves who sent it. |
+| **HTTP request/response** | A letter with a standard envelope and a reply with a status stamp. |
+| **Cache** | A sticky note with an expiry time, so you do not redo the same work. |
+| **Reverse proxy** | A receptionist who greets visitors, checks the rules, and routes them inside. |
+| **Rate limit** | A bouncer who lets a limited number of people in per minute. |
 
 ## Production Considerations
 - **TLS is mandatory:** Even internal traffic crosses networks you don't control.
@@ -100,9 +113,9 @@ You need:
 
 Verify:
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe --version
 python --version
 ```
@@ -167,9 +180,9 @@ scheme      host      port   path       query    fragment
 
 Humans use names. Machines use IP addresses. DNS translates one to the other.
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 nslookup example.com
 ```
 
@@ -192,14 +205,16 @@ You may see different addresses. Large sites use many servers and a CDN.
 
 A more PowerShell-native command:
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 Resolve-DnsName example.com
 ```
 
 | Shell | Command |
 |---|---|
 | PowerShell | `Resolve-DnsName example.com` |
-| CMD | `Resolve-DnsName example.com` |
+| CMD | `nslookup -type=MX example.com` |
 | Git Bash | `dig example.com` |
 
 `EXPECTED:` a table with `Name`, `Type`, `TTL`, and `IPAddress` columns.
@@ -242,6 +257,22 @@ Common ports:
 
 > **Windows gotcha:** `localhost` may resolve to IPv6 `::1` first. If a local server is bound only to `127.0.0.1`, open `http://127.0.0.1:8000/` instead of `http://localhost:8000/`.
 
+### A.4a Routers, NAT, firewalls, and port forwarding
+
+Your request rarely travels directly from your laptop to the server. It passes through several network boundaries.
+
+| Device or concept | What it does | Why it matters |
+|---|---|---|
+| **Router** | Forwards packets between networks | Chooses the next hop toward the destination |
+| **NAT** | Translates private addresses to a public address | Many devices share one public IPv4 address |
+| **Firewall** | Allows or denies traffic by IP, port, and protocol | A blocked port looks like a timeout or connection refused |
+| **Port forwarding** | Maps a public port to an internal host and port | Lets external traffic reach a service behind NAT |
+| **Security group** | A cloud firewall attached to an instance | Must allow the port before the service is reachable |
+
+**NAT in one sentence:** your laptop uses a private address such as `192.168.1.20`; the router rewrites it to its public address and tracks the connection so replies come back to you.
+
+**Firewall debugging:** if `curl` times out, check the host firewall, the cloud security group, and the service binding. A service bound to `127.0.0.1` is not reachable from another machine even if the firewall allows the port. A service bound to `0.0.0.0` listens on every interface, which is why production servers usually sit behind a reverse proxy and a restricted firewall.
+
 ### A.5 TCP vs UDP
 
 | | TCP | UDP |
@@ -279,9 +310,9 @@ The TLS handshake, simplified:
 
 See it happen:
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -v https://example.com -o NUL
 ```
 
@@ -343,6 +374,34 @@ It also has three parts:
 2. **Headers:** metadata.
 3. **Blank line**, then an optional body.
 
+### A.8a HTTP caching and conditional requests
+
+Caching avoids sending the same bytes twice. The server describes how long a response may be reused, and the client can ask “has this changed?” before downloading it again.
+
+| Header | Direction | Meaning |
+|---|---|---|
+| `Cache-Control: max-age=60` | Response | Reuse for 60 seconds |
+| `Cache-Control: no-store` | Response | Do not store the response at all |
+| `Cache-Control: no-cache` | Response | Store it, but revalidate before every reuse |
+| `Cache-Control: private` | Response | Only the browser may cache it; not a shared CDN |
+| `Cache-Control: public, s-maxage=300` | Response | Shared caches may keep it for 300 seconds |
+| `ETag` | Response | A version fingerprint for the representation |
+| `If-None-Match` | Request | “Send the body only if the ETag differs” |
+| `Last-Modified` | Response | When the representation last changed |
+| `If-Modified-Since` | Request | “Send the body only if it changed after this time” |
+| `Vary` | Response | Which request headers change the cached representation |
+
+A **conditional request** turns a cache hit into a cheap `304 Not Modified` with no body. A **strong ETag** changes whenever the bytes change. A **weak ETag** (`W/"..."`) means semantically equivalent, not byte-identical.
+
+RUN IN: PowerShell
+
+```powershell
+curl.exe -i https://httpbin.org/etag/abc
+curl.exe -i -H 'If-None-Match: "abc"' https://httpbin.org/etag/abc
+```
+
+`EXPECTED:` the first response includes `ETag: "abc"` and a body. The second returns `304 Not Modified` with no body. In production, choose a cache policy per resource: immutable static assets can use long `max-age`; authenticated API responses usually use `no-store` or `private` with revalidation.
+
 ### A.9 HTTP versions in one minute
 
 | Version | Transport | Key idea |
@@ -367,6 +426,58 @@ Open DevTools with **F12**, go to **Network**, and reload a page. You will see t
 - [ ] I can explain what TLS protects.
 - [ ] I can describe the three parts of an HTTP request and response.
 
+### Active recall — Part A
+
+Answer with the book closed.
+
+**Basic (5)**
+1. What are the parts of a URL?
+2. What does DNS do?
+3. What is the difference between TCP and UDP?
+4. What three properties does TLS provide?
+5. What are the three parts of an HTTP request?
+
+**Conceptual (5)**
+6. Why does a request pass through NAT?
+7. What is the difference between a firewall and a security group?
+8. Why does an ETag allow a `304 Not Modified` response?
+9. What is the difference between `Cache-Control: no-store` and `no-cache`?
+10. When would HTTP/3 be better than HTTP/1.1?
+
+**Coding (3)**
+11. Write a PowerShell command to look up `example.com`.
+12. Write a `curl.exe` command that shows response headers only.
+13. Write a conditional request using `If-None-Match`.
+
+**Real-world scenario (2)**
+14. A site works on your laptop but not on a colleague’s. How can DNS and CDN geography explain the difference?
+15. A local server is reachable at `127.0.0.1:8000` but not `localhost:8000`. What is the likely cause?
+
+**Explain it to a child (1)**
+16. How would you explain the journey from a URL to a web page to a 10-year-old?
+
+<details>
+<summary>Show answers</summary>
+
+1. Scheme, host, optional port, path, optional query string, and optional fragment.
+2. It translates human-readable names into IP addresses.
+3. TCP is reliable and ordered; UDP is faster but does not guarantee delivery.
+4. Encryption, integrity, and identity.
+5. Request line, headers, and an optional body.
+6. Private devices share one public address; NAT rewrites addresses and tracks connections.
+7. A firewall filters traffic; a security group is a cloud firewall attached to a resource.
+8. The client sends the stored ETag in `If-None-Match`; the server returns `304` when it still matches.
+9. `no-store` forbids storing the response; `no-cache` allows storage but requires revalidation.
+10. On lossy or high-latency networks where QUIC’s faster setup and recovery help.
+11. `Resolve-DnsName example.com` or `nslookup example.com`.
+12. `curl.exe -I https://example.com`.
+13. `curl.exe -i -H 'If-None-Match: "abc"' https://httpbin.org/etag/abc`.
+14. DNS may return different CDN edge IPs by location, and one path may be blocked or stale.
+15. `localhost` may resolve to IPv6 `::1` while the server listens only on IPv4 `127.0.0.1`.
+16. A child-friendly answer: the browser asks the internet’s phone book for an address, knocks on the server’s door, asks for a page, and draws what comes back.
+
+</details>
+
 ---
 
 ## Production Considerations (Part A)
@@ -387,9 +498,9 @@ Open DevTools with **F12**, go to **Network**, and reload a page. You will see t
 
 ### B.1 Create the lab folder
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 cd ~/projects/backend-journey
 mkdir web-lab
 cd web-lab
@@ -439,9 +550,9 @@ Create a notes file:
 
 ### B.2 Serve the page locally
 
-`RUN IN: Shell` from `web-lab`
+RUN IN: PowerShell (from `web-lab`)
 
-```bash
+```powershell
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -463,9 +574,9 @@ You should see "Hello, HTTP!"
 
 Now make a request from a second terminal:
 
-`RUN IN: Shell` (new window)
+RUN IN: PowerShell (new window)
 
-```bash
+```powershell
 curl.exe -i http://127.0.0.1:8000/
 ```
 
@@ -502,9 +613,9 @@ Stop the server with **Ctrl+C** in the first terminal.
 
 ### B.3 Inspect a real site's headers
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -I https://example.com
 ```
 
@@ -527,9 +638,9 @@ Server: cloudflare
 
 ### B.4 Fetch JSON
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -s https://httpbin.org/get
 ```
 
@@ -559,7 +670,9 @@ curl.exe -s https://httpbin.org/get
 
 Pretty-print it with Python:
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 curl.exe -s https://httpbin.org/get | python -m json.tool
 ```
 
@@ -573,9 +686,9 @@ curl.exe -s https://httpbin.org/get | python -m json.tool
 
 ### B.5 Query parameters
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -s "https://httpbin.org/get?role=backend&level=junior" | python -m json.tool
 ```
 
@@ -598,9 +711,9 @@ Query parameters are part of the URL. They are used for filtering, sorting, pagi
 
 ### B.6 POST JSON
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"title":"Learn HTTP","done":false}' | python -m json.tool
 ```
 
@@ -634,16 +747,16 @@ What each flag does:
 
 ### B.7 Status codes in practice
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/404
 curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/500
 ```
 
 | Shell | Command |
 |---|---|
-| PowerShell | `curl.exe -s -o NUL -w "%{http_code}\`n" https://httpbin.org/status/404` |
+| PowerShell | `curl.exe -s -o NUL -w '%{http_code}\n' https://httpbin.org/status/404` |
 | CMD | `curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/404` |
 | Git Bash | `curl -s -o /dev/null -w "%{http_code}\n" https://httpbin.org/status/404` |
 
@@ -691,9 +804,9 @@ The ones you will use most:
 
 ### B.8 Redirects
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -s -I https://httpbin.org/redirect/1
 ```
 
@@ -714,13 +827,15 @@ The server says "look somewhere else." Curl does not follow by default.
 
 Follow it:
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2
 ```
 
 | Shell | Command |
 |---|---|
-| PowerShell | `curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\`n" https://httpbin.org/redirect/2` |
+| PowerShell | `curl.exe -s -L -o NUL -w '%{http_code} %{num_redirects}\n' https://httpbin.org/redirect/2` |
 | CMD | `curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2` |
 | Git Bash | `curl -s -L -o /dev/null -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2` |
 
@@ -736,15 +851,15 @@ curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/r
 
 ### B.9 Measure where time goes
 
-`RUN IN: Shell`
+RUN IN: PowerShell
 
-```bash
+```powershell
 curl.exe -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" https://example.com
 ```
 
 | Shell | Command |
 |---|---|
-| PowerShell | `curl.exe -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\`n" https://example.com` |
+| PowerShell | `curl.exe -s -o NUL -w 'dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n' https://example.com` |
 | CMD | `curl.exe -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" https://example.com` |
 | Git Bash | `curl -s -o /dev/null -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" https://example.com` |
 
@@ -813,7 +928,78 @@ If DNS dominates, fix DNS or caching. If connect dominates, the network or serve
 
 **Proxies.** A proxy forwards requests. Corporate networks often require one. Behind a proxy, the server may see the proxy’s IP, so trusted proxies add `X-Forwarded-For`.
 
+**Forward vs reverse proxy.** A forward proxy acts for the client; a reverse proxy acts for the server.
+
+| Type | Sits in front of | Typical job |
+|---|---|---|
+| **Forward proxy** | The client | Corporate egress, caching, filtering, hiding the client |
+| **Reverse proxy** | The server | TLS termination, routing, load balancing, caching, rate limiting |
+
+Nginx, Caddy, and cloud load balancers are usually reverse proxies. They may add `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host`; trust those headers only from a proxy you control.
+
 **CDNs.** A CDN caches content at edge locations near users. It reduces latency and absorbs traffic. It can also hide the origin server, which is why DNS may return a CDN IP instead of your server.
+
+### B.13 Rate limiting and throttling
+
+A rate limit caps how many requests a client may make in a time window. Throttling slows or rejects excess traffic. Both protect availability, cost, and fairness.
+
+| Concept | Meaning |
+|---|---|
+| **Limit** | Maximum requests per window, e.g. 100 requests per minute |
+| **Window** | Fixed, sliding, or token-bucket interval |
+| **Scope** | Per IP, user, API key, tenant, or endpoint |
+| **`429 Too Many Requests`** | The request was rejected because the limit was hit |
+| **`Retry-After`** | Seconds (or a date) before the client should retry |
+| **`RateLimit-Limit` / `Remaining` / `Reset`** | Common response headers describing the budget |
+
+Common algorithms:
+
+- **Fixed window:** simple, but a burst at a window boundary can double the allowed rate.
+- **Sliding window:** smoother, more state to track.
+- **Token bucket:** allows short bursts up to a bucket size while enforcing an average rate.
+- **Leaky bucket:** smooths output to a steady rate.
+
+Apply limits at the edge (CDN, reverse proxy, API gateway) for coarse protection and in the application for per-user or per-tenant rules. Decide deliberately whether a limiter fails open (allow traffic when the limiter is down) or closed (reject). Return `429` with `Retry-After`, and never count a retried idempotent request twice.
+
+### B.14 Error responses and RFC 9457
+
+RFC 9457 defines **Problem Details for HTTP APIs**. Use the media type `application/problem+json` and a stable shape:
+
+```json
+{
+  "type": "https://example.com/problems/validation-error",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "The request body contains invalid fields.",
+  "instance": "/v1/tasks",
+  "errors": [
+    {"field": "title", "message": "must not be empty"}
+  ]
+}
+```
+
+| Member | Purpose |
+|---|---|
+| `type` | A URI identifying the problem type; documentation lives there |
+| `title` | Short, human-readable summary |
+| `status` | HTTP status code; must match the response status |
+| `detail` | Explanation specific to this occurrence |
+| `instance` | URI identifying this occurrence |
+
+Extension members such as `errors` are allowed. Do not leak stack traces, SQL, or secrets. Keep error shapes consistent so clients can branch on `type` and `status` instead of parsing prose.
+
+### B.15 Real-time transport choices
+
+HTTP is request/response, but clients often need updates. Choose the simplest transport that meets the requirement.
+
+| Technique | Direction | Best for | Trade-offs |
+|---|---|---|---|
+| **Short polling** | Client → server repeatedly | Simple status checks | Wasted requests, latency up to the interval |
+| **Long polling** | Server holds a request until data or timeout | Compatibility with old clients | Ties up connections; reconnect logic |
+| **Server-Sent Events (SSE)** | Server → client | Live feeds, progress, notifications | One-way; text-based; browser reconnect built in |
+| **WebSockets** | Bidirectional | Chat, collaboration, games | Stateful connections; scaling and heartbeats needed |
+
+Start with polling if updates are infrequent. Use SSE for one-way streams over HTTP. Use WebSockets only when the client must also push messages continuously. In FastAPI, SSE can use a streaming response; WebSockets use the `WebSocket` route. Always define reconnect, backoff, heartbeat, and authorization behavior.
 
 ### Checkpoint B
 
@@ -825,6 +1011,10 @@ If DNS dominates, fix DNS or caching. If connect dominates, the network or serve
 - [ ] I followed a redirect and counted the hops.
 - [ ] I measured DNS, connect, TLS, and total time.
 - [ ] I can explain safe and idempotent methods.
+- [ ] I can trigger a `304` with `ETag` and `If-None-Match`.
+- [ ] I can explain how a `429` and `Retry-After` protect a service.
+- [ ] I can write an RFC 9457 problem response.
+- [ ] I can choose between polling, SSE, and WebSockets.
 
 ---
 
@@ -852,26 +1042,30 @@ If DNS dominates, fix DNS or caching. If connect dominates, the network or serve
 **Task:** Start Python's HTTP server on port 8000, then request it with curl and inspect the response headers.
 
 **Hint 1:** Use `python -m http.server 8000 --bind 127.0.0.1` in one terminal.
-**Hint 2:** In another terminal, use `curl -i` to see headers.
+**Hint 2:** In another terminal, use `curl.exe -i` to see headers.
 **Hint 3:** Check the server log for the request line.
 
 <details>
 <summary>Solution</summary>
 
 Terminal 1:
-```bash
+RUN IN: PowerShell
+
+```powershell
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Terminal 2:
-```bash
-curl -i http://127.0.0.1:8000/
+RUN IN: PowerShell
+
+```powershell
+curl.exe -i http://127.0.0.1:8000/
 ```
 
 </details>
 
 ### Exercise B.2 — Inspect headers with HEAD
-**Task:** Use `curl -I` to fetch headers only from `https://example.com`.
+**Task:** Use `curl.exe -I` to fetch headers only from `https://example.com`.
 
 **Hint 1:** The `-I` flag sends a HEAD request.
 **Hint 2:** No body is returned, only headers.
@@ -880,8 +1074,10 @@ curl -i http://127.0.0.1:8000/
 <details>
 <summary>Solution</summary>
 
-```bash
-curl -I https://example.com
+RUN IN: PowerShell
+
+```powershell
+curl.exe -I https://example.com
 ```
 
 </details>
@@ -896,8 +1092,10 @@ curl -I https://example.com
 <details>
 <summary>Solution</summary>
 
-```bash
-curl -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"title":"Test","done":false}' | python -m json.tool
+RUN IN: PowerShell
+
+```powershell
+curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"title":"Test","done":false}' | python -m json.tool
 ```
 
 </details>
@@ -912,8 +1110,12 @@ curl -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d 
 <details>
 <summary>Solution</summary>
 
-```bash
-for code in 200 201 301 400 401 404 500; do curl -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/$code; done
+RUN IN: PowerShell
+
+```powershell
+foreach ($code in 200,201,301,400,401,404,500) {
+  curl.exe -s -o NUL -w "%{http_code}\n" "https://httpbin.org/status/$code"
+}
 ```
 
 </details>
@@ -928,9 +1130,11 @@ for code in 200 201 301 400 401 404 500; do curl -s -o NUL -w "%{http_code}\n" h
 <details>
 <summary>Solution</summary>
 
-```bash
-curl -s -I https://httpbin.org/redirect/3
-curl -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/3
+RUN IN: PowerShell
+
+```powershell
+curl.exe -s -I https://httpbin.org/redirect/3
+curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/3
 ```
 
 </details>
@@ -945,8 +1149,10 @@ curl -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redir
 <details>
 <summary>Solution</summary>
 
-```bash
-curl -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" https://example.com
+RUN IN: PowerShell
+
+```powershell
+curl.exe -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" https://example.com
 ```
 
 </details>
@@ -973,832 +1179,76 @@ curl -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_a
 
 ---
 
-## Recall Sets — Part B
+## Active recall — Part B
 
-### 5-Minute Recall
-1. What does `curl -I` do? (HEAD request, headers only)
-2. What flag makes curl follow redirects? (`-L`)
-3. What does `-s` do? (silent mode, no progress bar)
-4. Name three status code classes. (2xx, 3xx, 4xx, 5xx)
-5. Which method is safe but not idempotent? (None - safe implies idempotent for standard methods)
+Answer with the book closed.
 
-### 5-Hour Recall
-1. Explain the difference between `Content-Type` and `Accept` headers.
-2. What is the purpose of `X-Forwarded-For`?
-3. Why does curl not enforce CORS but browsers do?
-4. How do you measure TLS handshake time with curl?
-5. What does `204 No Content` mean and when is it used?
+**Basic (5)**
+1. What does `curl -I` do?
+2. What flag makes curl follow redirects?
+3. What does `-s` do?
+4. Name the five status code classes.
+5. Which standard methods are safe?
 
-### 5-Day Recall
-1. Design a curl command that POSTs JSON, follows redirects, times the request, and outputs only the status code.
-2. Explain why `POST` is not idempotent and how idempotency keys fix this.
-3. What headers should you set on cookies for security?
-4. How would you debug a redirect loop?
+**Conceptual (5)**
+6. What is the difference between `Content-Type` and `Accept`?
+7. What is the purpose of `X-Forwarded-For`?
+8. Why does curl not enforce CORS but browsers do?
+9. How do you measure TLS handshake time with curl?
+10. What does `204 No Content` mean, and when is it used?
 
-### 5-Week Recall
-1. Compare the security implications of `SameSite=Strict` vs `SameSite=Lax` vs `SameSite=None`.
-2. Explain the difference between offset and cursor pagination from an API design perspective.
-3. Why might a browser request fail with CORS while curl succeeds?
+**Coding (3)**
+11. Write a curl command that POSTs JSON and prints only the status code.
+12. Write a curl command that follows redirects and prints the number of hops.
+13. Write a conditional request that uses an ETag.
 
-### 5-Month Recall
-1. Design a production-ready HTTP client configuration (timeouts, retries, idempotency, headers).
-2. Explain how CDN caching interacts with `Cache-Control` and `ETag`.
-3. Walk through a full HTTP request/response cycle including proxy headers.
+**Real-world scenario (2)**
+14. Your API starts returning `429` under load. What do you check, and what do you return to clients?
+15. A browser request fails with a CORS error, but the same request works in curl. What do you check?
+
+**Explain it to a child (1)**
+16. How would you explain the difference between a forward proxy and a reverse proxy to a 10-year-old?
+
+<details>
+<summary>Show answers</summary>
+
+1. Sends a `HEAD` request and prints headers only.
+2. `-L`.
+3. Silent mode: hides the progress meter.
+4. `1xx`, `2xx`, `3xx`, `4xx`, `5xx`.
+5. `GET`, `HEAD`, and `OPTIONS`.
+6. `Content-Type` describes the body you sent; `Accept` describes the body you want.
+7. It carries the original client IP through a trusted proxy chain.
+8. CORS is a browser security policy; curl is not a browser and does not enforce it.
+9. Use `-w "%{time_appconnect}"`.
+10. Success with no body, often after `DELETE` or an update that returns nothing.
+11. `curl.exe -s -o NUL -w "%{http_code}\n" -X POST -H "Content-Type: application/json" -d '{"title":"x"}' https://httpbin.org/post`.
+12. `curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2`.
+13. `curl.exe -i -H 'If-None-Match: "abc"' https://httpbin.org/etag/abc`.
+14. Check the limit scope and window, whether a retry storm is amplifying traffic, and whether the limiter is per user or per IP; return `429` with `Retry-After` and rate-limit headers.
+15. Check `Access-Control-Allow-Origin`, credentials, preflight `OPTIONS`, allowed methods/headers, and whether the origin matches exactly.
+16. A forward proxy is a helper who fetches things on your behalf; a reverse proxy is a receptionist who greets visitors before they reach the office.
+
+</details>
 
 ---
 
-## Part C — REST API design
+## When to use / when not to
 
-### C.1 REST in one sentence
-
-REST is a style for building APIs around **resources**, addressed by **URLs**, manipulated with **HTTP methods**, and represented as **documents** such as JSON.
-
-A REST API is stateless: every request carries the information needed to process it. Authentication tokens, API keys, and pagination parameters travel with each request.
-
-### C.2 Use nouns, not verbs
-
-Good:
-
-```text
-GET    /tasks
-POST   /tasks
-GET    /tasks/42
-PATCH  /tasks/42
-DELETE /tasks/42
-```
-
-Bad:
-
-```text
-GET  /getAllTasks
-POST /createTask
-POST /deleteTask?id=42
-```
-
-The method is the verb. The URL is the noun.
-
-### C.3 Design the Task API
-
-| Method | Path | Purpose | Success | Common errors |
-|---|---|---|---|---|
-| `GET` | `/v1/tasks` | List tasks | `200` | `400`, `401` |
-| `POST` | `/v1/tasks` | Create a task | `201` + `Location` | `400`, `401`, `422` |
-| `GET` | `/v1/tasks/{id}` | Read one task | `200` | `401`, `404` |
-| `PATCH` | `/v1/tasks/{id}` | Update fields | `200` | `400`, `401`, `403`, `404`, `422` |
-| `PUT` | `/v1/tasks/{id}` | Replace a task | `200` | `400`, `401`, `403`, `404`, `422` |
-| `DELETE` | `/v1/tasks/{id}` | Delete a task | `204` | `401`, `403`, `404` |
-| `GET` | `/v1/tasks?done=false&limit=20&offset=0` | Filter and paginate | `200` | `400`, `401` |
-
-### C.4 Request and response examples
-
-Create:
-
-```http
-POST /v1/tasks HTTP/1.1
-Host: api.example.com
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{"title":"Learn HTTP","done":false}
-```
-
-```http
-HTTP/1.1 201 Created
-Content-Type: application/json
-Location: /v1/tasks/42
-
-{"id":42,"title":"Learn HTTP","done":false,"created_at":"2026-11-22T10:30:00Z"}
-```
-
-Read one:
-
-```http
-GET /v1/tasks/42 HTTP/1.1
-Host: api.example.com
-Authorization: Bearer <token>
-```
-
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-
-{"id":42,"title":"Learn HTTP","done":false,"created_at":"2026-11-22T10:30:00Z"}
-```
-
-Partial update:
-
-```http
-PATCH /v1/tasks/42 HTTP/1.1
-Host: api.example.com
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{"done":true}
-```
-
-Delete:
-
-```http
-DELETE /v1/tasks/42 HTTP/1.1
-Host: api.example.com
-Authorization: Bearer <token>
-```
-
-```http
-HTTP/1.1 204 No Content
-```
-
-### C.5 A consistent error format
-
-Pick one shape and use it everywhere:
-
-```json
-{
-  "error": {
-    "code": "validation_error",
-    "message": "The request body is invalid.",
-    "details": [
-      {"field": "title", "issue": "must not be empty"}
-    ]
-  }
-}
-```
-
-Why a shape matters: clients can handle errors programmatically instead of scraping prose. Include a stable `code`, a human `message`, and optional `details`.
-
-### C.6 Pagination, filtering, and sorting
-
-| Concern | Common pattern | Example |
+| Decision | Use it when | Avoid it when |
 |---|---|---|
-| Pagination | `limit` + `offset` | `/tasks?limit=20&offset=40` |
-| Cursor pagination | Opaque cursor | `/tasks?limit=20&cursor=abc` |
-| Filtering | Query parameters | `/tasks?done=false` |
-| Sorting | `sort` with `-` for descending | `/tasks?sort=-created_at` |
-| Search | `q` | `/tasks?q=http` |
-
-Always return pagination metadata:
-
-```json
-{
-  "items": [],
-  "limit": 20,
-  "offset": 0,
-  "total": 137
-}
-```
-
-> **Offset vs cursor:** Offset is simple but gets slower and can skip or repeat rows when data changes. Cursor pagination is more stable for large, changing datasets.
-
-### C.7 Versioning
-
-Put the version in the path:
-
-```text
-/v1/tasks
-```
-
-Why path versioning: it is visible, easy to route, and easy to test. Header versioning is cleaner in theory but harder to debug. Pick one and be consistent.
-
-### C.8 Idempotency and retries
-
-| Method | Retry safe? | Notes |
-|---|---|---|
-| `GET` | Yes | No state change |
-| `HEAD` | Yes | No state change |
-| `PUT` | Yes | Same final state |
-| `DELETE` | Yes | Same final state |
-| `PATCH` | Usually no | Depends on the operation |
-| `POST` | No | May create duplicates |
-
-For unsafe operations, accept an idempotency key:
-
-```http
-POST /v1/payments HTTP/1.1
-Idempotency-Key: 7c9e6679-7425-40de-944b-e07fc1f90ae7
-Content-Type: application/json
-
-{"amount":1000,"currency":"USD"}
-```
-
-The server stores the key and returns the same result for repeats.
-
-### C.9 When to use REST, and when not to
-
-| Situation | Use |
-|---|---|
-| CRUD over resources | REST |
-| Public API with simple clients | REST |
-| Browser and mobile clients | REST |
-| Flexible client-driven queries | GraphQL |
-| High-performance internal service calls | gRPC |
-| Real-time bidirectional updates | WebSockets |
-| Server-to-server event notification | Webhooks |
-| Streaming large data | Streaming endpoints |
-
-REST is a default, not a religion. Choose the simplest tool that fits the problem.
-
-### Checkpoint C
-
-- [ ] I can explain REST in one sentence.
-- [ ] I can design CRUD endpoints with nouns and methods.
-- [ ] I can choose status codes for common operations.
-- [ ] I can write a consistent error response.
-- [ ] I can explain pagination, filtering, and sorting.
-- [ ] I can explain why `POST` needs idempotency keys for retries.
-- [ ] I know when REST is not the right choice.
-
----
-
-## Production Considerations (Part C)
-
-- **API versioning:** Use path versioning (`/v1/`) for visibility; deprecate with `Sunset` headers.
-- **Pagination defaults:** Enforce max `limit` (e.g., 100) to prevent DoS; never return unbounded results.
-- **Error format consistency:** Use RFC 7807 (Problem Details) for standardized error responses.
-- **Rate limiting:** Implement per-client limits with `Retry-After`; communicate limits via headers (`X-RateLimit-*`).
-- **Idempotency storage:** Store keys with TTL (24h); use Redis or DB with unique constraints.
-
-## Security Notes (Part C)
-
-- **Authentication before authorization:** Always return 401 before 403 to avoid user enumeration.
-- **Error details:** Never leak stack traces, SQL, or internal paths in production error responses.
-- **Input validation:** Validate and sanitize all inputs; use allow-lists for sort/filter fields.
-- **Mass assignment:** Explicitly allow only permitted fields in PATCH/PUT; never blindly bind request to model.
-- **CORS:** Configure `Access-Control-Allow-Origin` per environment; never use `*` with credentials.
-
----
-
-## Hint-Ladder Exercises (Part C)
-
-### Exercise C.1 — Design a Book API
-**Task:** Design CRUD endpoints for a Book resource with fields: id, title, author, isbn, published_year.
-
-**Hint 1:** Use plural nouns (`/books`) and standard HTTP methods.
-**Hint 2:** Include filtering by author and pagination.
-**Hint 3:** Define success and error status codes for each endpoint.
-
-<details>
-<summary>Solution</summary>
-
-| Method | Path | Purpose | Success | Common errors |
-|--------|------|---------|---------|---------------|
-| GET | `/v1/books` | List books | 200 | 400, 401 |
-| POST | `/v1/books` | Create a book | 201 | 400, 401, 422, 409 |
-| GET | `/v1/books/{id}` | Read one book | 200 | 401, 404 |
-| PATCH | `/v1/books/{id}` | Update a book | 200 | 400, 401, 403, 404, 422 |
-| DELETE | `/v1/books/{id}` | Delete a book | 204 | 401, 403, 404 |
-
-Filter: `GET /v1/books?author=tolkien&limit=20&offset=0`
-
-</details>
-
-### Exercise C.2 — Choose the right status code
-**Task:** Match each scenario to the correct HTTP status code.
-
-**Hint 1:** Resource created → 201. Resource deleted, no body → 204.
-**Hint 2:** Invalid JSON → 400. Valid JSON but missing required field → 422.
-**Hint 3:** No auth → 401. Authenticated but not allowed → 403. Not found → 404.
-
-<details>
-<summary>Solution</summary>
-
-| Scenario | Code |
-|----------|------|
-| Book created | 201 Created |
-| Book deleted, no body | 204 No Content |
-| Invalid JSON | 400 Bad Request |
-| Valid JSON, missing title | 422 Unprocessable Content |
-| No token provided | 401 Unauthorized |
-| Token valid, not owner | 403 Forbidden |
-| Book ID not found | 404 Not Found |
-| Duplicate ISBN | 409 Conflict |
-| Too many requests | 429 Too Many Requests |
-| Server bug | 500 Internal Server Error |
-
-</details>
-
-### Exercise C.3 — Write an error response
-**Task:** Create a JSON error response for a validation error on the `email` field (must be valid format).
-
-**Hint 1:** Use the standard error shape with `code`, `message`, and `details`.
-**Hint 2:** The `code` should be a stable identifier like `validation_error`.
-**Hint 3:** Include the field name and specific issue in `details`.
-
-<details>
-<summary>Solution</summary>
-
-```json
-{
-  "error": {
-    "code": "validation_error",
-    "message": "The request body is invalid.",
-    "details": [
-      {"field": "email", "issue": "must be a valid email address"}
-    ]
-  }
-}
-```
-
-</details>
-
-### Exercise C.4 — Pagination design
-**Task:** Design the response format for a paginated list endpoint including metadata.
-
-**Hint 1:** Include `items` array and pagination metadata.
-**Hint 2:** Metadata should include `limit`, `offset` (or `cursor`), and `total`.
-**Hint 3:** Consider cursor pagination for large datasets.
-
-<details>
-<summary>Solution</summary>
-
-```json
-{
-  "items": [
-    {"id": 1, "title": "Book 1", "author": "Author A"},
-    {"id": 2, "title": "Book 2", "author": "Author B"}
-  ],
-  "limit": 20,
-  "offset": 0,
-  "total": 137
-}
-```
-
-Cursor variant:
-```json
-{
-  "items": [...],
-  "limit": 20,
-  "cursor": "eyJpZCI6MjB9",
-  "has_more": true
-}
-```
-
-</details>
-
-### Exercise C.5 — Idempotency key flow
-**Task:** Describe the server-side flow for handling an `Idempotency-Key` header on a POST request.
-
-**Hint 1:** Check if key exists in store. If yes, return stored response.
-**Hint 2:** If not, process request, store response with key, then return.
-**Hint 3:** Use TTL to auto-expire keys.
-
-<details>
-<summary>Solution</summary>
-
-1. Extract `Idempotency-Key` from header.
-2. Look up key in Redis/DB.
-3. If found: return stored response (status, headers, body).
-4. If not found: process request normally.
-5. Store response (status, headers, body) with key and TTL (e.g., 24h).
-6. Return response to client.
-
-</details>
-
----
-
-## Recall Sets — Part C
-
-### 5-Minute Recall
-1. What is REST in one sentence? (Resources, URLs, HTTP methods, documents)
-2. Why use nouns not verbs in URLs? (Method is the verb)
-3. What status code for "created"? (201)
-4. What is the standard error shape? (code, message, details)
-5. When is POST not idempotent? (Creates duplicate resources)
-
-### 5-Hour Recall
-1. Explain the difference between PUT and PATCH.
-2. What are the two pagination strategies and when to use each?
-3. Why put version in the path vs header?
-4. What does `Idempotency-Key` enable?
-5. When would you choose GraphQL over REST?
-
-### 5-Day Recall
-1. Design a complete error response for a 409 Conflict on duplicate email.
-2. Explain why `401` must come before `403` in authentication flow.
-3. How does cursor pagination avoid the "skip/repeat" problem of offset?
-4. What fields should be in a pagination response?
-
-### 5-Week Recall
-1. Compare REST, GraphQL, and gRPC for a mobile app backend.
-2. Design an idempotency key storage schema with TTL.
-3. Explain the security risk of mass assignment and how to prevent it.
-
-### 5-Month Recall
-1. Design a versioning strategy for a public API with 3+ versions.
-2. Walk through the complete request/response cycle for a PATCH with idempotency key.
-3. How would you implement rate limiting that distinguishes authenticated vs anonymous users?
-
----
-
-## Part D — Write the Task API contract
-
-Create a design document before writing code. This is what senior engineers do: agree on the contract first, then implement it.
-
-`FILE: task-api-design.md` in `web-lab`
-
-Use this template:
-
-````markdown
-# Task API — v1 Contract
-
-## Base URL
-
-`https://api.example.com/v1`
-
-## Authentication
-
-Bearer token in the `Authorization` header.
-
-## Resources
-
-### Task
-
-| Field | Type | Rules |
-|---|---|---|
-| id | integer | Read-only |
-| title | string | Required, 1–200 characters |
-| done | boolean | Default false |
-| created_at | string (ISO 8601) | Read-only |
-
-## Endpoints
-
-| Method | Path | Purpose | Success |
-|---|---|---|---|
-| GET | /tasks | List tasks | 200 |
-| POST | /tasks | Create a task | 201 |
-| GET | /tasks/{id} | Read one task | 200 |
-| PATCH | /tasks/{id} | Update fields | 200 |
-| DELETE | /tasks/{id} | Delete a task | 204 |
-
-## Errors
-
-All errors use:
-
-```json
-{
-  "error": {
-    "code": "string",
-    "message": "string",
-    "details": []
-  }
-}
-```
-
-## Examples
-
-Add one request and one response for each endpoint.
-````
-
-Fill it in. Then compare with a complete example.
-
-<details>
-<summary>Show a complete example</summary>
-
-````markdown
-# Task API — v1 Contract
-
-## Base URL
-
-`https://api.example.com/v1`
-
-## Authentication
-
-Bearer token in the `Authorization` header.
-
-## Resources
-
-### Task
-
-| Field | Type | Rules |
-|---|---|---|
-| id | integer | Read-only |
-| title | string | Required, 1–200 characters |
-| done | boolean | Default false |
-| created_at | string (ISO 8601) | Read-only |
-
-## Endpoints
-
-### List tasks
-
-`GET /tasks?done=false&limit=20&offset=0`
-
-Response `200`:
-
-```json
-{
-  "items": [
-    {"id": 42, "title": "Learn HTTP", "done": false, "created_at": "2026-11-22T10:30:00Z"}
-  ],
-  "limit": 20,
-  "offset": 0,
-  "total": 1
-}
-```
-
-### Create a task
-
-`POST /tasks`
-
-Request:
-
-```json
-{"title": "Learn HTTP"}
-```
-
-Response `201` with `Location: /v1/tasks/42`:
-
-```json
-{"id": 42, "title": "Learn HTTP", "done": false, "created_at": "2026-11-22T10:30:00Z"}
-```
-
-### Read one task
-
-`GET /tasks/{id}`
-
-Response `200`:
-
-```json
-{"id": 42, "title": "Learn HTTP", "done": false, "created_at": "2026-11-22T10:30:00Z"}
-```
-
-### Update a task
-
-`PATCH /tasks/{id}`
-
-Request:
-
-```json
-{"done": true}
-```
-
-Response `200`:
-
-```json
-{"id": 42, "title": "Learn HTTP", "done": true, "created_at": "2026-11-22T10:30:00Z"}
-```
-
-### Delete a task
-
-`DELETE /tasks/{id}`
-
-Response `204` with no body.
-
-## Errors
-
-All errors use:
-
-```json
-{
-  "error": {
-    "code": "string",
-    "message": "string",
-    "details": []
-  }
-}
-```
-
-Examples:
-
-| Status | Code | When |
-|---|---|---|
-| 400 | `invalid_json` | Body is not valid JSON |
-| 401 | `unauthenticated` | Missing or invalid token |
-| 403 | `forbidden` | Not the owner |
-| 404 | `not_found` | Task does not exist |
-| 409 | `conflict` | Duplicate or state conflict |
-| 422 | `validation_error` | Field rules violated |
-| 429 | `rate_limited` | Too many requests |
-| 500 | `internal_error` | Unexpected server bug |
-````
-
-</details>
-
-### Checkpoint D
-
-- [ ] `task-api-design.md` exists in `web-lab`.
-- [ ] Every endpoint has a method, path, purpose, and success status.
-- [ ] Every error has a stable code.
-- [ ] At least one request and response example exists per endpoint.
-
----
-
-## Production Considerations (Part D)
-
-- **Contract-first development:** Share the design doc with frontend/mobile teams before implementation.
-- **OpenAPI/Swagger:** Generate from the contract for client SDKs and testing.
-- **Breaking changes:** Only in new versions; use deprecation headers (`Sunset`, `Deprecation`).
-- **Examples as tests:** Use request/response examples as contract tests in CI.
-
-## Security Notes (Part D)
-
-- **Scope the contract:** Only document what clients need; hide internal fields.
-- **Authentication scheme:** Document Bearer token format; specify token lifetime and refresh.
-- **Error codes:** Use stable, non-enumerable codes; don't leak internal state.
-
----
-
-## Hint-Ladder Exercises (Part D)
-
-### Exercise D.1 — Complete the Task API contract
-**Task:** Fill in the template with all endpoints, error codes, and at least one request/response example per endpoint.
-
-**Hint 1:** Use the examples from Part C as a reference.
-**Hint 2:** Include pagination for the list endpoint.
-**Hint 3:** Define error codes for each possible failure case.
-
-<details>
-<summary>Solution</summary>
-
-See the complete example in the chapter (expand the "Show a complete example" section).
-
-</details>
-
-### Exercise D.2 — Add filtering and sorting
-**Task:** Extend the list endpoint to support filtering by `done` status and sorting by `created_at`.
-
-**Hint 1:** Add query parameters `done` (boolean) and `sort` (string with `-` for desc).
-**Hint 2:** Document the default sort order.
-**Hint 3:** Validate allowed sort fields to prevent injection.
-
-<details>
-<summary>Solution</summary>
-
-```
-GET /tasks?done=false&sort=-created_at&limit=20&offset=0
-```
-
-Response includes pagination metadata.
-
-</details>
-
----
-
-## Recall Sets — Part D
-
-### 5-Minute Recall
-1. What is contract-first development? (Design doc before code)
-2. What four things must every endpoint have? (Method, path, purpose, success status)
-3. What makes an error code "stable"? (Same code for same error across versions)
-4. Why include request/response examples? (Clarity for consumers, basis for tests)
-5. Where does the contract file live? (`web-lab/task-api-design.md`)
-
-### 5-Hour Recall
-1. Explain the difference between the template and the complete example.
-2. What authentication scheme does the Task API use? (Bearer token)
-3. Which endpoints require pagination metadata? (List endpoints)
-4. What error code for "not the owner"? (`forbidden` / 403)
-
-### 5-Day Recall
-1. How would you extend the contract for a new `priority` field on tasks?
-2. What happens to the contract when you release v2?
-3. Why are examples valuable as contract tests?
-
-### 5-Week Recall
-1. Compare contract-first vs code-first API development.
-2. How do you handle backward-compatible additions to the contract?
-3. What tooling generates client SDKs from the contract?
-
-### 5-Month Recall
-1. Design a process for API contract review and approval.
-2. How would you automate contract validation in CI/CD?
-3. Explain the relationship between the contract, OpenAPI spec, and implementation.
-
----
-
-## Part E — Read the browser’s network tab
-
-The browser is a second pair of eyes. It shows what curl cannot: the full page load, subresources, timing, and JavaScript behavior.
-
-1. Open `https://example.com` (or your local `http://127.0.0.1:8000/`) in your browser.
-2. Press **F12**.
-3. Click **Network**.
-4. Reload the page with **Ctrl+R**.
-5. Click the first document request.
-6. Inspect:
-   - **Headers** → request URL, method, status, response headers.
-   - **Response** → the HTML body.
-   - **Timing** → DNS, connection, TLS, waiting, content download.
-
-Try this on a site you use daily. Notice how many requests one page makes.
-
-> **When to use DevTools:** When a browser request fails but curl works, suspect CORS, cookies, JavaScript, or a browser extension. DevTools shows the difference.
-
-### Checkpoint E
-
-- [ ] I opened the Network tab and inspected a request.
-- [ ] I found the status code and response headers.
-- [ ] I found the timing breakdown.
-- [ ] I can explain why a browser request might fail while curl succeeds.
-
----
-
-## Production Considerations (Part E)
-
-- **DevTools performance panel:** Use for identifying render-blocking resources, long tasks, and layout shifts.
-- **Network throttling:** Test on 3G/4G profiles to simulate real-world conditions.
-- **Cache inspection:** Verify `Cache-Control` headers and service worker behavior in Application tab.
-- **Source maps:** Enable for production debugging; disable in builds for security.
-
-## Security Notes (Part E)
-
-- **Network tab exposure:** All headers, cookies, and tokens are visible; never log secrets in browser.
-- **Mixed content:** DevTools flags insecure resources on HTTPS pages; fix before deploying.
-- **CSP violations:** Check Console for Content Security Policy errors; report-only mode for testing.
-- **Third-party scripts:** Audit Network requests for unexpected domains; use subresource integrity.
-
----
-
-## Hint-Ladder Exercises (Part E)
-
-### Exercise E.1 — Inspect a page load
-**Task:** Open a site you use daily, open DevTools Network tab, reload, and identify the document request, its timing breakdown, and 3 subresources.
-
-**Hint 1:** The first request is usually the HTML document.
-**Hint 2:** Click Timing tab for DNS, TCP, TLS, TTFB, and content download.
-**Hint 3:** Filter by "JS", "CSS", "Img" to find subresource types.
-
-<details>
-<summary>Solution</summary>
-
-1. Open DevTools (F12) → Network tab.
-2. Reload page (Ctrl+R).
-3. Click first row (document).
-4. Timing tab shows: Queueing, DNS, TCP, TLS, Waiting (TTFB), Content Download.
-5. Filter "JS" → find 3 JavaScript files.
-6. Filter "CSS" → find 3 stylesheets.
-7. Filter "Img" → find 3 images.
-
-</details>
-
-### Exercise E.2 — Debug a failed request
-**Task:** Find a request that returned 4xx or 5xx, inspect its headers and response, and explain the failure.
-
-**Hint 1:** Red entries in Network tab indicate failures.
-**Hint 2:** Response tab shows error body; Headers tab shows request/response headers.
-**Hint 3:** Check if it's CORS (no response), auth (401/403), or server error (500).
-
-<details>
-<summary>Solution</summary>
-
-1. Filter for failed requests (red).
-2. Click one → Headers → check status code.
-3. Response tab → read error message.
-4. If CORS: no response body, check Console for CORS error.
-5. If 401: missing/invalid token.
-6. If 500: server bug, check server logs.
-
-</details>
-
-### Exercise E.3 — Compare curl vs browser
-**Task:** Request the same URL with curl and in browser DevTools; compare headers and timing.
-
-**Hint 1:** Browser sends cookies, referer, accept-language automatically.
-**Hint 2:** curl sends minimal headers unless specified.
-**Hint 3:** Timing differences due to TLS session reuse, HTTP/2, caching.
-
-<details>
-<summary>Solution</summary>
-
-```bash
-curl -v https://example.com
-```
-
-Compare with DevTools Network → first request → Headers.
-Note differences in: Cookie, Referer, Accept-Language, User-Agent, Accept-Encoding.
-
-</details>
-
----
-
-## Recall Sets — Part E
-
-### 5-Minute Recall
-1. What key does DevTools show for timing breakdown? (Timing tab)
-2. What does TTFB stand for? (Time To First Byte)
-3. What filter shows only JavaScript requests? (JS)
-4. What color indicates a failed request? (Red)
-5. What header does the browser send that curl does not by default? (Cookie, Referer, Accept-Language)
-
-### 5-Hour Recall
-1. Explain the difference between "Waiting (TTFB)" and "Content Download" in timing.
-2. How do you inspect response headers in DevTools?
-3. What does the "Initiator" column tell you?
-4. How can you simulate slow network in DevTools?
-5. Why might a request succeed in curl but fail in browser?
-
-### 5-Day Recall
-1. Walk through using DevTools to debug a CORS error.
-2. How do you verify cache behavior (memory vs disk vs service worker)?
-3. What is the difference between "Disable cache" and hard reload?
-
-### 5-Week Recall
-1. Design a DevTools-based workflow for performance regression testing.
-2. Explain how to use the Performance panel to find long tasks blocking the main thread.
-3. How would you audit third-party scripts loaded on a page?
-
-### 5-Month Recall
-1. Build a checklist for a production DevTools audit (security, performance, accessibility).
-2. Explain how the Network tab timing maps to curl's `-w` timing variables.
-3. How do you debug a service worker cache issue?
+| **HTTP/2 or HTTP/3** | Many parallel requests, mobile or lossy networks | A legacy client or middlebox cannot negotiate it |
+| **`Cache-Control: public`** | Static assets or shared, non-user-specific data | Responses contain personal or authenticated data |
+| **`no-store`** | Secrets, tokens, and sensitive account data | The response is safe to reuse and you need speed |
+| **ETag revalidation** | Large or changing resources that clients refetch | Every response is unique or tiny |
+| **Edge rate limiting** | Coarse protection against floods and abuse | You need per-user or per-tenant business limits (add app-level too) |
+| **Application rate limiting** | Fairness, quotas, and per-account limits | You only need blunt volumetric protection |
+| **Short polling** | Updates are infrequent and simplicity wins | You need low latency or many clients |
+| **SSE** | One-way live updates over HTTP | The client must push messages back continuously |
+| **WebSockets** | Bidirectional, low-latency interaction | A simple request/response or one-way stream is enough |
+| **Forward proxy** | Client egress control, filtering, or anonymity | You control the server and need routing or TLS termination |
+| **Reverse proxy** | TLS, routing, load balancing, caching, rate limits | You are debugging a single local process |
+| **RFC 9457 problem details** | Public APIs need consistent, machine-readable errors | An internal script only needs a status code |
 
 ---
 
@@ -1833,7 +1283,9 @@ Look up `github.com` and `example.com`. What addresses do you get? Why might the
 <details>
 <summary>Show solution</summary>
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 nslookup github.com
 nslookup example.com
 ```
@@ -1855,7 +1307,9 @@ Check whether `github.com` accepts connections on ports `443` and `80`.
 <details>
 <summary>Show solution</summary>
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 Test-NetConnection github.com -Port 443 -InformationLevel Quiet
 Test-NetConnection github.com -Port 80 -InformationLevel Quiet
 ```
@@ -1863,7 +1317,7 @@ Test-NetConnection github.com -Port 80 -InformationLevel Quiet
 | Shell | Command |
 |---|---|
 | PowerShell | `Test-NetConnection github.com -Port 443 -InformationLevel Quiet` |
-| CMD | `Test-NetConnection github.com -Port 443 -InformationLevel Quiet` |
+| CMD | `curl.exe -v --connect-timeout 5 https://github.com` |
 | Git Bash | `nc -zv github.com 443` (or `timeout 1 bash -c "cat < /dev/null > /dev/tcp/github.com/443"`) |
 
 `True` means the TCP connection succeeded. Port `80` may still redirect to `443`. A successful TCP connection does not prove the HTTP response is correct.
@@ -1877,7 +1331,9 @@ Fetch `https://httpbin.org/get` and find the `Host`, `User-Agent`, and `method` 
 <details>
 <summary>Show solution</summary>
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 curl.exe -s https://httpbin.org/get | python -m json.tool
 ```
 
@@ -1908,7 +1364,9 @@ POST `{"title":"Learn HTTP","done":false}` to `https://httpbin.org/post`. Confir
 <details>
 <summary>Show solution</summary>
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"title":"Learn HTTP","done":false}' | python -m json.tool
 ```
 
@@ -1941,32 +1399,24 @@ Request these status codes and record the output: `200`, `201`, `204`, `400`, `4
 <details>
 <summary>Show solution</summary>
 
-```bash
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/200
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/201
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/204
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/400
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/401
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/403
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/404
-curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/500
+RUN IN: PowerShell
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/200
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/201
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/204
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/400
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/401
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/403
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/404
+curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/500
 ```
 
 | Shell | Command (example for 200) |
 |---|---|
-| PowerShell | `curl.exe -s -o NUL -w "%{http_code}\`n" https://httpbin.org/status/200` |
-| CMD | `curl.exe -s -o NUL -w "%{http_code}
-" https://httpbin.org/status/200` |
-| Git Bash | `curl -s -o /dev/null -w "%{http_code}
-" https://httpbin.org/status/200` |
+| PowerShell | `curl.exe -s -o NUL -w '%{http_code}\n' https://httpbin.org/status/200` |
+| CMD | `curl.exe -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/200` |
+| Git Bash | `curl -s -o /dev/null -w "%{http_code}\n" https://httpbin.org/status/200` |
 
 Expected: the same code you requested, one per line. The status code is the server’s summary of the result.
 
@@ -1979,19 +1429,18 @@ Inspect `https://httpbin.org/redirect/1` without following it, then follow `http
 <details>
 <summary>Show solution</summary>
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 curl.exe -s -I https://httpbin.org/redirect/1
-curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}
-" https://httpbin.org/redirect/2
+curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2
 ```
 
 | Shell | Command |
 |---|---|
-| PowerShell | `curl.exe -s -I https://httpbin.org/redirect/1` / `curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\`n" https://httpbin.org/redirect/2` |
-| CMD | `curl.exe -s -I https://httpbin.org/redirect/1` / `curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}
-" https://httpbin.org/redirect/2` |
-| Git Bash | `curl -s -I https://httpbin.org/redirect/1` / `curl -s -L -o /dev/null -w "%{http_code} %{num_redirects}
-" https://httpbin.org/redirect/2` |
+| PowerShell | `curl.exe -s -I https://httpbin.org/redirect/1` / `curl.exe -s -L -o NUL -w '%{http_code} %{num_redirects}\n' https://httpbin.org/redirect/2` |
+| CMD | `curl.exe -s -I https://httpbin.org/redirect/1` / `curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2` |
+| Git Bash | `curl -s -I https://httpbin.org/redirect/1` / `curl -s -L -o /dev/null -w "%{http_code} %{num_redirects}\n" https://httpbin.org/redirect/2` |
 
 The first shows `302 Found` and a `location` header. The second shows `200 2`: two redirects followed, ending in success.
 
@@ -2006,7 +1455,9 @@ Start a local server, request the page, and find the request line in the server 
 
 Terminal 1:
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -2018,7 +1469,9 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Terminal 2:
 
-```bash
+RUN IN: PowerShell
+
+```powershell
 curl.exe -i http://127.0.0.1:8000/
 ```
 
@@ -2126,17 +1579,18 @@ Design a JSON error for a missing `title`.
 
 ```json
 {
-  "error": {
-    "code": "validation_error",
-    "message": "The request body is invalid.",
-    "details": [
-      {"field": "title", "issue": "must not be empty"}
-    ]
-  }
+  "type": "https://example.com/problems/validation-error",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "The request body contains invalid fields.",
+  "instance": "/v1/tasks",
+  "errors": [
+    {"field": "title", "message": "must not be empty"}
+  ]
 }
 ```
 
-Use the same shape for every error so clients can handle it consistently.
+Use `Content-Type: application/problem+json` and the same shape for every error so clients can handle it consistently.
 
 </details>
 
@@ -2178,6 +1632,10 @@ Answer with the book closed.
 10. What is CORS, and why does it only affect browsers?
 11. What is a CDN, and why does it change DNS answers?
 12. Why should you version an API?
+13. How do `ETag` and `If-None-Match` produce a `304`?
+14. Why does a rate limit return `429`, and what header helps clients back off?
+15. What shape does an RFC 9457 problem response use?
+16. When would you choose SSE over WebSockets?
 
 <details>
 <summary>Show answers</summary>
@@ -2194,6 +1652,10 @@ Answer with the book closed.
 10. A browser rule that blocks cross-origin JavaScript requests unless the server allows them.
 11. A CDN caches content at edge servers; DNS may return the nearest edge IP, which varies by location and load.
 12. So clients can keep working while you change the API, and so you can retire old behavior deliberately.
+13. The server returns an `ETag`; the client sends it in `If-None-Match`; the server returns `304 Not Modified` when it still matches.
+14. The client exceeded its budget; `Retry-After` tells it when to retry.
+15. `type`, `title`, `status`, `detail`, and `instance`, served as `application/problem+json`.
+16. When updates flow only from server to client and you want a simple HTTP stream with built-in reconnect.
 
 </details>
 
@@ -2208,6 +1670,7 @@ Answer with the book closed.
 | Day 7 | Explain safe vs idempotent and give one example of each. |
 | Day 14 | Design CRUD endpoints for a new resource from memory. |
 | Day 30 | Explain REST, CORS, and idempotency to someone else. |
+| Day 60 | Trace a URL through DNS, TCP, TLS, HTTP, caching, and a reverse proxy; then design the error, rate-limit, and real-time strategy for a small API. |
 
 ---
 
@@ -2243,9 +1706,11 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 | Follow redirects | `curl.exe -L https://example.com` | `curl.exe -L https://example.com` | `curl -L https://example.com` |
 | Use a specific method | `curl.exe -X POST <url>` | `curl.exe -X POST <url>` | `curl -X POST <url>` |
 | Add a header | `curl.exe -H "Content-Type: application/json" <url>` | `curl.exe -H "Content-Type: application/json" <url>` | `curl -H "Content-Type: application/json" <url>` |
-| Send a body | `curl.exe -d '{"key":"value"}' <url>` | `curl.exe -d "{\"key\":\"value\"}" <url>` | `curl -d '{"key":"value"}' <url>` |
+| Send a body | `curl.exe -d '{"key":"value"}' <url>` | `curl.exe -d @body.json <url>` | `curl -d '{"key":"value"}' <url>` |
 | Discard the body | `curl.exe -o NUL <url>` | `curl.exe -o NUL <url>` | `curl -o /dev/null <url>` |
-| Print the status code | `curl.exe -w "%{http_code}\`n" <url>` | `curl.exe -w "%{http_code}\n" <url>` | `curl -w "%{http_code}\n" <url>` |
+| Print the status code | `curl.exe -w '%{http_code}\n' <url>` | `curl.exe -w "%{http_code}\n" <url>` | `curl -w "%{http_code}\n" <url>` |
+
+> **CMD quoting:** nested JSON quotes are fragile in CMD. Put the body in `body.json` and use `curl.exe -d @body.json <url>`.
 
 ### Status codes
 
@@ -2287,8 +1752,8 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 | Action | PowerShell | CMD | Git Bash |
 |---|---|---|---|
 | DNS lookup | `nslookup example.com` | `nslookup example.com` | `nslookup example.com` |
-| DNS lookup with record details | `Resolve-DnsName example.com` | `Resolve-DnsName example.com` | `dig example.com` |
-| TCP port check | `Test-NetConnection example.com -Port 443` | `Test-NetConnection example.com -Port 443` | `nc -zv example.com 443` |
+| DNS lookup with record details | `Resolve-DnsName example.com` | `nslookup -type=MX example.com` | `dig example.com` |
+| TCP port check | `Test-NetConnection example.com -Port 443` | `powershell -NoProfile -Command "Test-NetConnection example.com -Port 443"` | `nc -zv example.com 443` |
 | ICMP reachability | `ping -n 2 example.com` | `ping -n 2 example.com` | `ping -c 2 example.com` |
 | See DNS, TCP, TLS, and HTTP | `curl.exe -v https://example.com` | `curl.exe -v https://example.com` | `curl -v https://example.com` |
 
@@ -2314,6 +1779,10 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 | [REST API Tutorial](https://restfulapi.net/) | Resource modeling and HTTP semantics | Beginner–Intermediate |
 | [curl manual](https://curl.se/docs/manpage.html) | Every curl flag used in this chapter and more | Intermediate |
 | [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) | The authoritative HTTP specification | Advanced |
+| [MDN — HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching) | `Cache-Control`, ETags, and revalidation | Intermediate |
+| [RFC 9457 — Problem Details](https://www.rfc-editor.org/rfc/rfc9457) | Standard error responses for HTTP APIs | Intermediate |
+| [MDN — Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) | One-way real-time streams over HTTP | Intermediate |
+| [MDN — WebSockets](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API) | Bidirectional real-time connections | Intermediate |
 
 ## What just happened
 
@@ -2325,8 +1794,12 @@ You learned the full path of a web request:
 - TLS encrypts and authenticates it.
 - HTTP carries a request and a response.
 - Status codes summarize the result.
+- Caching uses `Cache-Control`, `ETag`, and `304` to avoid repeated downloads.
+- NAT, firewalls, and forward/reverse proxies shape how traffic reaches a service.
+- Rate limits and `429` protect availability.
 - REST organizes resources around URLs and methods.
 - Idempotency makes retries safe.
+- Polling, SSE, and WebSockets cover different real-time needs.
 
 You also built a `web-lab` with a local server, real curl experiments, and a written API contract.
 

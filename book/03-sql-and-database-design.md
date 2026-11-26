@@ -1,6 +1,6 @@
 # 03 — SQL and Relational Database Design
 
-> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → **03 SQL & Database Design** → 04 PostgreSQL Engineering
+> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → **03 SQL & Database Design** → 04 PostgreSQL Engineering
 >
 > **Roadmap reference:** [Part 3 — SQL and Relational Database Design](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design)
 
@@ -84,12 +84,26 @@ The database is the last line of defense. It is also the source of truth for rel
 | **Connection string** | The address and credentials for a database | `postgresql://app:app@localhost:5433/app` |
 | **Seed data** | Sample rows used for development and tests | 4 users, 5 tasks |
 
+## Analogies
+
+| Concept | Analogy |
+|---|---|
+| **Table** | A spreadsheet tab: columns are fields, rows are records. |
+| **Primary key** | A student ID that identifies exactly one student. |
+| **Foreign key** | A reference on a form that says “this row belongs to student ID 42.” |
+| **Junction table** | An attendance sheet that records one student-and-class pair per row. |
+| **Normalization** | Sorting a messy closet into labeled bins so each item lives in one place. |
+| **Index** | The index at the back of a book: a shortcut to the page you need. |
+| **Transaction** | A bank transfer: debit and credit either both happen or neither does. |
+| **Soft delete** | A recycle bin: the row is hidden from normal queries but can be restored. |
+
 ## Before you start
 
 You need:
 
 - Completed [00 Setup](00-setup.md), including PostgreSQL with Docker Compose.
 - Completed [02 Git & First Deployment](02-git-and-first-deployment.md).
+- Completed [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) for the shell and permissions vocabulary.
 - Docker Desktop running.
 - The `backend-journey` folder with `docker-compose.yml`.
 - PowerShell open.
@@ -281,6 +295,18 @@ Normalization removes redundancy and update anomalies.
 | **1NF** | Atomic values, no repeating groups | Split `tags = "a,b,c"` into a tag table |
 | **2NF** | 1NF + no partial dependency on part of a composite key | Move attributes that depend on only one key column |
 | **3NF** | 2NF + no transitive dependency (non-key → non-key) | Move `city → country` into its own table |
+| **BCNF** | Every determinant is a candidate key | Split so every column that determines another is a key |
+
+**BCNF in plain English.** A determinant is a column (or set of columns) whose value determines another column. BCNF says every such determinant must be a candidate key. Most 3NF schemas in this course are already BCNF. BCNF matters when a non-key column determines part of a candidate key.
+
+Example: suppose `(student_id, subject)` is a candidate key, but `teacher_id` determines `subject`. Then `teacher_id` is a determinant that is not a candidate key, so the table is in 3NF but not BCNF. Split it:
+
+```text
+teacher_subjects(teacher_id, subject)
+student_teachers(student_id, teacher_id)
+```
+
+Do not chase BCNF for its own sake. Normalize until update anomalies disappear, then stop and measure.
 
 **Unnormalized example:**
 
@@ -311,7 +337,7 @@ order_items(order_id, product_id, quantity, unit_price_cents)
 - [ ] I can read the Task API ERD.
 - [ ] I know where the foreign key goes in a 1:N relationship.
 - [ ] I can explain why `task_tags` exists.
-- [ ] I can explain 1NF, 2NF, and 3NF in one sentence each.
+- [ ] I can explain 1NF, 2NF, 3NF, and BCNF in one sentence each.
 
 ### Active recall — Part A
 
@@ -327,7 +353,7 @@ Answer with the book closed.
 **Conceptual (5)**
 6. Why does a many-to-many relationship need a junction table?
 7. What is the difference between a natural key and a surrogate key?
-8. Why is 3NF important?
+8. Why is 3NF important, and when do you need BCNF?
 9. When might you choose `BIGINT` over `UUID` for a primary key?
 10. What is the difference between `INNER JOIN` and `LEFT JOIN`?
 
@@ -1588,6 +1614,19 @@ From the roadmap:
 - Unique project name per owner.
 - Seed realistic data.
 
+### Audit columns
+
+Audit columns answer “when did this change, and who changed it?” Add them deliberately:
+
+| Column | Purpose | Typical default |
+|---|---|---|
+| `created_at` | When the row was inserted | `TIMESTAMPTZ NOT NULL DEFAULT now()` |
+| `updated_at` | When the row last changed | `TIMESTAMPTZ NOT NULL DEFAULT now()`; app or trigger updates it |
+| `deleted_at` | Soft-delete marker | `TIMESTAMPTZ` nullable |
+| `created_by` / `updated_by` | Who changed the row | UUID FK to `users(id)`, nullable for system actions |
+
+`tasks` already has `created_at`, `updated_at`, and `deleted_at`. In a real system, update `updated_at` in the application or with a trigger; do not trust the client to send it. Audit columns cost storage and write time, so add them where history and debugging matter, not blindly to every table.
+
 ### G.2 Why these choices
 
 | Decision | Reason | Trade-off |
@@ -1623,6 +1662,18 @@ ADD COLUMN assignee_id UUID REFERENCES users(id) ON DELETE SET NULL;
 ```
 
 `ON DELETE SET NULL` keeps the task but clears the assignee when that user is deleted.
+
+`ON UPDATE CASCADE` is the update-side counterpart. It propagates a change to a referenced key:
+
+```sql
+-- Rare with immutable UUID keys; useful when a natural key can change.
+ALTER TABLE tasks
+ADD CONSTRAINT tasks_project_id_fkey
+FOREIGN KEY (project_id) REFERENCES projects(id)
+ON UPDATE CASCADE;
+```
+
+> **Prefer immutable keys.** Surrogate UUIDs rarely change, so `ON UPDATE CASCADE` is usually unnecessary. If a natural key can change, cascade the update deliberately and test it; otherwise use `ON UPDATE RESTRICT` and force an explicit migration.
 
 ### G.4 Normalization check
 
@@ -1841,6 +1892,29 @@ Answer with the book closed.
 | **`ON DELETE CASCADE`** | Child rows have no meaning without the parent | Deleting a parent would destroy business-critical records |
 | **`JSONB`** | Truly dynamic attributes | Core fields that need constraints and joins |
 | **Denormalization** | Measured read bottleneck | You are guessing about performance |
+
+---
+
+## Production considerations
+
+- **Migrations are code.** Use versioned migrations (Alembic in Part 5), review them, and run them in staging before production. Prefer expand–contract changes over destructive rewrites.
+- **Back up before you change.** Test restores, not just backups. Know your RPO/RTO and keep backups encrypted.
+- **Connection pooling.** Use a pool (PgBouncer, SQLAlchemy pool) and set limits; unbounded connections exhaust PostgreSQL.
+- **Constraints belong in the database.** Do not rely only on application validation; enforce `NOT NULL`, `UNIQUE`, `CHECK`, and foreign keys.
+- **Index deliberately.** Add indexes for real query patterns, check `EXPLAIN (ANALYZE, BUFFERS)`, and watch write cost.
+- **Monitor the database.** Track slow queries, locks, bloat, replication lag, disk, and connection saturation.
+- **Separate environments.** Never seed production with development data; use migrations and controlled reference data.
+- **Tenant isolation.** Scope every query by `tenant_id`; consider RLS as defense in depth.
+
+## Security notes
+
+- **Least privilege.** The application role is not a superuser. Grant only the DML/DDL it needs; keep admin roles separate.
+- **Parameterized queries.** Never interpolate user input into SQL. Use driver parameters or an ORM that binds values.
+- **Protect secrets.** Database passwords belong in a secrets manager or environment variables, never in Git.
+- **Encrypt in transit and at rest.** Require TLS for remote connections; encrypt backups and disks.
+- **Minimize PII.** Store only what you need, restrict access, and define retention and deletion rules.
+- **Audit access.** Log privileged changes and failed authentication; alert on unusual access patterns.
+- **Test tenant boundaries.** Add tests that prove one tenant cannot read or mutate another tenant’s rows.
 
 ---
 
@@ -2415,6 +2489,7 @@ Answer with the book closed.
 | Day 7 | Write five queries: join, left join, aggregate, anti-join, many-to-many. |
 | Day 14 | Explain 1NF, 2NF, and 3NF using your own example. |
 | Day 30 | Review the schema when you write SQLAlchemy models in Part 5. |
+| Day 60 | Design a new schema from requirements, then compare it with the Task API schema and explain every key and constraint. |
 
 ---
 

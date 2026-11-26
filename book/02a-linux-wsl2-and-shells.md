@@ -30,6 +30,20 @@
 | **Agent** | `ssh-agent` holds decrypted keys in memory | Avoids re-typing passphrases |
 | **Known hosts** | `~/.ssh/known_hosts` — server fingerprints you trust | Prevents MITM attacks |
 
+## Analogies
+
+| Concept | Analogy |
+|---|---|
+| **WSL2** | A dual-passport system: you live in Windows but carry a Linux passport for server work. |
+| **Linux filesystem** | A single tree with `/` as the trunk; every disk and device is a branch. |
+| **Permissions** | A building pass: read means look, write means change, execute means enter or run. |
+| **Users and groups** | A team badge: your user identity plus the groups that grant shared access. |
+| **Process** | A running recipe: the program is the recipe, the process is the cook actively making it. |
+| **Signal** | A tap on the shoulder: `SIGTERM` asks politely, `SIGKILL` removes you immediately. |
+| **Environment variable** | A sticky note on the shell’s monitor that child programs can read. |
+| **Pipe** | A conveyor belt that carries one command’s output into the next command’s input. |
+| **SSH key pair** | A padlock you share and the only physical key that opens it, which stays with you. |
+
 ## Before you start
 
 You need:
@@ -37,7 +51,7 @@ You need:
 - Completed [00 Setup](00-setup.md) (Docker, Git, Python via uv).
 - Windows 10/11 with virtualization enabled in BIOS/UEFI.
 - Administrator access on your machine.
-- About 1–2 hours.
+- About 2–3 hours.
 
 Verify virtualization:
 
@@ -56,6 +70,8 @@ systeminfo | findstr /C:"Hyper-V"
 WSL2 is not just a compatibility layer; it is a full Linux kernel running inside a lightweight Hyper-V virtual machine, managed by Windows.
 
 ### Installation
+
+RUN IN: PowerShell
 
 ```powershell
 # PowerShell (Admin)
@@ -105,7 +121,7 @@ graph TD
 
 ### Production & Security
 
-- **Production**: Always develop in the Linux filesystem (not `/mnt/c/Users/...`) for 10x faster disk I/O.
+- **Production**: Always develop in the Linux filesystem (not `/mnt/c/Users/...`); cross-VM file access is substantially slower, especially for many small files.
 - **Security**: WSL2 is isolated; treat the Linux VM as a separate, hardened server instance.
 
 ### Checkpoint A
@@ -196,10 +212,57 @@ Example: `rwxr-xr-x` = 755 = owner can do anything, group/others can read/execut
 | Show inode | `ls -i` | N/A |
 | Disk usage | `df -h` / `du -sh` | `Get-PSDrive` |
 
+### B.4 Users and groups
+
+Linux identifies you by a numeric user ID (UID) and group ID (GID). Groups grant shared access without sharing passwords.
+
+| Command | What it answers |
+|---|---|
+| `whoami` | Which user am I? |
+| `id` | My UID, GID, and group memberships |
+| `groups` | Which groups can I use? |
+| `getent passwd "$USER"` | My entry in the user database |
+| `getent group sudo` | Who belongs to the `sudo` group? |
+| `sudo command` | Run one command with elevated privileges |
+
+Key files: `/etc/passwd` lists users (not passwords), `/etc/group` lists groups, and `/etc/sudoers` controls who may use `sudo`. Prefer adding a user to a group over granting broad `sudo` access. Never edit `/etc/sudoers` directly; use `sudo visudo`, which validates syntax before saving.
+
+### B.5 Processes and signals
+
+A process is a running program with a PID. A signal is a message sent to a process.
+
+| Command | Purpose |
+|---|---|
+| `ps aux` | Snapshot every process |
+| `top` or `htop` | Live process and resource view |
+| `pgrep -af python` | Find processes by name |
+| `kill -TERM <pid>` | Ask a process to stop gracefully (`SIGTERM`) |
+| `kill -KILL <pid>` | Force-stop immediately (`SIGKILL`); last resort |
+| `command &` | Start a job in the background |
+| `jobs`, `fg`, `bg` | List, foreground, or background shell jobs |
+| `nohup command &` | Keep running after the terminal closes |
+
+`SIGTERM` lets a program clean up: close connections, flush logs, finish a transaction. `SIGKILL` cannot be caught, so use it only when graceful shutdown fails. For services managed by `systemd`, use `systemctl status`, `systemctl restart`, and `journalctl -u <service>` instead of killing PIDs by hand.
+
+### B.6 Linux networking basics
+
+| Command | Purpose |
+|---|---|
+| `ip -br addr` | Show network interfaces and addresses |
+| `ss -tulpn` | Show listening TCP/UDP ports and owning processes |
+| `curl -I http://localhost:8000` | Inspect an HTTP response |
+| `ping -c 3 example.com` | Test basic reachability |
+| `getent hosts example.com` | Resolve a hostname via the system resolver |
+| `cat /etc/hosts` | Local hostname overrides |
+
+`127.0.0.1` means “this machine only.” `0.0.0.0` means “listen on every interface,” which is what a Docker-published port or a server needs. A service bound to `127.0.0.1` inside a container is not reachable from the host unless the container publishes the port. If a port is already in use, `ss -tulpn` shows which process owns it.
+
 ### Production & Security
 
 - **Production**: World-writable files (`chmod 777`) are a critical finding. Never do this.
+- **Production**: Run application processes as a non-root user; grant only the group access they need.
 - **Security**: Use `chmod 600` for SSH private keys. Use `chmod 700` for `~/.ssh`.
+- **Security**: Bind databases and admin services to `127.0.0.1` unless they must be public, and use a firewall for anything exposed.
 
 ### Checkpoint B
 
@@ -207,6 +270,9 @@ Example: `rwxr-xr-x` = 755 = owner can do anything, group/others can read/execut
 - [ ] You can explain `rwxr-xr-x` (755).
 - [ ] You can change a script to executable with `chmod +x`.
 - [ ] You know why `~/.ssh/id_ed25519` must be `600`.
+- [ ] You can explain the difference between a UID and a GID.
+- [ ] You can find a process and stop it gracefully with `SIGTERM`.
+- [ ] You can explain why `0.0.0.0` and `127.0.0.1` are different.
 
 ### Active recall — Part B
 
@@ -251,6 +317,8 @@ Public key cryptography allows you to authenticate without passwords.
 
 ### C.2 Use the agent
 
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 # Start agent and add key (run once per session)
 eval "$(ssh-agent -s)"
@@ -258,6 +326,8 @@ ssh-add ~/.ssh/id_ed25519
 ```
 
 Add to `~/.bashrc` for persistence:
+
+RUN IN: WSL2 Ubuntu (Bash)
 
 ```bash
 if [ -z "$SSH_AUTH_SOCK" ]; then
@@ -267,6 +337,8 @@ fi
 ```
 
 ### C.3 Verify
+
+RUN IN: WSL2 Ubuntu (Bash)
 
 ```bash
 ssh -T git@github.com
@@ -343,6 +415,8 @@ Automate repetitive tasks with `.sh` scripts.
 
 ### D.1 Your first script
 
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 #!/usr/bin/env bash
 # psql-manager.sh — Connect to the Task API database
@@ -352,7 +426,7 @@ set -euo pipefail  # Exit on error, unset var, pipe fail
 DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-5433}"
 DB_USER="${DB_USER:-app}"
-DB_NAME="${DB_NAME:-taskapi}"
+DB_NAME="${DB_NAME:-app}"
 
 echo "Connecting to $DB_NAME on $DB_HOST:$DB_PORT as $DB_USER..."
 psql "postgresql://$DB_USER@$DB_HOST:$DB_PORT/$DB_NAME"
@@ -373,6 +447,8 @@ Save as `psql-manager.sh`, then `chmod +x psql-manager.sh`, then `./psql-manager
 
 Create `run-psql.ps1` in your Windows project:
 
+RUN IN: PowerShell
+
 ```powershell
 # run-psql.ps1
 wsl -d Ubuntu --cd ~/projects/backend-journey ./psql-manager.sh
@@ -380,10 +456,115 @@ wsl -d Ubuntu --cd ~/projects/backend-journey ./psql-manager.sh
 
 Now run `.\run-psql.ps1` from PowerShell to drop into `psql` inside WSL2.
 
+### D.4 Environment variables and `PATH`
+
+Environment variables are key-value pairs inherited by child processes. They configure behavior without editing code.
+
+RUN IN: WSL2 Ubuntu (Bash)
+
+```bash
+export APP_ENV=development
+export DATABASE_URL="postgresql://app:app@localhost:5433/app"
+printenv APP_ENV
+env | grep '^APP_'
+```
+
+- `export` makes a variable available to child processes.
+- A plain `VAR=value` lasts only for the current shell session unless exported.
+- `VAR=value command` applies the variable to one command only.
+- `PATH` is a colon-separated list of directories searched for commands. `which python` shows which executable wins.
+- Put durable, non-secret settings in `~/.bashrc`; keep secrets in a secret manager or an untracked `.env` file.
+- `source ~/.bashrc` reloads the file in the current shell.
+
+Windows shells use different syntax:
+
+| Shell | Read | Set (current session) | Persist |
+|---|---|---|---|
+| Bash / Git Bash | `$APP_ENV` | `export APP_ENV=dev` | `~/.bashrc` |
+| PowerShell | `$env:APP_ENV` | `$env:APP_ENV = "dev"` | `$PROFILE` |
+| CMD | `%APP_ENV%` | `set APP_ENV=dev` | `setx APP_ENV dev` |
+
+### D.5 Quoting, line continuation, and path separators
+
+| Shell | Variable | Line continuation | Path separator | Quoting notes |
+|---|---|---|---|---|
+| Bash / Git Bash | `$VAR` | `\` at end of line | `/` | Single quotes are literal; double quotes allow expansion |
+| PowerShell | `$env:VAR` | Backtick `` ` `` at end of line | `\` | Single quotes literal; double quotes expand |
+| CMD | `%VAR%` | `^` at end of line | `\` | Double quotes group arguments; expansion still occurs |
+
+Rules that prevent most shell bugs:
+
+- Quote variables: use `"$file"`, not `$file`, so spaces and glob characters stay literal.
+- Prefer single quotes when you want no expansion: `grep 'error: [0-9]' log.txt`.
+- Use `"$@"` to forward arguments without breaking on spaces.
+- Inside WSL, use Linux paths (`/home/you/project`); Windows paths (`C:\Users\...`) need translation or `/mnt/c/Users/...`.
+- In PowerShell, `\` is a path separator, not an escape character; use backtick for escaping and continuation.
+- Avoid copying commands between shells without translating variables, paths, and quoting.
+
+### D.6 Pipes, redirection, and file descriptors
+
+Every process has three standard streams: stdin (`0`), stdout (`1`), and stderr (`2`).
+
+| Operator | Meaning | Example |
+|---|---|---|
+| `\|` | Send stdout to another command | `ps aux \| grep python` |
+| `>` | Overwrite a file with stdout | `echo hello > out.txt` |
+| `>>` | Append stdout to a file | `echo world >> out.txt` |
+| `2>` | Redirect stderr | `command 2> error.log` |
+| `2>&1` | Send stderr to the same place as stdout | `command > all.log 2>&1` |
+| `<` | Read stdin from a file | `psql app < seed.sql` |
+| `tee` | Write to a file and stdout | `command \| tee output.log` |
+| `xargs` | Build arguments from stdin | `find . -name '*.py' \| xargs wc -l` |
+| `/dev/null` | Discard output | `command > /dev/null 2>&1` |
+
+Pipelines fail in subtle ways. `set -o pipefail` makes the pipeline return the first failing command’s status, not just the last command’s status. That is why `set -euo pipefail` is the default for serious scripts.
+
+### D.7 Package management
+
+Ubuntu uses `apt` and `dpkg`. Install system tools with `apt`; install Python packages with `uv` or a virtual environment, never with `sudo pip`.
+
+RUN IN: WSL2 Ubuntu (Bash)
+
+```bash
+sudo apt update
+sudo apt install -y ripgrep jq
+apt list --installed | grep ripgrep
+dpkg -l | grep jq
+```
+
+- `apt update` refreshes package indexes; it does not upgrade installed packages.
+- `apt upgrade` upgrades packages; review the list before confirming on a server.
+- Prefer official repositories and pinned versions in production.
+- Do not run `sudo pip install`; it can overwrite system Python packages. Use `uv` in the project.
+
+### D.8 Line endings and cross-boundary permissions
+
+Windows uses CRLF (`\r\n`); Linux uses LF (`\n`). A Bash script with CRLF fails with `/bin/bash^M: bad interpreter`.
+
+- Check a file with `file script.sh` or `sed -n '1p' script.sh | od -c`.
+- Convert with `sed -i 's/\r$//' script.sh` or change the editor status bar from CRLF to LF.
+- Commit a `.gitattributes` file so Git normalizes endings:
+
+```gitattributes
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+```
+
+Permissions across boundaries are also different:
+
+- Files under `/mnt/c` are governed by Windows ACLs; Linux `chmod` may appear to succeed but have limited effect.
+- Docker bind mounts preserve host UID/GID. A container running as a non-root user may be unable to write files created by your WSL user, or may create root-owned files on the host.
+- Fix ownership deliberately (`sudo chown -R "$USER":"$USER" .`) or use named volumes for database data.
+- Never “fix” permission errors with `chmod 777`; it grants write access to every user.
+- Mount configuration read-only where possible (`:ro`) and keep secrets out of bind-mounted directories.
+
 ### Production & Security
 
 - **Production**: Use `set -euo pipefail` in every script. Validate inputs. Never `eval` untrusted data.
+- **Production**: Commit `.gitattributes`, use LF for shell scripts, and test scripts in the same shell they will run in CI.
 - **Security**: Scripts that handle secrets should read from environment variables or secret managers, not hardcode values.
+- **Security**: Do not run `sudo pip`; isolate Python dependencies with `uv` or a virtual environment. Treat Docker bind-mount ownership as a security boundary.
 
 ### Checkpoint D
 
@@ -391,6 +572,9 @@ Now run `.\run-psql.ps1` from PowerShell to drop into `psql` inside WSL2.
 - [ ] You can run it with `./psql-manager.sh` from WSL2.
 - [ ] You created `run-psql.ps1` and ran it from PowerShell.
 - [ ] You can explain what `set -euo pipefail` does.
+- [ ] You can export an environment variable and explain how `PATH` resolves commands.
+- [ ] You can redirect stdout and stderr, and explain why `2>&1` works.
+- [ ] You can prevent CRLF failures with `.gitattributes`.
 
 ### Active recall — Part D
 
@@ -459,6 +643,8 @@ Run `wsl -l -v` in PowerShell. Look for Ubuntu with VERSION 2. If it says 1, run
 <details>
 <summary>Full solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 wsl -l -v
 # Expected output:
@@ -487,6 +673,8 @@ Use `mkdir -p`, `cd`, and `touch`. Stay in `~`, not `/mnt/c`.
 <details>
 <summary>Full solution</summary>
 
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 mkdir -p ~/projects/backend-journey
 cd ~/projects/backend-journey
@@ -509,6 +697,8 @@ Create a file with a shebang and `echo`, then `chmod +x`, then run with `./`.
 
 <details>
 <summary>Hint 2 — specific approach</summary>
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 cat > hello.sh << 'EOF'
 #!/usr/bin/env bash
@@ -521,6 +711,8 @@ chmod +x hello.sh
 
 <details>
 <summary>Full solution</summary>
+
+RUN IN: WSL2 Ubuntu (Bash)
 
 ```bash
 cat > hello.sh << 'EOF'
@@ -546,6 +738,8 @@ Run `ssh-keygen -t ed25519 -C "your@email.com"`, accept defaults, add passphrase
 
 <details>
 <summary>Hint 2 — specific approach</summary>
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 ssh-keygen -t ed25519 -C "your@email.com"
 # Press Enter for default file, enter passphrase
@@ -556,6 +750,8 @@ cat ~/.ssh/id_ed25519.pub
 
 <details>
 <summary>Full solution</summary>
+
+RUN IN: WSL2 Ubuntu (Bash)
 
 ```bash
 ssh-keygen -t ed25519 -C "your@email.com"
@@ -585,6 +781,8 @@ Create `run-psql.ps1` with `wsl -d Ubuntu --cd ~/projects/backend-journey ./psql
 
 <details>
 <summary>Hint 2 — specific approach</summary>
+RUN IN: PowerShell
+
 ```powershell
 # run-psql.ps1
 wsl -d Ubuntu --cd ~/projects/backend-journey ./psql-manager.sh
@@ -595,17 +793,21 @@ Run from PowerShell: `.\run-psql.ps1`
 <details>
 <summary>Full solution</summary>
 
+RUN IN: PowerShell
+
 ```powershell
 # run-psql.ps1
 wsl -d Ubuntu --cd ~/projects/backend-journey ./psql-manager.sh
 ```
 
 Run in PowerShell:
+RUN IN: PowerShell
+
 ```powershell
 .\run-psql.ps1
 ```
 
-**Expected:** Opens `psql` prompt connected to `taskapi` (if Docker is running and DB exists).
+**Expected:** Opens a `psql` prompt connected to `app` (if Docker is running and the database exists).
 **Common wrong turns:** Wrong path in `--cd` (use Linux path `~/projects/...` not Windows); `psql-manager.sh` not executable; Docker not running.
 </details>
 
@@ -620,6 +822,8 @@ Check permissions with `ls -l`. Add execute bit with `chmod +x`.
 
 <details>
 <summary>Hint 2 — specific approach</summary>
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 ls -l broken.sh
 # -rw-r--r-- 1 you you 50 Nov 24 10:00 broken.sh
@@ -630,6 +834,8 @@ chmod +x broken.sh
 
 <details>
 <summary>Full solution</summary>
+
+RUN IN: WSL2 Ubuntu (Bash)
 
 ```bash
 ls -l broken.sh
@@ -653,6 +859,8 @@ Convert line endings with `sed` or configure Git to use LF.
 
 <details>
 <summary>Hint 2 — specific approach</summary>
+RUN IN: WSL2 Ubuntu (Bash)
+
 ```bash
 sed -i 's/\r$//' script.sh
 # Or in VS Code: bottom right CRLF → LF, then save
@@ -661,6 +869,8 @@ sed -i 's/\r$//' script.sh
 
 <details>
 <summary>Full solution</summary>
+
+RUN IN: WSL2 Ubuntu (Bash)
 
 ```bash
 sed -i 's/\r$//' script.sh
@@ -671,6 +881,47 @@ sed -i 's/\r$//' script.sh
 **Common wrong turns:** Running `sed` without `-i` (outputs to stdout, doesn't fix file); not configuring Git `core.autocrlf=input` to prevent recurrence.
 </details>
 
+### Exercise 8 — Process and port triage (time-box: 10 minutes)
+
+Start a temporary web server, find the process that owns port `8000`, and stop it gracefully.
+
+<details>
+<summary>Hint 1 — direction</summary>
+Start `python3 -m http.server 8000` in the background, inspect with `ss` and `pgrep`, then send `SIGTERM`.
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+RUN IN: WSL2 Ubuntu (Bash)
+
+```bash
+python3 -m http.server 8000 &
+ss -tulpn | grep 8000
+pgrep -af "http.server"
+kill -TERM <pid>
+```
+</details>
+
+<details>
+<summary>Full solution</summary>
+
+RUN IN: WSL2 Ubuntu (Bash)
+
+```bash
+python3 -m http.server 8000 &
+# [1] 4242
+ss -tulpn | grep 8000
+# tcp LISTEN 0 5 0.0.0.0:8000 0.0.0.0:* users:(("python3",pid=4242,fd=3))
+pgrep -af "http.server"
+# 4242 python3 -m http.server 8000
+kill -TERM 4242
+# The server exits cleanly.
+```
+
+**Expected:** The port is free after `SIGTERM`; `ss -tulpn | grep 8000` returns nothing.
+**Common wrong turns:** Using `kill -9` first (skips cleanup); killing the wrong PID; leaving the job running in the background.
+</details>
+
 ---
 
 ## When to use / when not to
@@ -679,12 +930,17 @@ sed -i 's/\r$//' script.sh
 |---|---|---|
 | **WSL2** | Daily backend development on Windows | You only need lightweight CLI tools |
 | **Linux filesystem (`~/`)** | All project code, databases, builds | Accessing Windows-only files |
-| **`/mnt/c`** | Reading Windows downloads, config | Writing project files (10x slower) |
+| **`/mnt/c`** | Reading Windows downloads, config | Writing project files (substantially slower) |
 | **Bash scripts** | Automation, CI/CD, DevOps tasks | Complex logic better suited to Python |
 | **ed25519 SSH keys** | All new keys (GitHub, servers, CI) | Legacy systems requiring RSA |
 | **ssh-agent** | Interactive development sessions | Non-interactive CI (use deployed keys) |
 | **`chmod 600` for SSH** | Private keys, secrets | Public files, scripts |
 | **`set -euo pipefail`** | Every Bash script | One-liners, throwaway commands |
+| **`SIGTERM`** | Normal process shutdown | A process ignores it after a reasonable timeout |
+| **`SIGKILL`** | Last-resort termination | Normal shutdown, cleanup, or database writes |
+| **Environment variables** | Configuration and feature flags | Secrets in shell history or committed files |
+| **`.gitattributes` with LF** | Shell scripts and cross-platform repos | Binary files that must keep exact bytes |
+| **Docker bind mounts** | Live code during development | Database data or secrets in production |
 
 ---
 
@@ -731,6 +987,16 @@ Answer with the book closed.
 **Explain it to a child (1)**
 29. How would you explain the difference between Windows and Linux filesystems to a 10-year-old?
 
+**Module 2 breadth (8)**
+30. What is the difference between a user, a group, and `sudo`?
+31. What does `id` show, and why does it matter for file access?
+32. Why prefer `SIGTERM` over `SIGKILL`?
+33. What does `set -o pipefail` change about a pipeline?
+34. What is the difference between `export VAR=value` and `VAR=value`?
+35. How does the shell use `PATH` to find a command?
+36. Why does a Docker bind mount sometimes create root-owned files?
+37. What goes in `.gitattributes` to keep shell scripts LF-only?
+
 ---
 
 ## Spaced repetition
@@ -742,17 +1008,18 @@ Answer with the book closed.
 | Day 7 | Write a Bash script that automates your `docker compose up` + `psql` workflow. |
 | Day 14 | Explain WSL2 architecture to a colleague from memory. |
 | Day 30 | Review when you use Bash in Part 5 (SQLAlchemy/Alembic migrations). |
+| Day 60 | From a fresh WSL2 shell, set up a project, fix a CRLF script, add a `.gitattributes`, and explain process and permission boundaries without notes. |
 
 ---
 
 ## Flashcards
 
-Deck export: [`book/revision/02a-linux-wsl2-shells.tsv`](revision/02a-linux-wsl2-shells.tsv), cards `02a-001` to `02a-012`.
+Deck export: [`book/revision/02a-linux-wsl2-and-shells.tsv`](revision/02a-linux-wsl2-and-shells.tsv), cards `02a-001` to `02a-016`.
 
 | # | Front | Back |
 |---|---|---|
 | 1 | What is WSL2? | A real Linux kernel in a lightweight Hyper-V VM on Windows. |
-| 2 | Why develop in `~/` not `/mnt/c`? | 10x faster disk I/O; native Linux filesystem. |
+| 2 | Why develop in `~/` not `/mnt/c`? | Cross-VM file access is substantially slower; the native Linux filesystem is faster. |
 | 3 | What does `chmod 755` mean? | Owner: rwx; Group: r-x; Others: r-x. |
 | 4 | What does `chmod 600` mean? | Owner: rw-; Group: ---; Others: ---. Required for SSH private keys. |
 | 5 | What is ed25519? | Modern elliptic-curve SSH key type; smaller, faster, more secure than RSA. |
@@ -763,6 +1030,10 @@ Deck export: [`book/revision/02a-linux-wsl2-shells.tsv`](revision/02a-linux-wsl2
 | 10 | What causes `/bin/bash^M: bad interpreter`? | Windows CRLF line endings; fix with `sed -i 's/\r$//' file`. |
 | 11 | What is the Linux filesystem root? | `/` — everything starts here. |
 | 12 | What does `wsl -l -v` show? | Installed distributions, state, and WSL version (1 or 2). |
+| 13 | What is the difference between a user and a group? | A user is one identity with a UID; a group is a set of users with a shared GID for access. |
+| 14 | Why prefer `SIGTERM` over `SIGKILL`? | `SIGTERM` lets the process clean up; `SIGKILL` cannot be caught and may corrupt state. |
+| 15 | What does `PATH` do? | It lists directories the shell searches for commands, in order. |
+| 16 | How do you keep shell scripts LF-only in Git? | Commit `.gitattributes` with `* text=auto eol=lf` and `*.sh text eol=lf`. |
 
 ---
 
@@ -792,8 +1063,11 @@ You set up a production-grade Linux development environment on Windows:
 - Installed WSL2 Ubuntu with a real Linux kernel.
 - Learned the filesystem hierarchy and why `~/` beats `/mnt/c`.
 - Mastered permissions (`chmod`, `chown`) — the first line of security.
+- Learned users, groups, processes, signals, and basic network triage.
+- Configured environment variables and used pipes, redirection, and `PATH` confidently.
 - Generated ed25519 SSH keys and authenticated to GitHub.
 - Wrote Bash scripts with `set -euo pipefail` and triggered them cross-shell from PowerShell.
+- Fixed CRLF failures and understood permissions across Windows, WSL2, and Docker bind mounts.
 
 The key lesson: **your local environment should mirror production**. WSL2 gives you a real Linux userspace where Python packages, PostgreSQL tools, and Bash automation behave exactly like they do on your servers.
 
@@ -811,3 +1085,6 @@ Next chapter: [03 SQL and Database Design](03-sql-and-database-design.md). You w
 | [Linux Permission Basics](https://linuxjourney.com/lesson/file-permissions) | Interactive permission practice | Beginner | permissions, security |
 | [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html) | Production Bash conventions | Intermediate | style, production |
 | [WSL2 Best Practices](https://learn.microsoft.com/en-us/windows/wsl/best-practices) | Performance, filesystem, networking | Intermediate | wsl2, performance |
+| [Linux Journey — Processes](https://linuxjourney.com/lesson/processes) | Processes, jobs, and signals | Beginner | processes, linux |
+| [Linux Journey — Networking](https://linuxjourney.com/lesson/network) | Linux network basics | Beginner | networking, linux |
+| [Git attributes](https://git-scm.com/docs/gitattributes) | Line endings and per-path Git behavior | Intermediate | git, line-endings |

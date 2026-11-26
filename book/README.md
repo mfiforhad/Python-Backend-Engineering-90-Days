@@ -125,7 +125,7 @@ A filename in backticks is planned; it becomes a link when published.
 | Setup | [00-setup.md](00-setup.md) | 🟢 | — | Review |
 | Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Review |
 | Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Review |
-| Linux, WSL2 & Shells | `02a-linux-wsl2-and-shells.md` | 🟢 | — | Planned |
+| Linux, WSL2 & Shells | [02a-linux-wsl2-and-shells.md](02a-linux-wsl2-and-shells.md) | 🟢 | — | Review |
 | SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Review |
 
 ### Stage 2 — Core backend

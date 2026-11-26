@@ -1,13 +1,17 @@
 id	front	back	chapter
-02a-001	What is WSL2?	Windows Subsystem for Linux version 2	02a
-02a-002	What is Bash?	Bourne Again SHell	02a
-02a-003	How do you set permissions?	Use chmod command	02a
-02a-004	How do you use SSH?	Use ssh command	02a
-02a-005	What are shell differences?	Path separator, environment variables, piping	02a
-02a-006	What does sudo stand for?	SuperUser DO	02a
-02a-007	How to change directories in Bash?	cd [directory]	02a
-02a-008	How to list all files including hidden ones?	ls -a	02a
-02a-009	How to create a directory?	mkdir [name]	02a
-02a-010	How to remove a non-empty directory?	rm -rf [name]	02a
-02a-011	What is a shebang?	#! followed by the path to the interpreter (e.g., #!/bin/bash)	02a
-02a-012	How to make a script executable?	chmod +x script.sh	02a
+02a-001	What is WSL2?	A real Linux kernel in a lightweight Hyper-V VM on Windows.	02a
+02a-002	Why develop in `~/` not `/mnt/c`?	Cross-VM file access is substantially slower; the native Linux filesystem is faster.	02a
+02a-003	What does `chmod 755` mean?	Owner: rwx; Group: r-x; Others: r-x.	02a
+02a-004	What does `chmod 600` mean?	Owner: rw-; Group: ---; Others: ---. Required for SSH private keys.	02a
+02a-005	What is ed25519?	Modern elliptic-curve SSH key type; smaller, faster, more secure than RSA.	02a
+02a-006	What does `ssh-agent` do?	Holds decrypted private keys in memory so you don't re-type passphrases.	02a
+02a-007	What is `set -euo pipefail`?	Strict mode: exit on error, unset var, or failed pipe.	02a
+02a-008	What does `${VAR:-default}` do?	Uses `default` if `VAR` is unset or empty.	02a
+02a-009	How do you run a WSL script from PowerShell?	`wsl -d Ubuntu --cd ~/path ./script.sh`	02a
+02a-010	What causes `/bin/bash^M: bad interpreter`?	Windows CRLF line endings; fix with `sed -i 's/\r$//' file`.	02a
+02a-011	What is the Linux filesystem root?	`/` — everything starts here.	02a
+02a-012	What does `wsl -l -v` show?	Installed distributions, state, and WSL version (1 or 2).	02a
+02a-013	What is the difference between a user and a group?	A user is one identity with a UID; a group is a set of users with a shared GID for access.	02a
+02a-014	Why prefer `SIGTERM` over `SIGKILL`?	`SIGTERM` lets the process clean up; `SIGKILL` cannot be caught and may corrupt state.	02a
+02a-015	What does `PATH` do?	It lists directories the shell searches for commands, in order.	02a
+02a-016	How do you keep shell scripts LF-only in Git?	Commit `.gitattributes` with `* text=auto eol=lf` and `*.sh text eol=lf`.	02a
