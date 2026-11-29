@@ -207,7 +207,7 @@ Inside chapters `13` and `14`, mark sections 🟢 or 🟡 in the heading so a le
 | `05-python-sqlalchemy-alembic` | 🟢 | Sync models, sessions, relationships, loading strategies, pooling basics, migrations, expand/contract; just-in-time: generators, context managers, type hints |
 | `06-fastapi-fundamentals` | 🟢 | CRUD, validation, dependencies, sync sessions, pytest basics, Project P1 |
 
-**`04` split (D2)** — five topic files, each self-contained:
+**`04` split (D2)** — five topic files that share one lab and are read in order:
 
 | File | Content |
 |---|---|
@@ -307,6 +307,8 @@ On Windows, covering:
 - Every command states **which shell** and what output to expect; shell-sensitive commands include variants.
 - Every code block has a file path and an explanation.
 - Production considerations and Security notes sections present.
+- Version baseline and compatibility documented: PostgreSQL 19 is the primary baseline; PostgreSQL 16 compatibility is noted separately.
+- Exercises that create database objects are idempotent and safe to re-run.
 - At least three realistic common errors with fixes.
 - At least five exercises, each with a hint ladder and a full solution.
 - **Active recall per major section:** 5 basic, 5 conceptual, 3 coding, 2 real-world scenario, 1 "explain it to a child". Chapter-level floor: at least 8 recall questions in total.
@@ -321,7 +323,7 @@ On Windows, covering:
 
 - **Primary test environment:** Windows, PowerShell, Python 3.13.7, uv 0.12.7, Git 2.50.1, Docker 29.8.2 (installed; engine not running in earlier sessions), psql 18.1.
 - **Shell matrix (D4):** shell-sensitive commands (environment variables, venv activation, line continuation, quoting JSON, path separators, `curl`) are spot-tested in PowerShell, CMD, and Git Bash. Linux and Docker chapters are tested in WSL2 Ubuntu.
-- The curriculum targets Python 3.12+ and PostgreSQL 16+; examples are verified on newer versions.
+- The curriculum targets Python 3.12+ and PostgreSQL 19 as the primary database baseline. PostgreSQL 16 compatibility is documented separately where it affects a command or feature; do not present 16 as equivalent to the baseline.
 - Do not publish invented terminal output. Run the command and paste the real output, redacting personal paths and usernames.
 - For cloud UIs, describe exact clicks and expected screen text, with a note that provider UIs change.
 - After each chapter, run the Markdown validation script and record the result in `PROGRESS.md`, including the shell used.
@@ -333,7 +335,7 @@ On Windows, covering:
 - Verify with `--version` and show the expected shape of the output.
 - If a command is not found, check PATH before reinstalling.
 - Show virtual environment activation for PowerShell, CMD, Git Bash, and WSL2 Bash.
-- PostgreSQL: Docker Compose is primary, native installation is the alternative. **The Docker path must be verified at runtime before chapters that depend on it become `Done`.**
+- PostgreSQL: Docker Compose with `postgres:19` is the primary baseline. Native installation is a fallback: use PostgreSQL 19 only when a reliable Windows `winget` package exists; otherwise use PostgreSQL 17 and label it explicitly as a fallback, not as equivalent to the baseline. **The Docker path must be verified at runtime before chapters that depend on it become `Done`.**
 - Docker requires WSL2; verify with `docker run hello-world`.
 - From chapter `02a` onward, tell the reader when Linux-flavored work is best done inside WSL2.
 
@@ -406,11 +408,13 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 4. **Convert exercises** to the hint-ladder format (keep the existing full solutions as the final collapsible).
 5. **Extend recall** to the per-section set in section 14.
 6. **Re-validate** Markdown and links; log in `PROGRESS.md`.
+7. **Re-baseline `04` on PostgreSQL 19** and complete the audit remediation in `TODO.md` Phase 7: fix part labels, correctness, promised labs (exclusion constraints, M3/M4), production/security sections, recall sets, day 60, and tracker counts. Keep PostgreSQL 16 compatibility as a separately documented note, not the baseline. **V7 approved 2026-11-29** — destructive volume reset authorized; run after trackers are updated and the current changes are pushed.
 
 ## 22. Next action
 
-1. Retrofit `00`–`03` and `02a` to Template v2 (section 21 items 2–6): shell audit/variants, analogies, production/security notes, hint-ladder exercises, per-section recall, Mermaid diagrams, re-validate Markdown.
-2. Review `00`–`03` and mark them `Done` once they pass the definition of done (PLAN.md §14).
-3. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources).
-4. Write `05-python-sqlalchemy-alembic.md` using Template v2.
-5. Update `PROGRESS.md` tracker after each step.
+1. Clear `TODO.md` Phase 8: run the `04` lab on PostgreSQL 19, recompute hard-coded counts, and validate Markdown, anchors, links, and URLs. **V7 approved 2026-11-29**; destructive reset is authorized. Create `taskapi`, load the chapter 03 schema/seed, then run the `04` lab twice.
+2. Finish the remaining Template v2 gaps for `00`–`03` and `02a`: analogies, shell audit/variants, URL checks, and final Markdown validation.
+3. Review `00`–`04` and mark them `Done` once they pass the definition of done (PLAN.md §14) and the user signs off.
+4. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources).
+5. Keep `05-python-sqlalchemy-alembic.md` (Done, Template v2) in sync with any cross-chapter changes.
+6. Update `PROGRESS.md` tracker after each step.

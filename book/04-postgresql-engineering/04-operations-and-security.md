@@ -48,7 +48,7 @@ SQL blocks run at the `psql` prompt (**RUN IN: psql**). Connect as the lab owner
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 > **Warning:** These commands create roles, take backups, and can change visibility. Run them on the lab database only.
@@ -128,7 +128,7 @@ For Docker Compose, add this to the `db` service:
 ```yaml
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     command:
       - postgres
       - -c
@@ -395,7 +395,7 @@ Logical backup with `pg_dump`.
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db pg_dump -U taskapi -d taskapi -Fc -f /tmp/taskapi.dump
+docker compose exec db pg_dump -U app -d taskapi -Fc -f /tmp/taskapi.dump
 docker compose cp db:/tmp/taskapi.dump ./taskapi.dump
 ```
 
@@ -406,9 +406,9 @@ Restore into a scratch database.
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db createdb -U taskapi taskapi_restore
-docker compose exec db pg_restore -U taskapi -d taskapi_restore /tmp/taskapi.dump
-docker compose exec db psql -U taskapi -d taskapi_restore -c "SELECT count(*) FROM tasks;"
+docker compose exec db createdb -U app taskapi_restore
+docker compose exec db pg_restore -U app -d taskapi_restore /tmp/taskapi.dump
+docker compose exec db psql -U app -d taskapi_restore -c "SELECT count(*) FROM tasks;"
 ```
 
 Expected output:
@@ -425,7 +425,7 @@ Back up roles and global objects separately.
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db pg_dumpall -U taskapi --globals-only > roles.sql
+docker compose exec db pg_dumpall -U app --globals-only > roles.sql
 ```
 
 `pg_dump` is logical: it exports SQL/Custom-format data. It does not back up the WAL stream. For point-in-time recovery, use a physical base backup plus WAL archiving.
@@ -561,7 +561,7 @@ Revoke public schema creation from everyone.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 ```
 
-In PostgreSQL 15+, the `public` schema is already safer by default, but the explicit revoke documents the intent.
+Since PostgreSQL 15 (including the PostgreSQL 19 baseline), the `public` schema is already safer by default, but the explicit revoke documents the intent.
 
 ### J2. Row-level security
 
@@ -592,7 +592,7 @@ SELECT count(*) AS tenant_a FROM tasks;
 COMMIT;
 ```
 
-Test as a non-superuser role. In the Docker development setup, `taskapi` is a superuser, and **superusers bypass RLS**. That is a common trap.
+Test as a non-superuser role. In the Docker development setup, the `app` user is a superuser, and **superusers bypass RLS**. That is a common trap.
 
 Use `analytics_reader`.
 
@@ -630,11 +630,12 @@ Expected output:
 
 The counts differ because the five chapter 03 tasks are not split evenly. The point is that each tenant sees only its rows.
 
-Without a tenant setting:
+Without a tenant setting, reset the session value first (or open a new session):
 
 **RUN IN: psql**
 
 ```sql
+RESET app.tenant_id;
 SELECT count(*) AS no_tenant FROM tasks;
 ```
 
@@ -783,6 +784,26 @@ You made the database operable and harder to abuse:
 - You created least-privilege roles and proved their limits.
 - You enabled RLS and tested it as a non-superuser.
 - You used parameterized queries and learned the production network rules.
+
+## Production considerations
+
+- A backup is not a backup until a restore is tested. Automate restore drills and point-in-time recovery.
+- Monitor transaction ID age, bloat, replication lag, connection saturation, disk, and long-running transactions.
+- Tune autovacuum per table. Do not disable it globally to avoid a busy-table problem.
+- Use a connection pooler and cap connections from the database side, not only the application side.
+- Run major upgrades with `pg_upgrade` or logical replication, and test extensions such as `pgaudit` and `btree_gist`.
+- Keep `pg_stat_statements`, sampled `auto_explain`, and a log budget. Logs are part of the system, not an afterthought.
+- Practice failover and role changes before an incident.
+
+## Security notes
+
+- Use separate roles for schema ownership, migrations, application writes, read-only access, and analytics.
+- Enable RLS for multi-tenant data, force it for table owners, and test as a non-superuser.
+- Rotate credentials, use `scram-sha-256`, require TLS for remote connections, and restrict `pg_hba.conf`.
+- Use `pgaudit` for compliance-sensitive workloads and protect the logs from tampering.
+- Patch PostgreSQL and extensions promptly. Subscribe to security announcements.
+- Defend against SQL injection with parameterized queries, least privilege, and no dynamic SQL built from user input.
+- Treat `SECURITY DEFINER` functions, extensions, and superuser access as privileged code paths.
 
 ## Common errors
 
@@ -991,16 +1012,16 @@ Copy the dump out of the container, create a scratch database, restore, then run
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db pg_dump -U taskapi -d taskapi -Fc -f /tmp/taskapi.dump
+docker compose exec db pg_dump -U app -d taskapi -Fc -f /tmp/taskapi.dump
 docker compose cp db:/tmp/taskapi.dump ./taskapi.dump
-docker compose exec db createdb -U taskapi taskapi_restore
-docker compose exec db pg_restore -U taskapi -d taskapi_restore /tmp/taskapi.dump
-docker compose exec db psql -U taskapi -d taskapi_restore -c "SELECT count(*) FROM tasks;"
+docker compose exec db createdb -U app taskapi_restore
+docker compose exec db pg_restore -U app -d taskapi_restore /tmp/taskapi.dump
+docker compose exec db psql -U app -d taskapi_restore -c "SELECT count(*) FROM tasks;"
 ```
 
 Expected count: about `100005`.
 
-If `taskapi_restore` already exists, drop it first with `docker compose exec db dropdb -U taskapi taskapi_restore`.
+If `taskapi_restore` already exists, drop it first with `docker compose exec db dropdb -U app taskapi_restore`.
 
 </details>
 
@@ -1194,8 +1215,8 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 
 | Task | Command |
 |---|---|
-| Connect through Docker | `docker compose exec db psql -U taskapi -d taskapi` |
-| Connect locally | `psql -h localhost -p 5433 -U taskapi -d taskapi` |
+| Connect through Docker | `docker compose exec db psql -U app -d taskapi` |
+| Connect locally | `psql -h localhost -p 5433 -U app -d taskapi` |
 | Back up | `pg_dump -Fc -f backup.dump database` |
 | Restore | `pg_restore -d database backup.dump` |
 | Back up roles | `pg_dumpall --globals-only > roles.sql` |
@@ -1301,7 +1322,7 @@ LIMIT 5;
 | `SET LOCAL` for tenant context | RLS with connection pooling | Session-level `SET` is fine for dedicated connections |
 | Parameterized queries | Every query with user input | Static queries with no parameters |
 | TLS + `sslmode=verify-full` | Production and staging | Local development only |
-| `pg_audit` / `log_statement` | Compliance or incident investigation | High-volume dev where logs are noise |
+| `pgaudit` / `log_statement` | Compliance or incident investigation | High-volume dev where logs are noise |
 | `statement_timeout` / `idle_in_transaction_session_timeout` | All app roles | Long-running analytics (use replica) |
 
 ## Common errors and fixes
@@ -1331,6 +1352,7 @@ LIMIT 5;
 | Day 7 | Enable RLS on a table, add a tenant policy, test as non-superuser with two tenants. |
 | Day 14 | Run `pg_stat_activity` and `pg_stat_statements` queries. Identify top time consumer. |
 | Day 30 | Set `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` per role. |
+| Day 60 | Design roles, RLS, backup, and monitoring for a multi-tenant app. List the first three failure modes. |
 
 ## Resources
 
@@ -1339,7 +1361,7 @@ LIMIT 5;
 | [PostgreSQL documentation — Monitoring](https://www.postgresql.org/docs/current/monitoring.html) | `pg_stat_activity`, `pg_stat_statements`, system views | Intermediate |
 | [PostgreSQL documentation — Backup](https://www.postgresql.org/docs/current/backup.html) | `pg_dump`, `pg_basebackup`, PITR | Intermediate |
 | [PostgreSQL documentation — Roles](https://www.postgresql.org/docs/current/user-manag.html) | Role management and privileges | Beginner–Intermediate |
-| [PostgreSQL documentation — Row Security Policies](https://www.postgresql.org/docs/current/rowsecurity.html) | RLS syntax and examples | Intermediate |
+| [PostgreSQL documentation — CREATE POLICY](https://www.postgresql.org/docs/current/sql-createpolicy.html) | RLS syntax and examples | Intermediate |
 | [PostgreSQL documentation — Connection Pooling](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-MAX-CONNECTIONS) | `max_connections` and poolers | Intermediate |
 | [PgBouncer documentation](https://www.pgbouncer.org/) | PgBouncer modes and configuration | Intermediate |
 | [pg_repack](https://github.com/reorg/pg_repack) | Online table reorganization | Advanced |
@@ -1385,7 +1407,7 @@ LIMIT 5;
 
 1. **Write the `pg_dump` command to take a custom-format backup of database `taskapi` as user `taskapi` to file `backup.dump`.**
    ```bash
-   pg_dump -U taskapi -d taskapi -Fc -f backup.dump
+   pg_dump -U app -d taskapi -Fc -f backup.dump
    ```
 
 2. **Write the SQL to create a read-only role `analytics_reader` with login, grant it `CONNECT`, `USAGE` on `public`, and `SELECT` on all tables in `public`.**

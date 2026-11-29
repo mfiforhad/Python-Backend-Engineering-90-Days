@@ -23,6 +23,7 @@ id	source	front	back
 04-01-010	01-data-types-and-advanced-sql.md	Window function vs GROUP BY?	GROUP BY collapses rows; a window function keeps every row and adds an aggregate over a frame.
 04-01-011	01-data-types-and-advanced-sql.md	What does LATERAL let you do?	Run a subquery per row that can reference columns from the left-hand table.
 04-01-012	01-data-types-and-advanced-sql.md	What does ON CONFLICT require?	A unique or exclusion constraint that identifies the conflicting row.
+04-01-013	01-data-types-and-advanced-sql.md	What does an exclusion constraint enforce?	No two rows may have conflicting values under the given operators; for bookings, the same room cannot have overlapping ranges.
 04-02-001	02-indexes-and-query-plans.md	What is the default PostgreSQL index type?	B-tree, used for equality, ranges, and ordering.
 04-02-002	02-indexes-and-query-plans.md	When should you use a partial index?	When queries consistently filter on a fixed condition, so the index stays small.
 04-02-003	02-indexes-and-query-plans.md	How does column order affect a composite index?	The leftmost columns must match the query; use equality columns before range columns.
@@ -47,6 +48,8 @@ id	source	front	back
 04-03-010	03-transactions-and-concurrency.md	What causes a deadlock?	Two transactions wait for locks the other holds in a cycle; PostgreSQL aborts one.
 04-03-011	03-transactions-and-concurrency.md	What is an advisory lock?	An application-defined lock identified by a number, not tied to a table row.
 04-03-012	03-transactions-and-concurrency.md	Why keep transactions short?	They hold locks and old snapshots for less time, reducing contention and bloat.
+04-03-013	03-transactions-and-concurrency.md	When does a deferred constraint trigger run?	At commit, after all rows in the transaction are visible; use it for multi-row invariants such as a balanced ledger.
+04-03-014	03-transactions-and-concurrency.md	How does an exclusion constraint stop double bookings?	It takes a predicate lock on the range, so a concurrent overlapping insert waits and then fails with 23P01 if the first commits.
 04-04-001	04-operations-and-security.md	What is VACUUM for?	It marks dead tuples reusable and maintains the visibility map and statistics.
 04-04-002	04-operations-and-security.md	What does autovacuum automate?	VACUUM and ANALYZE based on thresholds and table activity.
 04-04-003	04-operations-and-security.md	Why is transaction ID wraparound dangerous?	If old transaction IDs are not frozen, PostgreSQL can stop accepting writes.

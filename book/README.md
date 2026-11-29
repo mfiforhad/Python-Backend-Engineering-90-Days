@@ -1,17 +1,17 @@
 # Python Backend Engineering — Guided Course
 
-> **Start here if you are new.** This is the step-by-step companion to the roadmap.
+> **Start here if you are new.** This is the maintained, step-by-step course. The roadmap file is archival and kept for scope reference.
 
 | Resource | Link |
 |---|---|
-| Roadmap & reference | [Python-Backend-Engineering-90-Days.md](../Python-Backend-Engineering-90-Days.md) |
+| Roadmap & reference (archival) | [Python-Backend-Engineering-90-Days.md](../Python-Backend-Engineering-90-Days.md) |
 | Plan | [PLAN.md](../PLAN.md) |
 | Progress | [PROGRESS.md](../PROGRESS.md) |
 | Curriculum contract | [PROMPT.md](../PROMPT.md) |
 
 ## What this book is
 
-The roadmap tells you **what** to learn and **when**. This guided course tells you **why**, **where**, **how**, and **how to verify** it.
+The roadmap is archival: it tells you **what** was planned and **when**. This guided course is the maintained path and tells you **why**, **where**, **how**, and **how to verify** it.
 
 You will install real tools, run real commands, see real output, fix real errors, and build projects one step at a time. The goal is not just to write FastAPI endpoints. It is to engineer backends that are reliable, secure, maintainable, observable, recoverable, and scalable.
 
@@ -132,8 +132,8 @@ A filename in backticks is planned; it becomes a link when published.
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Review (split done; v2 retrofit pending) |
-| Python, SQLAlchemy, Alembic | `05-python-sqlalchemy-alembic.md` | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Planned |
+| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Review (v2 retrofit in progress; PostgreSQL 19 verification pending) |
+| Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
 | FastAPI Fundamentals | `06-fastapi-fundamentals.md` | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Planned |
 
 The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering/00-mental-model-and-lab.md); [data types and advanced SQL](04-postgresql-engineering/01-data-types-and-advanced-sql.md); [indexes and query plans](04-postgresql-engineering/02-indexes-and-query-plans.md); [transactions and concurrency](04-postgresql-engineering/03-transactions-and-concurrency.md); [operations and security](04-postgresql-engineering/04-operations-and-security.md).

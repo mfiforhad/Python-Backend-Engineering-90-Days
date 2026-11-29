@@ -1,8 +1,8 @@
-# TODO — Audit remediation for chapters 00–03 + 02a
+# TODO — Audit remediation for chapters 00–04 + 02a
 
 Source of truth: `PLAN.md` (structure/template), `PROMPT.md` (topic inclusion), `PROGRESS.md` (status).
 Scope: hard Template v2/DoD failures plus consistency polish.
-Status rule: chapters move to **Review** after fixes; **Done** only after user verification.
+Status rule: chapters move to **Review** after fixes; **Done** only after user verification. `04` entered Review on 2026-11-27 for the PostgreSQL 19 re-baseline and full remediation below.
 
 ## Phase 0 — Preserve removed content
 - [x] Create `book/optional/` and archive `00` Part F–H primers as `toolchain-primers.md`
@@ -89,3 +89,78 @@ Status rule: chapters move to **Review** after fixes; **Done** only after user v
 - [x] Confirm `00` no duplicate headings and no stale Ruff rules
 - [x] Re-check fences/details, Mermaid keywords, anchors, no TODOs
 - [x] Mark untested WSL2/Render/Docker commands `NOT YET RUN` in `PROGRESS.md`
+
+## Phase 7 — `04` PostgreSQL Engineering (active)
+
+### 7a — PostgreSQL 19 baseline
+- [x] `docker-compose.yml`: `postgres:16` → `postgres:19`
+- [x] `04-operations-and-security.md`: `postgres:18` → `postgres:19`
+- [x] `00`/`README`: prerequisite `PostgreSQL 15+` → PostgreSQL 19
+- [x] `01`: present `uuidv7()` as 18+ (baseline 19); keep `gen_random_uuid()` as the <18 compatibility path
+- [x] `02`: update version references and the invalid composite-index claim
+- [x] `04`: “PostgreSQL 15+” → “Since PostgreSQL 15 (including 19)”
+- [x] `00-setup.md`: Docker image/expected output → 19; native section: 19 if a reliable winget package exists, otherwise 17 as an explicitly labeled fallback (never equivalent to the baseline)
+- [x] `05`: expected version string → 19.x
+- [x] Add “Version baseline and compatibility” to `04/README.md`; document PG16 caveats and the `down -v` data-directory step
+- [x] Leave `Python-Backend-Engineering-90-Days.md` unchanged (archival; D13)
+
+### 7b — Structure and navigation
+- [x] `00`: Part C → B; `C1–C3` → `B1–B3`; `Checkpoint C` → `Checkpoint B`
+- [x] `01`: Part B → C; `B1–B7` → `C1–C7`; `Checkpoint B` → `Checkpoint C`
+- [x] Keep `D`–`J` unchanged; do not touch literal `'B1'`/`'B2'` data in `03`
+- [x] Remove `00` duplicate tail (first `Practice`/`Active recall`/`Flashcards`/`Quick reference`); keep the complete block
+- [x] Consolidate `00` common-error sections into one
+- [x] Reorder `04/README`: `New terms` before content; `Next` after `Resources`
+- [x] Verify headings, checkpoints, exercise references, `Next` links, and anchors
+
+### 7c — Correctness
+- [x] Replace 29× `-U taskapi` with `-U app`; keep `-d taskapi`
+- [x] `01 D1`: `Ada L.` → `Ada Lovelace`
+- [x] `01 D5`: totals 33335/33336/33334; done 3333/3335/3333; todo 13334 each
+- [x] `02 E2`: remove impossible `Index Cond: status` on `(project_id,status)`; show Seq Scan/full-index-filter; update rows
+- [x] `02 E8`: fix the failed `CREATE INDEX CONCURRENTLY` + `DROP` sequence
+- [x] `02`: invalid concurrent index cause = failed/canceled build
+- [x] `02 E10`: remove duplicate `users_email_lower_idx`; reuse `users_email_lower_key`
+- [x] `03 H1`: remove `FOR KEY SHARE` from `FOR NO KEY UPDATE` conflicts
+- [x] `03 H7`: label `app_rw` as created in `04 J1`
+- [x] `04 J2`: tenant counts 50004/50001; add `RESET app.tenant_id` before the no-tenant query; “`app` is a superuser”
+- [x] `04`: standardize `pgaudit`
+- [x] `01`: remove the wrong “chapter 16” reference; point to the new exclusion-constraint section
+- [x] Fix `01 C2` wording; make exercises idempotent
+- [ ] Recompute all hard-coded counts on PostgreSQL 19
+
+### 7d — Missing promised content (PLAN §9)
+- [x] `01`: add `C8. Exclusion constraints` (`btree_gist`, `bookings`, overlap `23P01`)
+- [x] `03`: add `H8. M3 — prevent double-booking`
+- [x] `03`: add `H9. M4 — wallet ledger with idempotency`
+- [x] Extend `00` lab SQL with idempotent `rooms`, `bookings`, `accounts`, `ledger_entries`, and `btree_gist`
+- [x] Add exercises, solutions, recall questions, flashcards, and TSV rows for the new sections
+
+### 7e — Template v2 / PLAN §14
+- [x] Add `## Production considerations` and `## Security notes` to all five files; rename `04/README` “Production checklist” and split out Security
+- [x] Rewrite `00` recall set (5/5/3/2/1) around ACID, MVCC, WAL, query planner, autovacuum
+- [x] Add the 5th `00` exercise with hint ladder + solution
+- [x] Add Day 60 to every spaced-repetition plan
+- [x] Ensure every exercise has hints + a full solution
+- [ ] Add 5–7 analogies per file where missing
+- [ ] Shell audit: every command labeled; add CMD/Git Bash variants where needed
+- [x] Sync flashcards/TSV and README counts
+- [x] Verify every resource URL and difficulty tag
+- [x] Validate Markdown: fences, `<details>`, anchors, Mermaid, no TODOs
+
+### 7f — Documentation sync
+- [x] `04/README`: version baseline, file summaries, card counts, index count, 05 status/DB claim, size, C8/M3/M4
+- [x] `book/README.md`: `04` → Review; `05` → Done; mark the roadmap file archival
+- [x] `PROGRESS.md`: keep `04` in Review; update checklist, counts, and verification log
+- [x] `PLAN.md`: version target and compatibility note
+- [x] `TODO.md`: close Phase 7 items as they land
+
+## Phase 8 — `04` verification
+> **Approved 2026-11-29:** destructive `docker compose down -v` reset authorized. Run only after trackers are updated and the current changes are pushed.
+- [ ] `docker compose down -v`, then `docker compose up -d db`; confirm `SELECT version()` returns PostgreSQL 19
+- [ ] Create `taskapi` and run the chapter 03 schema/seed (`CREATE DATABASE taskapi;`, then the C.1–C.7 and D.1–D.4 SQL) before the `04` lab
+- [ ] Create `sql/04-lab.sql` from `00` B1, then run it twice; confirm idempotency
+- [ ] Re-run D1, D5, E2, E8/E9, J2, J3, C8, M3, M4; paste real outputs
+- [ ] Re-run all exercise solutions, including the new ones
+- [ ] Run Markdown/anchor/link validation and URL checks
+- [ ] Update `PROGRESS.md` V7 and the verification log; keep `04` in Review until sign-off

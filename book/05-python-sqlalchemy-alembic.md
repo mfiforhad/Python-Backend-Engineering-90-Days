@@ -113,7 +113,7 @@ docker compose ps
 docker compose exec db psql -U app -d app -c "SELECT version();"
 ```
 
-`EXPECTED:` a `PostgreSQL 16.x` version string. You will connect to this database on host port **5433**.
+`EXPECTED:` a `PostgreSQL 19.x` version string. You will connect to this database on host port **5433**.
 
 > **Where do chapters live?** We create a new folder `sqlalchemy-lab` next to `backend-journey`. The database is shared; the code is separate.
 

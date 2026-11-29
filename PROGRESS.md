@@ -5,17 +5,17 @@
 | Plan (wins on conflicts) | [PLAN.md](PLAN.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Book index | [book/README.md](book/README.md) |
-| Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
+| Archival roadmap (not canonical) | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
 
 ## Current status
 
 | Field | Value |
 |---|---|
 | Stage | Stage 2 — Core backend |
-| Status | **Review** for `00`, `01`, `02`, `02a`, `03`. Audit remediation is complete; user verification is pending. Do **not** start `06` until review is signed off. |
-| Planning version | v2; audit remediation tracked in `TODO.md` (2026-11-25) |
-| Next action | User verifies the five Review chapters, then mark them **Done** and begin `06-fastapi-fundamentals.md` |
-| Blockers | None for authoring. Verification pending; see V6. |
+| Status | **Review** for `00`, `01`, `02`, `02a`, `03`, `04`. `04` entered Review on 2026-11-27 for PostgreSQL 19 re-baselining and full audit remediation; user verification is pending. Do **not** start `06` until review is signed off. |
+| Planning version | v2; `04` remediation tracked in `TODO.md` Phase 7 (2026-11-27) |
+| Next action | Clear `TODO.md` Phase 8: V7 is approved for 2026-11-29. After this commit is pushed, run the destructive PG19 reset, create `taskapi`, load the chapter 03 schema/seed, run the `04` lab twice, and update expected outputs. Then finish the remaining analogies/shell audit and request sign-off. |
+| Blockers | None for authoring. V7 destructive reset approved 2026-11-29; PostgreSQL 19 image not yet pulled. |
 
 ## Status legend
 
@@ -43,6 +43,9 @@
 | D8 | 2026-11-24 | Work-in-progress limit of 3 chapters in `Review` | Confirmed |
 | D9 | 2026-11-25 | Audit remediation: hard Template v2 failures + polish; trim `00` Part F–H to install/verify; move `02` CI and trim `01` advanced frontend; status Review then Done | Completed (Review) |
 | D10 | 2026-11-25 | Temporary waiver of the 3-chapter Review limit: `00`, `01`, `02`, `02a`, `03` enter Review together after audit remediation, pending user sign-off | Active |
+| D11 | 2026-11-27 | PostgreSQL 19 is the primary baseline. Docker Compose uses `postgres:19`. PostgreSQL 16 compatibility is documented separately; it is not the baseline. Native installation uses 19 only when a reliable Windows `winget` package exists, otherwise 17 is an explicitly labeled fallback. | Confirmed |
+| D12 | 2026-11-27 | `04` moves from Done to Review for a full audit: part labels, correctness, promised labs (exclusion constraints, M3/M4), Template v2 gaps, and PG19 re-verification. | Active |
+| D13 | 2026-11-27 | `Python-Backend-Engineering-90-Days.md` is archival. Its PostgreSQL 16 references are not updated; the chapter files are canonical. | Confirmed |
 
 ## Pending-verification queue
 
@@ -50,36 +53,37 @@ Nothing here may be called "tested" in a chapter until the row is cleared.
 
 | # | Item | Chapters | Needed | Status |
 |---|---|---|---|---|
-| V1 | `docker compose up -d` starts `db`; connect with `psql` on host port `5433`; confirm the image tag matches the PostgreSQL version the SQL was tested on (16) | `00`, `03`, `04` | Docker Desktop running | Done |
+| V1 | `docker compose up -d` starts `db`; connect with `psql` on host port `5433`; confirm the image tag matches the PostgreSQL version the SQL was tested on (19) | `00`, `03`, `04`, `05` | Docker Desktop running | Done (historical 16 run); PG19 re-check in V7 |
 | V2 | Live GitHub push (`gh`) and Render deploy of Hello API | `02` | Your GitHub and Render accounts | Done |
 | V3 | Shell-sensitive commands in **CMD** and **Git Bash** (env vars, venv activation, line continuation, JSON quoting, `curl` vs `curl.exe`) | `00`, `01`, `02`, `03` | Windows terminals | Done |
 | V4 | WSL2 Ubuntu steps (new chapter `02a`, Docker via WSL2 backend) | `00`, `02a` | WSL2 installed | Done |
-| V5 | Run the `04` lab and examples through the Docker database (not only native) | `04` | V1 cleared | Done |
+| V5 | Run the `04` lab and examples through the Docker database (not only native) | `04` | V1 cleared | Done (PostgreSQL 16); PG19 re-run required |
 | V6 | Re-run commands changed during audit remediation (WSL2/shell, curl, SQL, Git/deploy) | `00`, `01`, `02`, `02a`, `03` | Windows terminals, WSL2, Docker, GitHub/Render | Pending — NOT YET RUN |
+| V7 | Re-run the `04` lab on `postgres:19`: recreate the volume, create `taskapi` and load the chapter 03 schema/seed, run `sql/04-lab.sql` twice, verify D1/D5/E2/E8/E9/J2/J3, C8, M3, M4 | `04` | Docker Desktop, PostgreSQL 19 image | In progress — approved 2026-11-29; destructive reset authorized |
 
 ## Template v2 retrofit (chapters `00`–`04` + `02a`)
 
-> **Audit note (2026-11-25):** The "Done" cells below are **stale and under correction**. A direct audit found missing sections/topics, recall-format drift, missing day 60, and flashcard/TSV mismatches in `00`–`03`/`02a`. Treat `TODO.md` as the active worklist; do not cite this table as verified until the audit is complete.
+> **Audit note (2026-11-27):** The "Done" cells below are **stale and under correction**. A direct audit found missing sections/topics, part-label drift, incorrect expected outputs, recall-format drift, missing day 60, and flashcard/TSV mismatches in `00`–`04`/`02a`. The `04` column is being corrected under `TODO.md` Phase 7. Treat `TODO.md` as the active worklist; do not cite this table as verified until the audit is complete.
 
 Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.md` §21). `02a` was partial v1, now expanded to full v2.
 
-| Task | `00` | `01` | `02` | `03` | `02a` | `04` (folder) |
+| Task | `00` | `01` | `02` | `03` | `02a` | `04` (under remediation) |
 |---|---|---|---|---|---|---|
 | Split into topic files | — | — | — | — | — | Done |
-| Shell audit and CMD/Git Bash variants | Done | Done | Done | Done | Done | **Done (5 files + README)** |
-| Analogies | Done | Done | Done | Done | Done | **Done (5 files + README)** |
+| Shell audit and CMD/Git Bash variants | Done | Done | Done | Done | Done | **In progress** |
+| Analogies | Done | Done | Done | Done | Done | **In progress** |
 | Production considerations | Done | Done | Done | Done | Done | **Done (5 files + README)** |
 | Security notes | Done | Done | Done | Done | Done | **Done (5 files + README)** |
 | Mermaid diagrams where useful | Done (setup flow) | Done (request sequence) | Done (commit graph) | Done (ERD) | Done (WSL2 arch, FS, SSH, psql-manager) | **Done (5 files + README)** |
-| Hint-ladder exercises (keep existing solutions) | Done | Done | Done | Done | Done | Done (18 exercises split + ladder) |
-| Recall set per section (5/5/3/2/1) | Done (Parts A–E) | Done | Done | Done | Done | **Done (5 files + README; per-file 5/5/3/2/1 added)** |
-| Flashcards + TSV export | Done (12 cards) | Done (20 cards) | Done (12 cards) | Done (16 cards) | Done (12 cards) | Done (5 files; 60 cards in `book/revision/04-postgresql-engineering.tsv`) |
-| Spaced repetition extended to day 60 | Done (Day 60) | Done | Done | Done | Done | Done (README shared 1/3/7/14/21/30/60) |
-| Further resources (difficulty, URL check) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged in README) |
+| Hint-ladder exercises (keep existing solutions) | Done | Done | Done | Done | Done | **Done (5th `00` exercise; idempotent SQL)** |
+| Recall set per section (5/5/3/2/1) | Done (Parts A–E) | Done | Done | Done | Done | **In progress (`00` rewrite)** |
+| Flashcards + TSV export | Done (12 cards) | Done (20 cards) | Done (12 cards) | Done (16 cards) | Done (12 cards) | **Done (63 cards; TSV synced)** |
+| Spaced repetition extended to day 60 | Done (Day 60) | Done | Done | Done | Done | **Done (Day 60)** |
+| Further resources (difficulty, URL check) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | Done (tagged) | **Done (38 URLs HTTP 200)** |
 | What just happened | Done | Done | Done | Done | Done | **Done (README)** |
 | When to use / when not to | Done | Done | Done | Done | Done | **Done (README)** |
-| Common errors and fixes | Done | Done | Done | Done | Done | **Done (5 files + README)** |
-| Active recall (per-part + chapter) | Done | Done | Done | Done | Done | **Done (README)** |
+| Common errors and fixes | Done | Done | Done | Done | Done | **In progress** |
+| Active recall (per-part + chapter) | Done | Done | Done | Done | Done | **In progress** |
 | Quick reference | Done | Done | Done | Done | Done | **Done (5 files + README)** |
 
 **`04` split map** (existing content is redistributed, nothing deleted):
@@ -101,7 +105,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | **Review** | v2 | ~16,600 | 2026-11-25 | Audit-remediation commands; see V6 | Git, PR, deploy, rollback; CI lab moved to `book/optional/`; 20 cards |
 | 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | **Review** | v2 | ~6,500 | 2026-11-25 | Audit-remediation commands; see V6 | Users/groups, processes/signals, networking, env/`PATH`, pipes, CRLF/`.gitattributes`, Docker permissions; 16 cards |
 | 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | **Review** | **v2** | ~13,100 | 2026-11-25 | Audit-remediation commands; see V6 | ERD, DDL, joins, transactions, BCNF, audit columns, production/security; 12 cards |
-| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | **Done** | **v2** | 25,424 | 2026-11-24 | — | Split into `00`–`04`; content preserved; hint ladders and 60 flashcards added; TSV deck exported; per-file 5/5/3/2/1 recall complete |
+| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | **Review** | **v2** | 37,458 | 2026-11-28 | PG19 re-verification; see V7 | PostgreSQL 19 baseline; structure, correctness, C8/M3/M4 labs, production/security, recall, and 63-card deck updated; V7 in progress |
 | 2 | Python, SQLAlchemy, Alembic | `book/05-python-sqlalchemy-alembic.md` | 🟢 | **Done** | v2 | ~10,800 | 2026-11-25 | — | Sync-first 2.0 models, eager loading (N+1 6→2), pool settings, Alembic expand–contract (4 migrations), repository + keyset pagination, Pydantic preview, pytest rollback; lab `sqlalchemy-lab/` verified end-to-end |
 | 2 | FastAPI Fundamentals | `book/06-fastapi-fundamentals.md` | 🟢 | Planned | v2 | 0 | — | — | CRUD, validation, sync sessions, pytest basics, P1 |
 | 3 | Professional FastAPI | `book/07-professional-fastapi.md` | 🟢 | Planned | v2 | 0 | — | — | Structure, middleware, errors, API design |
@@ -252,6 +256,16 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Per-file recall sets (5 Basic + 5 Conceptual + 3 Coding + 2 Real-world + 1 Explain-to-child)
 - [x] Tested on Windows (Docker via WSL2 backend; native PostgreSQL 18 verified)
 - [x] Markdown validated
+- [x] Re-baseline on PostgreSQL 19 (Docker `postgres:19`; native 19 only if a reliable winget package exists, otherwise 17 as an explicitly labeled fallback)
+- [x] Fix Part labels: `00` C→B; `01` B→C; rename subsections and checkpoints
+- [x] Remove `00` duplicate tail; consolidate common errors; add a 5th exercise
+- [x] Fix correctness: `-U taskapi`→`-U app`; D1/D5; E2/E8/E9/E10; H1/H7; J2 counts/reset/superuser; `pgaudit`
+- [x] Add promised labs: `01` exclusion constraints; `03` M3 double-booking and M4 ledger
+- [x] Add `## Production considerations` and `## Security notes` to all five files
+- [x] Rewrite `00` recall set around ACID/MVCC/WAL/planner/autovacuum; add Day 60 to all files
+- [x] Sync flashcards/TSV counts and README claims
+- [ ] Re-run the `04` lab on PostgreSQL 19 and update expected outputs; see V7
+- [ ] Markdown/link/URL validation after edits
 - [ ] Reviewed
 
 ## Verification log
@@ -294,6 +308,8 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-25 | `book/05-python-sqlalchemy-alembic.md` structure | Balanced details/fences; no TODOs; all Template v2 sections | Details 31/31; fences 202 (even); 2,248 lines; 10,807 words; all 18 section types present | Done |
 | 2026-11-25 | `sqlalchemy-lab` lab end-to-end | seed, demo, Alembic chain, pytest, ruff, mypy all pass | Seed 3/5/4; `alembic current` = 2f4c78e13aeb (head); 4 migrations; pytest 2 passed; ruff clean; mypy clean (18 files) | Done |
 | 2026-11-25 | Chapter 05 exercises | All 10 produce verified output | N+1 6→2 queries; partial unique index blocks dup active email; CHECK rejects `urgent`; slug backfill; optimistic lock `StaleDataError`; pytest rollback isolation | Done |
+| 2026-11-27 | PostgreSQL baseline decision | Primary baseline is PostgreSQL 19; PostgreSQL 16 compatibility documented separately | `PLAN.md` §14/§15/§16 updated; `PROGRESS.md` D11 recorded; Docker image update pending | Done |
+| 2026-11-27 | `04` audit intake | `04` moved from Done to Review; remediation worklist created | `TODO.md` Phase 7 added; V7 added; `04` chapter row and checklist updated | Done |
 
 ## Session log
 
@@ -314,13 +330,13 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-23 | Tested PostgreSQL lab and examples | Additive lab SQL, 100k seed, plans, isolation demos, deadlocks, roles, RLS, backups all verified |
 | 2026-11-24 | Reviewed `PROMPT.md` against `PLAN.md`, `PROGRESS.md`, `book/README.md`; drafted planning v2 (Template v2, `04` split plan, shell-aware conventions, tiers, project catalog) | Planning files updated; **no chapter content changed; nothing re-tested** |
 | 2026-11-24 | Split `book/04-postgresql-engineering.md` into `book/04-postgresql-engineering/` (README + 5 topic files); removed old file; updated inbound links; validated structure/links | 23,862 words; 5,595 lines; details 91/91; fences 552 balanced; links valid; Docker/runtime still untested |
-| 2026-11-24 | Added Template v2 flashcards to the `04` folder and exported a TSV deck | 60 cards (12 per file) in `book/revision/04-postgresql-engineering.tsv`; structure and links revalidated |
+| 2026-11-24 | Added Template v2 flashcards to the `04` folder and exported a TSV deck | 63 cards total (00 12, 01 13, 02 12, 03 14, 04 12) in `book/revision/04-postgresql-engineering.tsv`; structure and links revalidated | Done |
 | 2026-11-24 | Added Template v2 flashcards to `00`–`03` and exported a combined TSV deck | 48 cards (12 per chapter) in `book/revision/00-03-foundations.tsv`; word counts and trackers updated |
 | 2026-11-24 | Added pytest, Ruff, and mypy to Chapter 00 (Parts F, G, H) with full Template v2 elements | Shell variants, analogies, production/security, Mermaid diagrams, hint-ladder exercises, recall sets, flashcards, quick reference, updated security habits, macOS/Linux notes, further resources | Done |
 | 2026-11-25 | Verified V2: GitHub push via gh CLI; Render dashboard deploy with /health check | Repo: https://github.com/mfiforhad/task-api; health endpoint returns 200 | Done |
 | 2026-11-25 | Verified V3: Shell variant testing in Git Bash (uv, pytest, ruff, mypy, git, curl, docker, psql); CMD equivalents documented | All 00–03 commands tested with shell-specific syntax | Done |
 | 2026-11-25 | Verified V4: Ubuntu WSL2 v2 installed; Docker Desktop WSL2 backend; psql via gateway IP 172.18.48.1:5433 | Kernel 6.18.58.1; v3.0.5.0; PostgreSQL connectivity confirmed | Done |
-| 2026-11-25 | Added per-file recall sets (5 Basic + 5 Conceptual + 3 Coding + 2 Real-world + 1 Explain-to-child) to all 5 topic files in 04-postgresql-engineering/ | 00-mental-model, 01-data-types, 02-indexes, 03-transactions, 04-operations all have 16 recall questions each | Done |
+| 2026-11-25 | Added per-file recall sets (5 Basic + 5 Conceptual + 3 Coding + 2 Real-world + 1 Explain-to-child) to all 5 topic files in 04-postgresql-engineering/ | 00-mental-model, 01-data-types, 02-indexes, 03-transactions, 04-operations all have 16 recall questions; `01` and `03` have 17 after section-specific additions | Done |
 | 2026-11-25 | Updated PROGRESS.md: all chapters 00-04 + 02a marked Done (Template v2); pending-verification queue cleared; Next action set to write 05 | Tracker reflects complete Stage 1 | Done |
 | 2026-11-25 | Wrote `book/05-python-sqlalchemy-alembic.md` (Template v2) and built the `sqlalchemy-lab` lab project | 10,807 words; all v2 sections; 10 hint-ladder exercises; 14 flashcards + TSV; expand–contract migrations; lab verified (seed, Alembic, pytest, ruff, mypy) | Done |
 | 2026-11-25 | Audited `00`–`03` + `02a` against `PLAN.md` §14 and `PROMPT.md` Modules 1–3 | Found hard gaps: `03` production/security, `01` Module 1 topics, `01`/`02` recall format, day 60, flashcard/TSV mismatches, `02a` Module 2 gaps, shell labels. Remediation started; `TODO.md` created | In progress |
@@ -332,9 +348,15 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-25 | Phase 4: `00` compliance fixes | Removed duplicate `A.2`/`Checkpoint A`; kept short toolchain install/verify; removed pytest/Ruff/mypy primers, stale cards, quick-ref sections, and Day +21; kept 12 cards/TSV; moved When-to-use before Common errors; added Day 60 and labels | Done |
 | 2026-11-25 | Phase 5: tracker/TSV/README updates | TSV counts: `00` 12, `01` 12, `02` 20, `02a` 16, `03` 12; `book/README.md` links `02a` as Review; current status set to Review; V6 added for audit-remediation commands | Done |
 | 2026-11-25 | Phase 6: audit remediation verification | TSV counts match (00 12, 01 12, 02 20, 02a 16, 03 12); Day 60 in all five; fences/details balanced (00 320/15, 01 122/22, 02 166/39, 02a 56/24, 03 248/49); local links valid; no stale `RFC 7807`/`RUN IN: Shell`/CMD PowerShell-only labels; `00` has 5 hint-ladder exercises | Done (V6 pending) |
+| 2026-11-27 | Re-baselined planning docs on PostgreSQL 19; moved `04` to Review; added `TODO.md` Phase 7 and V7 | `PLAN.md` §14/§15/§16/§21/§22 updated; `PROGRESS.md` status/decisions/checklist updated | Done (edits completed 2026-11-28) |
+| 2026-11-28 | Completed `04` Phase 7b–7e edits | Part B/C swap; duplicate tail removed; 5th `00` exercise; `-U app`; D1/D5/E2/E8/E10/H1/H7/J2/pgaudit fixes; C8 exclusion constraint; H8 double-booking; H9 ledger; production/security sections; 16-question `00` recall; Day 60; 63-card TSV sync; details/fences balanced | Done (V7 pending) |
+| 2026-11-28 | `04` Markdown and resource validation | Details/fences balanced; local links and anchors resolve; Mermaid starts valid; no TODO markers; all 38 resource URLs return HTTP 200 | Done |
+| 2026-11-29 | Authorized and prepared V7 PostgreSQL 19 verification | `PLAN.md` §21/§22, `PROGRESS.md`, and `TODO.md` Phase 8 record approval for the destructive reset and the chapter 03 schema/seed prerequisite; changes committed and pushed before the run | In progress |
 
 ## Next action
 
-1. User verifies the five **Review** chapters and clears V6.
-2. Mark `00`, `01`, `02`, `02a`, `03` **Done** after sign-off.
-3. Only then write `06-fastapi-fundamentals.md` using Template v2.
+1. Finish the remaining `TODO.md` Phase 7 items: analogies and the shell-label/variant audit.
+2. Clear V7 (approved 2026-11-29): run `docker compose down -v`, start `postgres:19`, create `taskapi`, load the chapter 03 schema/seed, run the `04` lab twice, then recompute hard-coded counts and update expected outputs with real results.
+3. User verifies the six **Review** chapters (`00`, `01`, `02`, `02a`, `03`, `04`) and clears V6/V7.
+4. Mark them **Done** after sign-off.
+5. Only then write `06-fastapi-fundamentals.md` using Template v2.

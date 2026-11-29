@@ -49,7 +49,7 @@ You need:
 
 - Chapter 03 completed.
 - The `taskapi` database with the six tables from chapter 03.
-- Docker Desktop running, or a local PostgreSQL 15+ installation.
+- Docker Desktop running, or a local PostgreSQL 19 installation.
 - About 2 GB of free disk space. The lab uses roughly 50–100 MB, but indexes and backups need room.
 - Two terminal windows for the later concurrency labs.
 - A text editor for `sql/04-lab.sql`.
@@ -67,7 +67,7 @@ Verify it is running.
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi -c "SELECT count(*) AS tasks FROM tasks;"
+docker compose exec db psql -U app -d taskapi -c "SELECT count(*) AS tasks FROM tasks;"
 ```
 
 Expected output:
@@ -86,7 +86,7 @@ If you use a local PostgreSQL instead of Docker, replace every command of the fo
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 with:
@@ -94,7 +94,7 @@ with:
 **RUN IN: Any shell**
 
 ```text
-psql -h localhost -p 5433 -U taskapi -d taskapi
+psql -h localhost -p 5433 -U app -d taskapi
 ```
 
 The host port `5433` is the one used in chapter 03 to avoid the native PostgreSQL service on `5432`.
@@ -222,11 +222,11 @@ You can explain:
 
 ---
 
-## Part C — Build the lab
+## Part B — Build the lab
 
 The lab adds columns and tables to the `taskapi` database. It does not replace chapter 03.
 
-### C1. Create `sql/04-lab.sql`
+### B1. Create `sql/04-lab.sql`
 
 In PowerShell, from the project root:
 
@@ -330,6 +330,37 @@ BEGIN
     END IF;
 END $$;
 
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+CREATE TABLE IF NOT EXISTS rooms (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL
+);
+
+INSERT INTO rooms (id, name) VALUES
+('aaaaaaaa-0000-4000-8000-000000000001', 'Room 1')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id BIGSERIAL PRIMARY KEY,
+    room_id UUID NOT NULL,
+    during TSTZRANGE NOT NULL,
+    EXCLUDE USING gist (room_id WITH =, during WITH &&)
+);
+
+CREATE TABLE IF NOT EXISTS accounts (
+    id BIGINT PRIMARY KEY,
+    name TEXT NOT NULL,
+    balance NUMERIC(14,2) NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS ledger_entries (
+    id BIGSERIAL PRIMARY KEY,
+    entry_group UUID NOT NULL,
+    account_id BIGINT NOT NULL REFERENCES accounts(id),
+    amount NUMERIC(14,2) NOT NULL CHECK (amount <> 0)
+);
+
 ANALYZE;
 ```
 
@@ -341,9 +372,11 @@ What each part does:
 - `task_history` supports the trigger lab.
 - `categories` supports the recursive CTE lab.
 - `jobs` supports the `SKIP LOCKED` lab.
+- `rooms` and `bookings` support the exclusion-constraint and double-booking labs.
+- `accounts` and `ledger_entries` support the ledger lab.
 - `ANALYZE` refreshes statistics after the bulk load.
 
-### C2. Run the lab setup
+### B2. Run the lab setup
 
 Copy the file into the database container.
 
@@ -358,7 +391,7 @@ Run it.
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi -f /tmp/04-lab.sql
+docker compose exec db psql -U app -d taskapi -f /tmp/04-lab.sql
 ```
 
 Expected output:
@@ -377,10 +410,16 @@ CREATE TABLE
 INSERT 0 5
 CREATE TABLE
 DO
+CREATE EXTENSION
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
 ANALYZE
 ```
 
-The exact `UPDATE` count depends on how many tasks you had. The important part is that every statement succeeds.
+The exact `UPDATE` count depends on how many tasks you had. The important part is that every statement succeeds. You will also see `CREATE TABLE` lines for `rooms`, `bookings`, `accounts`, and `ledger_entries`.
 
 If you re-run the file later, you will see notices such as:
 
@@ -390,7 +429,7 @@ NOTICE:  column "description" of relation "tasks" already exists, skipping
 
 That is normal. The `IF NOT EXISTS` clauses make the script safe to repeat.
 
-### C3. Verify the lab
+### B3. Verify the lab
 
 **RUN IN: psql**
 
@@ -431,7 +470,7 @@ Expected output:
 
 Your size may differ slightly. It will grow as you add indexes.
 
-### Checkpoint C
+### Checkpoint B
 
 - `tasks` has about 100,000 rows.
 - `task_history`, `categories`, and `jobs` exist.
@@ -453,166 +492,6 @@ You built a mental model and a lab:
 - Autovacuum keeps space and statistics healthy.
 - The `taskapi` database now has 100,000 rows, a `task_history` table, a `categories` tree, and a `jobs` queue.
 
-## Common errors
-
-### 1. `relation "tasks" does not exist`
-
-```text
-ERROR:  relation "tasks" does not exist
-```
-
-**Cause:** You are connected to the wrong database or the wrong schema.
-
-**Fix:** Check `\conninfo`, `\dt`, and `SHOW search_path;`.
-
-### 2. `column "..." does not exist`
-
-```text
-ERROR:  column "tenant_id" does not exist
-```
-
-**Cause:** The schema does not match the code. A migration may not have run.
-
-**Fix:** Run `\d tasks`, apply migrations, and verify the database you are connected to.
-
-### 3. `duplicate key value violates unique constraint`
-
-```text
-ERROR:  duplicate key value violates unique constraint "users_email_key"
-```
-
-**Cause:** The row already exists. If you re-run a seed script without `ON CONFLICT`, this is expected.
-
-**Fix:** Use `ON CONFLICT` for an idempotent write, or check first. Do not catch and ignore the error without understanding it.
-
-## Practice
-
-Do the exercise before opening the solution. Use the lab database.
-
-### Exercise 1 — Verify the lab
-
-Write one query that returns:
-
-- Total tasks.
-- Open tasks (`todo`, not deleted).
-- Number of distinct tenants.
-
-<details>
-<summary>Hint 1 — direction</summary>
-
-You need three aggregates in one `SELECT`. Two are `count(*)` variants; one uses `count(DISTINCT ...)`.
-
-</details>
-
-<details>
-<summary>Hint 2 — specific approach</summary>
-
-Use `count(*)` for the total and `count(*) FILTER (WHERE ...)` for the open count. Count tenants with `count(DISTINCT tenant_id)`.
-
-</details>
-
-<details>
-<summary>Solution</summary>
-
-**RUN IN: psql**
-
-```sql
-SELECT count(*) AS tasks,
-       count(*) FILTER (WHERE status = 'todo' AND deleted_at IS NULL) AS open_tasks,
-       count(DISTINCT tenant_id) AS tenants
-FROM tasks;
-```
-
-Expected: about `100005`, `40002`, `2`. Your exact numbers may differ because of chapter 03 rows and later updates.
-
-</details>
-
-## Active recall
-
-Answer with the book closed. Then check.
-
-<details>
-<summary>1. What does MVCC let readers do?</summary>
-
-Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
-
-</details>
-
-<details>
-<summary>2. Why does `DELETE` not shrink the table file?</summary>
-
-It marks row versions dead. `VACUUM` reclaims the space for reuse, but the file does not shrink. `VACUUM FULL` rewrites the table and can shrink it, but it locks the table.
-
-</details>
-
-<details>
-<summary>3. Why is autovacuum part of correctness, not just maintenance?</summary>
-
-Dead tuples accumulate, statistics go stale, and transaction IDs advance toward wraparound. Autovacuum reclaims space, refreshes statistics, and prevents wraparound problems.
-
-</details>
-
-<details>
-<summary>4. Why is planner cost not measured in milliseconds?</summary>
-
-Cost is an abstract estimate built from statistics and settings such as `random_page_cost`. It is useful for comparing plans, not for predicting wall-clock time.
-
-</details>
-
-## Flashcards
-
-Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-00-001` to `04-00-012`.
-
-| # | Front | Back |
-|---|---|---|
-| 1 | What does ACID stand for? | Atomicity, Consistency, Isolation, Durability. |
-| 2 | What does atomicity guarantee? | All statements in a transaction commit together or none do. |
-| 3 | What problem does MVCC solve? | Readers see a consistent snapshot without blocking writers, and writers do not block readers. |
-| 4 | Why does `UPDATE` create a new row version? | MVCC keeps the old version visible to existing snapshots until it is no longer needed. |
-| 5 | What is the write-ahead log (WAL)? | An append-only log of changes written before data files, used for crash recovery and replication. |
-| 6 | What does the query planner use to choose a plan? | Statistics and cost estimates for access paths, joins, and sorting. |
-| 7 | Why might the planner choose a sequential scan over an index? | The table is small or the query needs a large fraction of rows, so a scan is cheaper. |
-| 8 | What does autovacuum do? | Removes dead tuples, updates statistics, and helps prevent transaction ID wraparound. |
-| 9 | What happens to a deleted row before vacuum runs? | The tuple remains as a dead version and its space is not yet reusable. |
-| 10 | What is the difference between `EXPLAIN` and `EXPLAIN ANALYZE`? | `EXPLAIN` shows the estimated plan; `EXPLAIN ANALYZE` executes the query and shows actual times and rows. |
-| 11 | What does `pg_stat_activity` show? | Current sessions, their state, waits, and running queries. |
-| 12 | Why should lab SQL be idempotent? | It can be re-run safely without duplicate rows or errors. |
-
-## Quick reference
-
-### Connection and inspection
-
-**RUN IN: PowerShell**
-
-```powershell
-docker compose exec db psql -U taskapi -d taskapi
-```
-
-**RUN IN: Any shell**
-
-```text
-psql -h localhost -p 5433 -U taskapi -d taskapi
-```
-
-| Task | Command |
-|---|---|
-| List tables | `\dt` |
-| Describe a table | `\d tasks` |
-| List indexes | `\di` |
-| Show privileges | `\dp tasks` |
-| Show connection info | `\conninfo` |
-| Time queries | `\timing` |
-| Refresh statistics | `ANALYZE tasks;` |
-| Reclaim dead tuples | `VACUUM (ANALYZE) tasks;` |
-
-### Mental-model checklist
-
-- [ ] I can explain ACID in one sentence per property.
-- [ ] I can explain why MVCC avoids reader/writer blocking.
-- [ ] I can explain what WAL is for.
-- [ ] I can explain why the planner can be wrong.
-- [ ] I can explain why autovacuum is not optional.
-
 ## When to use / when not to
 
 | Decision | Use it when | Avoid it when |
@@ -624,6 +503,24 @@ psql -h localhost -p 5433 -U taskapi -d taskapi
 | **`EXPLAIN ANALYZE`** | Debugging a slow query or verifying an index | Every query in production; use `pg_stat_statements` for ongoing monitoring |
 | **Lab database with seed data** | Learning, prototyping, CI tests | Production; the schema and data are intentionally synthetic |
 
+## Production considerations
+
+- Treat this compose stack as a disposable development lab. Do not reuse its seed data, passwords, or `app` superuser in production.
+- Pin the PostgreSQL image and keep the data directory version-specific. Moving a 16 volume to 19 requires a dump/restore or `pg_upgrade`, not just a new image.
+- Size `shared_buffers`, `work_mem`, and `maintenance_work_mem` for the host. Defaults are a starting point, not a production configuration.
+- Run `ANALYZE` after bulk loads. Autovacuum handles ongoing churn; tune it per table instead of disabling it.
+- Put a connection pooler in front of PostgreSQL and cap connections. Each connection has real memory and process cost.
+- Monitor disk, connections, replication lag, and long-running transactions before users report them.
+
+## Security notes
+
+- The compose file makes `app` a superuser for convenience. In production, create a least-privilege application role and keep superuser access for migrations only.
+- Do not expose port `5433` to the public internet. Bind it to localhost or a private network.
+- Load passwords from environment variables or a secret manager. Never commit real credentials.
+- Use separate databases and roles for development, test, and production.
+- Require TLS for remote connections and use `scram-sha-256` password authentication.
+- Back up the role and grant configuration along with the data.
+
 ## Common errors and fixes
 
 | Error | Likely cause | Fix |
@@ -632,7 +529,7 @@ psql -h localhost -p 5433 -U taskapi -d taskapi
 | `column "tenant_id" does not exist` | Migration not applied | Run `\d tasks`, apply migrations, verify database |
 | `duplicate key value violates unique constraint` | Row already exists | Use `ON CONFLICT` for idempotent writes or check first |
 | `could not connect to server: Connection refused` | PostgreSQL not running or wrong port | `docker compose up -d db`; verify port 5433 |
-| `password authentication failed` | Wrong user/database | Use `-U taskapi -d taskapi`; check compose.yaml |
+| `password authentication failed` | Wrong user/database | Use `-U app -d taskapi`; check compose.yaml |
 | `permission denied for schema public` | Role lacks `CREATE` | Grant privileges or use the database owner |
 | `canceling statement due to statement_timeout` | Query exceeded `statement_timeout` | Optimize query, add index, or increase timeout for that session |
 | `deadlock detected` | Two transactions locked rows in opposite order | Use consistent lock ordering; retry with exponential backoff |
@@ -685,6 +582,20 @@ Expected: about `100005`, `40002`, `2`. Your exact numbers may differ because of
 Query `pg_stat_user_tables` for `tasks` and check if `n_dead_tup` is high and `last_autovacuum` is recent.
 
 <details>
+<summary>Hint 1 — direction</summary>
+
+The statistics view is `pg_stat_user_tables`. Filter it by `relname`.
+
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+
+Select `n_live_tup`, `n_dead_tup`, `last_autovacuum`, and `last_autoanalyze` for `tasks`. A large `n_dead_tup` with an old `last_autovacuum` means cleanup is behind.
+
+</details>
+
+<details>
 <summary>Solution</summary>
 
 **RUN IN: psql**
@@ -708,6 +619,20 @@ If `n_dead_tup` is large and `last_autovacuum` is old, autovacuum may not be kee
 Run `EXPLAIN` on `SELECT * FROM tasks WHERE tenant_id = '99999999-9999-4999-8999-999999999999' LIMIT 10;` and identify the scan type.
 
 <details>
+<summary>Hint 1 — direction</summary>
+
+`EXPLAIN` without `ANALYZE` shows the plan without running the query. Read the top node first.
+
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+
+Look for `Seq Scan`, `Index Scan`, `Index Only Scan`, or `Bitmap Heap Scan`. There is no index on `tenant_id` yet, so expect a sequential scan.
+
+</details>
+
+<details>
 <summary>Solution</summary>
 
 **RUN IN: psql**
@@ -729,6 +654,13 @@ Answer with the book closed:
 4. Why is planner cost not measured in milliseconds?
 
 <details>
+<summary>Hint</summary>
+
+Say each answer aloud before checking. If you can explain it without the terms, you understand it.
+
+</details>
+
+<details>
 <summary>Answers</summary>
 
 1. Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
@@ -738,35 +670,179 @@ Answer with the book closed:
 
 </details>
 
+### Exercise 5 — Count rows without guessing
+
+Run `EXPLAIN (ANALYZE, BUFFERS) SELECT count(*) FROM tasks;` and explain why PostgreSQL may choose a sequential scan even when an index exists.
+
+<details>
+<summary>Hint 1 — direction</summary>
+
+`count(*)` has to know which rows are visible. An index-only scan can help, but only if the visibility map is fresh.
+
+</details>
+
+<details>
+<summary>Hint 2 — specific approach</summary>
+
+Run `VACUUM (ANALYZE) tasks;` first, then compare the plan and look for `Heap Fetches` in an index-only scan. A sequential scan is often cheaper for a whole-table count.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+**RUN IN: psql**
+
+```sql
+VACUUM (ANALYZE) tasks;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT count(*) FROM tasks;
+```
+
+A sequential scan reads the heap once and counts visible rows. An index-only scan can be smaller, but it still needs the visibility map, and `Heap Fetches` grows when the map is stale. For a whole-table count, the planner often prefers the sequential scan. That is a cost decision, not a bug.
+
+</details>
+
 ## Active recall
 
 Answer with the book closed. Then check.
 
+### Basic
+
 <details>
-<summary>1. What does MVCC let readers do?</summary>
+<summary>1. What does ACID stand for?</summary>
+
+Atomicity, Consistency, Isolation, Durability.
+
+</details>
+
+<details>
+<summary>2. What does atomicity guarantee?</summary>
+
+All statements in a transaction commit together or none do.
+
+</details>
+
+<details>
+<summary>3. What is a transaction?</summary>
+
+A group of statements that PostgreSQL treats as one unit for commit, rollback, and isolation.
+
+</details>
+
+<details>
+<summary>4. What does MVCC let readers do?</summary>
 
 Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
 
 </details>
 
 <details>
-<summary>2. Why does `DELETE` not shrink the table file?</summary>
+<summary>5. What is WAL?</summary>
+
+The write-ahead log: PostgreSQL writes changes to the log before the data files, so it can recover after a crash and ship changes to replicas.
+
+</details>
+
+### Conceptual
+
+<details>
+<summary>6. Why does `DELETE` not shrink the table file?</summary>
 
 It marks row versions dead. `VACUUM` reclaims the space for reuse, but the file does not shrink. `VACUUM FULL` rewrites the table and can shrink it, but it locks the table.
 
 </details>
 
 <details>
-<summary>3. Why is autovacuum part of correctness, not just maintenance?</summary>
+<summary>7. Why is autovacuum part of correctness, not just maintenance?</summary>
 
 Dead tuples accumulate, statistics go stale, and transaction IDs advance toward wraparound. Autovacuum reclaims space, refreshes statistics, and prevents wraparound problems.
 
 </details>
 
 <details>
-<summary>4. Why is planner cost not measured in milliseconds?</summary>
+<summary>8. Why is planner cost not measured in milliseconds?</summary>
 
 Cost is an abstract estimate built from statistics and settings such as `random_page_cost`. It is useful for comparing plans, not for predicting wall-clock time.
+
+</details>
+
+<details>
+<summary>9. Why can the same schema be fast in development and slow in production?</summary>
+
+Data volume, distribution, cache hit rate, concurrency, and statistics differ. The planner chooses plans from those inputs, so a plan that is fine for 100 rows can be wrong for 10 million.
+
+</details>
+
+<details>
+<summary>10. Why run `ANALYZE` after a bulk load?</summary>
+
+The planner uses statistics to estimate row counts and selectivity. Stale statistics produce bad estimates and bad plans until autovacuum or a manual `ANALYZE` catches up.
+
+</details>
+
+### Coding
+
+<details>
+<summary>11. Write a transaction that transfers 100 from account 1 to account 2.</summary>
+
+```sql
+BEGIN;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;
+```
+
+Both updates commit together. If either fails, roll back the whole transaction.
+
+</details>
+
+<details>
+<summary>12. Write a query that shows dead tuples and the last autovacuum for `tasks`.</summary>
+
+```sql
+SELECT relname, n_dead_tup, last_autovacuum
+FROM pg_stat_user_tables
+WHERE relname = 'tasks';
+```
+
+</details>
+
+<details>
+<summary>13. Write `EXPLAIN (ANALYZE, BUFFERS)` for a filtered `tasks` query and name the scan type.</summary>
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM tasks WHERE status = 'todo';
+```
+
+Read the top node and its children. The scan type is `Seq Scan`, `Index Scan`, `Index Only Scan`, or `Bitmap Heap Scan`, depending on the data and indexes.
+
+</details>
+
+### Real-world scenarios
+
+<details>
+<summary>14. A morning report blocks checkout writes and the table bloats. What do you inspect?</summary>
+
+The report's transaction length and isolation level. A long snapshot prevents vacuum from reclaiming dead tuples and can hold locks. Run reporting on a replica, shorten the transaction, or batch the work.
+
+</details>
+
+<details>
+<summary>15. A table grows, `count(*)` is slow, and disk is filling. What do you check first?</summary>
+
+Check `pg_stat_user_tables` for `n_dead_tup` and `last_autovacuum`, table and index sizes, and bloat. Then run `VACUUM (ANALYZE)`, tune autovacuum, and look for long transactions that block cleanup. Also check WAL and archive growth before assuming the table is the only cause.
+
+</details>
+
+### Explain it to a child
+
+<details>
+<summary>16. Explain MVCC like a library.</summary>
+
+Imagine a library where every reader gets a photocopy of the page as it looked when they arrived. Writers add a new page instead of erasing the old one. Readers never see a half-written page, and they do not have to wait for writers.
 
 </details>
 
@@ -779,6 +855,7 @@ Cost is an abstract estimate built from statistics and settings such as `random_
 | Day 7 | Query `pg_stat_user_tables` for `tasks`. Explain `n_dead_tup` and `last_autovacuum`. |
 | Day 14 | Run `EXPLAIN` on a simple filter. Identify the scan type without running `ANALYZE`. |
 | Day 30 | Teach the mental model to someone else without looking at the book. |
+| Day 60 | Explain how MVCC, WAL, and autovacuum interact when a row is updated, and what a long transaction changes. |
 
 ## Flashcards
 
@@ -806,13 +883,13 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 **RUN IN: Any shell**
 
 ```text
-psql -h localhost -p 5433 -U taskapi -d taskapi
+psql -h localhost -p 5433 -U app -d taskapi
 ```
 
 | Task | Command |

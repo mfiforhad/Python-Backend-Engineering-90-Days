@@ -55,7 +55,7 @@ Read this table once. You do not need to memorize it. Every term appears again i
 | **Repository** | A folder tracked by Git. | `backend-journey` |
 | **GitHub** | A website that hosts Git repositories. | `github.com` |
 | **Personal Access Token (PAT)** | A long random password used for Git/GitHub access. | GitHub token |
-| **Docker image** | A read-only recipe for a container. | `postgres:16` |
+| **Docker image** | A read-only recipe for a container. | `postgres:19` |
 | **Container** | A running instance of an image. | `backend-journey-db` |
 | **WSL2** | Windows Subsystem for Linux 2, used by Docker Desktop. | Docker backend |
 | **PostgreSQL** | A relational database server. | `postgres` |
@@ -1476,7 +1476,7 @@ Create `docker-compose.yml` in `backend-journey`:
 ```yaml
 services:
   db:
-    image: postgres:16
+    image: postgres:19
     container_name: backend-journey-db
     environment:
       POSTGRES_USER: app
@@ -1502,7 +1502,7 @@ What each part means:
 |---|---|
 | `services:` | The list of containers to run |
 | `db:` | The service name; you will use it in Docker commands |
-| `image: postgres:16` | Use the official PostgreSQL 16 image |
+| `image: postgres:19` | Use the official PostgreSQL 19 image |
 | `container_name` | Give the container a fixed name |
 | `environment` | Create the user, password, and database on first start |
 | `ports` | Map port `5433` on your computer to port `5432` in the container. We use `5433` on the host to avoid conflicts with any existing PostgreSQL installation. |
@@ -1627,7 +1627,7 @@ Run a query:
 SELECT version();
 ```
 
-`EXPECTED:` a long line starting with `PostgreSQL 16...`.
+`EXPECTED:` a long line starting with `PostgreSQL 19...`.
 
 Run another:
 
@@ -1748,14 +1748,22 @@ docker compose down -v
 
 ### D.4 Option 2: Native PostgreSQL (alternative)
 
-Use this if Docker does not work on your computer.
+Use this if Docker does not work on your computer. This is a **fallback path**, not the book's primary baseline. The Docker Compose path uses **PostgreSQL 19**.
 
-Install PostgreSQL 17:
+Try PostgreSQL 19 first. If `winget` does not offer a reliable `PostgreSQL.PostgreSQL.19` package on your machine, install PostgreSQL 17 and treat it as an explicitly labeled fallback. Do not assume 17 is equivalent to the 19 baseline; the chapters call out the one feature difference used here (`uuidv7()` needs PostgreSQL 18+).
+
+Install PostgreSQL 19 when available:
 
 `RUN IN: PowerShell`
 
 ```powershell
 winget search PostgreSQL
+winget install -e --id PostgreSQL.PostgreSQL.19
+```
+
+If the 19 package is unavailable, use the documented fallback:
+
+```powershell
 winget install -e --id PostgreSQL.PostgreSQL.17
 ```
 
@@ -1764,8 +1772,10 @@ During installation, set a password for the `postgres` superuser and remember it
 If `psql` is not recognized, add the PostgreSQL `bin` folder to PATH. The default is:
 
 ```text
-C:\Program Files\PostgreSQL\17\bin
+C:\Program Files\PostgreSQL\19\bin
 ```
+
+On the fallback path, use `C:\Program Files\PostgreSQL\17\bin` instead.
 
 Close and reopen PowerShell, then verify:
 
@@ -2307,7 +2317,7 @@ You built a complete Windows backend development environment:
 - Installed **Python 3.12+** via `py` launcher and **uv** for fast, reproducible dependency management.
 - Set up **Git** with your identity and **GitHub CLI** for authenticated operations.
 - Installed **VS Code** with extensions for Python, Docker, Git, and PostgreSQL.
-- Started **Docker Desktop** (WSL2 backend) and ran **PostgreSQL 16** in a container.
+- Started **Docker Desktop** (WSL2 backend) and ran **PostgreSQL 19** in a container.
 - Created the **`backend-journey`** workspace and ran your first Python program via `uv`.
 - Connected to PostgreSQL with **`psql`** and ran a real SQL query.
 

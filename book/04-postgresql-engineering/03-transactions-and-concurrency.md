@@ -53,7 +53,7 @@ Open two `psql` sessions. Each block below is typed at the `psql` prompt (**RUN 
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 Run the command in a second terminal as well.
@@ -130,7 +130,7 @@ Open two terminals. In both, connect:
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 The exact counts below assume you ran the trigger example in [01 Data types and advanced SQL](01-data-types-and-advanced-sql.md), which changed one task to `done`. If your counts differ by a few, that is expected. Focus on whether the two counts change.
@@ -453,7 +453,7 @@ PostgreSQL locks are mostly automatic. You need to know when it takes locks and 
 | Mode | Taken by | Conflicts with |
 |---|---|---|
 | `FOR UPDATE` | `SELECT ... FOR UPDATE` | Other `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR KEY SHARE`, and writes. |
-| `FOR NO KEY UPDATE` | `UPDATE` that does not change a key. | `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR KEY SHARE`. |
+| `FOR NO KEY UPDATE` | `UPDATE` that does not change a key. | `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`. |
 | `FOR SHARE` | `SELECT ... FOR SHARE` | `FOR UPDATE`, `FOR NO KEY UPDATE`, and writes. |
 | `FOR KEY SHARE` | `SELECT ... FOR KEY SHARE`; foreign key checks. | `FOR UPDATE` and key-changing updates. |
 
@@ -759,7 +759,7 @@ Reset the timeout for your session.
 RESET statement_timeout;
 ```
 
-In production, set defaults per role:
+In production, after creating the application role in 04 J1, set defaults per role:
 
 **RUN IN: psql**
 
@@ -770,6 +770,129 @@ ALTER ROLE app_rw SET idle_in_transaction_session_timeout = '30s';
 
 Be careful with long-running analytics. Give the analytics role a larger timeout, or run reports on a replica.
 
+### H8. Double-booking lab
+
+An exclusion constraint is enforced with a predicate lock, so two concurrent inserts cannot both commit an overlap.
+
+Use the `bookings` table from 01 C8. Open two psql sessions.
+
+Session A starts a booking and holds the transaction open.
+
+**RUN IN: psql (session A)**
+
+```sql
+BEGIN;
+INSERT INTO bookings (room_id, during) VALUES
+('aaaaaaaa-0000-4000-8000-000000000001',
+ tstzrange('2026-02-01 09:00+00', '2026-02-01 10:00+00'));
+```
+
+Session B tries to book an overlapping slot.
+
+**RUN IN: psql (session B)**
+
+```sql
+INSERT INTO bookings (room_id, during) VALUES
+('aaaaaaaa-0000-4000-8000-000000000001',
+ tstzrange('2026-02-01 09:30+00', '2026-02-01 10:30+00'));
+```
+
+Session B blocks. Commit session A.
+
+**RUN IN: psql (session A)**
+
+```sql
+COMMIT;
+```
+
+Session B now fails with SQLSTATE `23P01` (`exclusion_violation`). The second booking never commits. The database enforces the rule even when the application checks first and two requests race.
+
+### H9. Ledger lab
+
+Some invariants span rows. A ledger transaction is balanced only when the sum of its entries is zero. A row-level `CHECK` cannot enforce that.
+
+Create the tables.
+
+**RUN IN: psql**
+
+```sql
+CREATE TABLE IF NOT EXISTS accounts (
+    id BIGINT PRIMARY KEY,
+    name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ledger_entries (
+    id BIGSERIAL PRIMARY KEY,
+    entry_group UUID NOT NULL,
+    account_id BIGINT NOT NULL REFERENCES accounts(id),
+    amount NUMERIC(14,2) NOT NULL CHECK (amount <> 0)
+);
+```
+
+Add a deferred constraint trigger. It runs at commit, after all rows in the transaction are visible.
+
+**RUN IN: psql**
+
+```sql
+CREATE OR REPLACE FUNCTION check_ledger_balance() RETURNS trigger AS $$
+DECLARE
+    grp UUID;
+BEGIN
+    grp := COALESCE(NEW.entry_group, OLD.entry_group);
+    IF (SELECT COALESCE(sum(amount), 0) FROM ledger_entries WHERE entry_group = grp) <> 0 THEN
+        RAISE EXCEPTION 'ledger group % is unbalanced', grp;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS ledger_balance_check ON ledger_entries;
+CREATE CONSTRAINT TRIGGER ledger_balance_check
+AFTER INSERT OR UPDATE OR DELETE ON ledger_entries
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION check_ledger_balance();
+```
+
+Seed two accounts.
+
+**RUN IN: psql**
+
+```sql
+INSERT INTO accounts (id, name) VALUES (1, 'Cash'), (2, 'Revenue')
+ON CONFLICT (id) DO NOTHING;
+```
+
+A balanced transfer commits.
+
+**RUN IN: psql**
+
+```sql
+BEGIN;
+INSERT INTO ledger_entries (entry_group, account_id, amount) VALUES
+('bbbbbbbb-0000-4000-8000-000000000001', 1, -100.00),
+('bbbbbbbb-0000-4000-8000-000000000001', 2,  100.00);
+COMMIT;
+```
+
+An unbalanced transfer fails at commit, not at the first insert.
+
+**RUN IN: psql**
+
+```sql
+BEGIN;
+INSERT INTO ledger_entries (entry_group, account_id, amount) VALUES
+('bbbbbbbb-0000-4000-8000-000000000002', 1, -100.00);
+COMMIT;
+```
+
+Expected error:
+
+```text
+ERROR:  ledger group bbbbbbbb-0000-4000-8000-000000000002 is unbalanced
+```
+
+The deferred trigger is the point: during the transaction the ledger may be temporarily unbalanced, but it cannot commit that way. Use `NUMERIC`, not `float`, for money.
+
 ### Checkpoint H
 
 You can:
@@ -779,6 +902,8 @@ You can:
 - Explain how lock ordering prevents deadlocks.
 - Set `statement_timeout` and `lock_timeout`.
 - Find blocked sessions with `pg_blocking_pids`.
+- Prevent double bookings with an exclusion constraint.
+- Enforce a multi-row invariant with a deferred constraint trigger.
 
 ---
 
@@ -793,7 +918,28 @@ You made concurrent updates correct:
 - You recognized a serialization failure and learned to retry the whole transaction.
 - You used `SKIP LOCKED` for a worker queue.
 - You reproduced and prevented a deadlock.
+- You prevented a double booking with an exclusion constraint.
+- You enforced a balanced ledger with a deferred constraint trigger.
 - You set timeouts and learned to inspect locks.
+
+## Production considerations
+
+- Keep transactions short. Never wait on a user, an HTTP call, or a file upload inside a transaction.
+- Set `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout` for every application role.
+- Use `FOR UPDATE` or `SKIP LOCKED` for queues, and keep lock ordering consistent to avoid deadlocks.
+- Retry serialization failures and deadlocks with bounded backoff. Do not retry indefinitely.
+- Use `READ COMMITTED` by default. Reach for `REPEATABLE READ` or `SERIALIZABLE` when the invariant requires it.
+- Deferred constraints and triggers move errors to commit. Handle those errors and retry the whole transaction.
+- Monitor `pg_locks`, `pg_stat_activity`, and lock waits. Long transactions also delay vacuum and DDL.
+
+## Security notes
+
+- Transactions do not replace authorization. Check permissions for every operation, not once per connection.
+- `SECURITY DEFINER` functions run with the owner's privileges. Pin `search_path` and grant execute narrowly.
+- Do not log sensitive values in trigger errors or application retry messages.
+- Use `SET LOCAL` for tenant context inside a transaction so a pooled connection cannot leak it.
+- Treat long-running transactions as an operational risk: they can block security patches and schema changes.
+- Test row-level security and constraints as a non-superuser role.
 
 ## Common errors
 
@@ -1167,7 +1313,7 @@ To coordinate application-level work that is not a row: ensure only one worker r
 
 ## Flashcards
 
-Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-03-001` to `04-03-012`.
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-03-001` to `04-03-014`.
 
 | # | Front | Back |
 |---|---|---|
@@ -1183,6 +1329,8 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | 10 | What causes a deadlock? | Two transactions wait for locks the other holds in a cycle; PostgreSQL aborts one. |
 | 11 | What is an advisory lock? | An application-defined lock identified by a number, not tied to a table row. |
 | 12 | Why keep transactions short? | They hold locks and old snapshots for less time, reducing contention and bloat. |
+| 13 | When does a deferred constraint trigger run? | At commit, after all rows in the transaction are visible; use it for multi-row invariants such as a balanced ledger. |
+| 14 | How does an exclusion constraint stop double bookings? | It takes a predicate lock on the range, so a concurrent overlapping insert waits and then fails with `23P01` if the first commits. |
 
 ## Quick reference
 
@@ -1264,6 +1412,7 @@ SET idle_in_transaction_session_timeout = '30s';
 | Day 7 | Build a `SKIP LOCKED` worker that claims the next pending job. |
 | Day 14 | Write an optimistic locking update with a version column. Show `UPDATE 0` on stale retry. |
 | Day 30 | Set `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` per role. |
+| Day 60 | Explain how a deferred constraint trigger enforces a balanced ledger, and why the check must run at commit. |
 
 ## Resources
 
@@ -1271,9 +1420,9 @@ SET idle_in_transaction_session_timeout = '30s';
 |---|---|---|
 | [PostgreSQL documentation — Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html) | Isolation levels and anomalies | Intermediate |
 | [PostgreSQL documentation — Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html) | `FOR UPDATE`, `SKIP LOCKED`, advisory locks | Intermediate |
-| [PostgreSQL documentation — Deadlocks](https://www.postgresql.org/docs/current/deadlocks.html) | Deadlock detection and prevention | Intermediate |
+| [PostgreSQL documentation — Deadlocks](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-DEADLOCKS) | Deadlock detection and prevention | Intermediate |
 | [PostgreSQL documentation — Serializable Snapshot Isolation](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-SERIALIZABLE) | SSI implementation | Advanced |
-| [Use The Index, Luke — Concurrency](https://use-the-index-luke.com/sql/locking) | Locking patterns and pitfalls | Intermediate |
+| [PostgreSQL documentation — Concurrency Control](https://www.postgresql.org/docs/current/mvcc.html) | Locking patterns and pitfalls | Intermediate |
 | [PostgreSQL Wiki — Lock Monitoring](https://wiki.postgresql.org/wiki/Lock_Monitoring) | Queries to find blockers | Intermediate |
 | [pg_repack](https://github.com/reorg/pg_repack) | Online table reorganization | Advanced |
 
@@ -1296,7 +1445,7 @@ SET idle_in_transaction_session_timeout = '30s';
 5. **What SQLSTATE is raised on a serialization failure (Repeatable Read/Serializable), and what should the application do?**
    - Answer: `40001` — retry the whole transaction with jitter.
 
-### Conceptual (5)
+### Conceptual (6)
 
 1. **What is a lost update, and why does it happen under Read Committed?**
    - Answer: Two transactions read the same value, both compute a new value, and both write. The second write overwrites the first. Under Read Committed, each statement gets a fresh snapshot, so the second transaction doesn't see the first's uncommitted write until it's too late.
@@ -1312,6 +1461,9 @@ SET idle_in_transaction_session_timeout = '30s';
 
 5. **Why should you set `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout`?**
    - Answer: They prevent one bad query or leaked transaction from holding resources forever. `statement_timeout` cancels runaway queries. `lock_timeout` fails fast on DDL contention. `idle_in_transaction_session_timeout` catches application bugs that leave transactions open.
+
+6. **How does a deferred constraint trigger enforce a balanced ledger?**
+   - Answer: The trigger is `DEFERRABLE INITIALLY DEFERRED`, so it runs at commit, after all rows in the transaction are visible. It sums the entries for the group and raises an exception if the total is not zero. The ledger can be temporarily unbalanced inside the transaction but cannot commit that way.
 
 ### Coding (3)
 

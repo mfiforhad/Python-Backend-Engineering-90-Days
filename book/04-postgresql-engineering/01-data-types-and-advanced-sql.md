@@ -52,22 +52,22 @@ SQL blocks in this file run at the `psql` prompt (**RUN IN: psql**). Connect fir
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 ---
 
-## Part B — Data types that matter
+## Part C — Data types that matter
 
 The schema from chapter 03 used `UUID`, `TEXT`, `TIMESTAMPTZ`, and enums. Here is the reasoning behind those choices, plus the types you will meet next.
 
-### B1. IDs: UUID vs bigint
+### C1. IDs: UUID vs bigint
 
 | Choice | Use when | Trade-off |
 |---|---|---|
 | `BIGINT GENERATED ALWAYS AS IDENTITY` | Internal IDs, single database, you want small and sequential. | Reveals row counts; harder to merge across systems. |
 | `UUID` with `gen_random_uuid()` | Public IDs, distributed systems, IDs generated before insert. | Larger; random UUIDs have poor index locality. |
-| `UUIDv7` with `uuidv7()` | You want time-ordered UUIDs on PostgreSQL 18+. | Newer; check your PostgreSQL version. |
+| `UUIDv7` with `uuidv7()` | You want time-ordered UUIDs. Available since PostgreSQL 18; the book baseline is 19. | Newer; on PostgreSQL 16 use `gen_random_uuid()`. |
 
 Chapter 03 used UUIDs because the API exposes task IDs and because UUIDs are easy to generate in application code.
 
@@ -89,11 +89,11 @@ Expected output (your values will differ):
 (1 row)
 ```
 
-`uuidv7()` is available in PostgreSQL 18. If you use an older version, use `gen_random_uuid()`.
+`uuidv7()` is available in PostgreSQL 18+. The book baseline is PostgreSQL 19. On PostgreSQL 16 (the documented compatibility floor), use `gen_random_uuid()`.
 
 Random UUIDs are fine for primary keys at moderate scale. If you insert millions of rows per day and index locality matters, consider UUIDv7 or a `bigint` internal key.
 
-### B2. Text
+### C2. Text
 
 Use `TEXT` for strings. In PostgreSQL, `TEXT` and `VARCHAR(n)` have the same performance. `VARCHAR(n)` only adds a length check.
 
@@ -111,10 +111,10 @@ title VARCHAR(255) NOT NULL
 
 The `CHECK` expresses the real rule: the title must not be blank.
 
-For case-insensitive email uniqueness, normalize on write:
+For case-insensitive email uniqueness, index the normalized expression:
 
 ```sql
-CREATE UNIQUE INDEX users_email_lower_key ON users (lower(email));
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (lower(email));
 ```
 
 Then query with the same expression:
@@ -125,7 +125,7 @@ SELECT id, email FROM users WHERE lower(email) = lower($1);
 
 The expression must match the index expression exactly.
 
-### B3. Time
+### C3. Time
 
 Use `TIMESTAMPTZ` for timestamps that represent an instant in time.
 
@@ -165,7 +165,7 @@ Rules:
 - Do not store timestamps as text.
 - Do not assume the server time zone is UTC unless you set it.
 
-### B4. Numbers
+### C4. Numbers
 
 | Type | Use for | Avoid for |
 |---|---|---|
@@ -194,7 +194,7 @@ Expected output:
 
 For money, use `NUMERIC(12, 2)` or store integer cents. Never use `float` for money.
 
-### B5. JSONB
+### C5. JSONB
 
 Use `JSONB` when the shape is genuinely flexible: webhook payloads, feature flags, unstructured metadata.
 
@@ -229,7 +229,7 @@ Operators to remember:
 
 Do not put your entire schema in one `jsonb` column. Use it for the flexible part, not for fields you filter and join every day.
 
-### B6. Arrays, ranges, and enums
+### C6. Arrays, ranges, and enums
 
 **Arrays** are useful for small lists such as tags.
 
@@ -266,7 +266,7 @@ Expected output:
 (1 row)
 ```
 
-An exclusion constraint can prevent overlapping bookings. That is a later topic in chapter 16, but the range type is available now.
+An exclusion constraint can prevent overlapping bookings. You will build one in C8; the range type is available now.
 
 **Enums** are good for a small, stable set of values: `todo`, `in_progress`, `done`, `archived`.
 
@@ -274,7 +274,7 @@ An exclusion constraint can prevent overlapping bookings. That is a later topic 
 - Removing or renaming values is harder.
 - If users can edit the list, use a lookup table instead.
 
-### B7. NULL and constraints
+### C7. NULL and constraints
 
 `NULL` means "unknown," not "empty string" and not "zero."
 
@@ -308,7 +308,66 @@ Rules:
 
 A nullable boolean is a common mistake. It creates three states: true, false, unknown. If you want a flag, use `BOOLEAN NOT NULL DEFAULT false`.
 
-### Checkpoint B
+### C8. Exclusion constraints
+
+An exclusion constraint says: no two rows may have values that conflict under a given operator. For bookings, the rule is "the same room cannot have overlapping time ranges."
+
+It needs `btree_gist` so GiST can combine equality on `room_id` with overlap on `during`.
+
+**RUN IN: psql**
+
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+CREATE TABLE IF NOT EXISTS rooms (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL
+);
+
+INSERT INTO rooms (id, name) VALUES
+('aaaaaaaa-0000-4000-8000-000000000001', 'Room 1')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id BIGSERIAL PRIMARY KEY,
+    room_id UUID NOT NULL,
+    during TSTZRANGE NOT NULL,
+    EXCLUDE USING gist (room_id WITH =, during WITH &&)
+);
+```
+
+Insert two back-to-back bookings. Half-open ranges `[)` do not overlap at the boundary.
+
+**RUN IN: psql**
+
+```sql
+INSERT INTO bookings (room_id, during) VALUES
+('aaaaaaaa-0000-4000-8000-000000000001',
+ tstzrange('2026-01-01 09:00+00', '2026-01-01 10:00+00')),
+('aaaaaaaa-0000-4000-8000-000000000001',
+ tstzrange('2026-01-01 10:00+00', '2026-01-01 11:00+00'));
+```
+
+Now try an overlapping booking.
+
+**RUN IN: psql**
+
+```sql
+INSERT INTO bookings (room_id, during) VALUES
+('aaaaaaaa-0000-4000-8000-000000000001',
+ tstzrange('2026-01-01 09:30+00', '2026-01-01 10:30+00'));
+```
+
+Expected error:
+
+```text
+ERROR:  conflicting key value violates exclusion constraint "bookings_room_id_during_excl"
+DETAIL:  Key (room_id, during)=(aaaaaaaa-0000-4000-8000-000000000001, ["2026-01-01 09:30:00+00","2026-01-01 10:30:00+00")) conflicts with existing key (room_id, during)=(aaaaaaaa-0000-4000-8000-000000000001, ["2026-01-01 09:00:00+00","2026-01-01 10:00:00+00")).
+```
+
+The database enforces the rule, not the application. That matters when two requests race.
+
+### Checkpoint C
 
 You can choose:
 
@@ -317,6 +376,7 @@ You can choose:
 - `NUMERIC` vs `float` for money.
 - `JSONB` vs a real column for a field you filter often.
 - `NOT NULL` and `CHECK` for a business rule.
+- Add an exclusion constraint for overlapping ranges.
 
 ---
 
@@ -348,7 +408,7 @@ Expected output:
 ```text
   display_name | open_tasks
 --------------+------------
- Ada L.       |      13334
+ Ada Lovelace |      13334
  Grace Hopper |      13334
  Alan Turing  |      13334
 (3 rows)
@@ -512,9 +572,9 @@ Expected output:
 ```text
                owner_id               | total | todo  | done
 --------------------------------------+-------+-------+------
- 11111111-1111-4111-8111-111111111111 | 33334 | 13334 | 3332
- 22222222-2222-4222-8222-222222222222 | 33335 | 13334 | 3335
- 33333333-3333-4333-8333-333333333333 | 33333 | 13334 | 3333
+ 11111111-1111-4111-8111-111111111111 | 33335 | 13334 | 3333
+ 22222222-2222-4222-8222-222222222222 | 33336 | 13334 | 3335
+ 33333333-3333-4333-8333-333333333333 | 33334 | 13334 | 3333
 (3 rows)
 ```
 
@@ -577,12 +637,12 @@ A **materialized view** stores the result. It is fast to read but stale until yo
 **RUN IN: psql**
 
 ```sql
-CREATE MATERIALIZED VIEW task_status_counts AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS task_status_counts AS
 SELECT status, count(*) AS total
 FROM tasks
 GROUP BY status;
 
-CREATE UNIQUE INDEX task_status_counts_status_idx
+CREATE UNIQUE INDEX IF NOT EXISTS task_status_counts_status_idx
 ON task_status_counts (status);
 
 REFRESH MATERIALIZED VIEW CONCURRENTLY task_status_counts;
@@ -745,10 +805,29 @@ You turned type choices into rules and replaced loops with set-based SQL:
 
 - `UUID`, `TEXT`, `TIMESTAMPTZ`, `NUMERIC`, `JSONB`, arrays, ranges, and enums now have reasons behind them.
 - `NULL` handling and constraints are explicit.
+- Exclusion constraints let the database reject overlapping ranges.
 - CTEs, recursive CTEs, window functions, `LATERAL`, `FILTER`, and `GROUPING SETS` answer questions in one pass.
 - Views and materialized views separate live reads from expensive reports.
 - Triggers keep `updated_at` and audit history correct.
 - `ON CONFLICT` makes retries and webhooks idempotent.
+
+## Production considerations
+
+- Choose types for the lifetime of the data. Changing a column type on a large table can rewrite the table and hold locks.
+- Use `NUMERIC` for money, `TIMESTAMPTZ` for instants, and `TEXT` plus a `CHECK` instead of arbitrary `varchar(n)` limits.
+- Use `JSONB` for flexible attributes, not for fields you join, filter, or constrain often.
+- Every expression and partial index costs writes. Add them for measured queries, and build them with `CREATE INDEX CONCURRENTLY` on live tables.
+- Materialized views need a refresh strategy. `REFRESH ... CONCURRENTLY` requires a unique index and still does work.
+- Keep triggers small. They run inside the writing transaction and their failures abort the write.
+
+## Security notes
+
+- Constraints enforce data rules, not authorization. Use grants and row-level security for access control.
+- Do not store secrets in `JSONB` or log full row values from triggers.
+- Validate the size and shape of untrusted `JSONB`. Large documents can bloat rows and indexes.
+- Prefer `SECURITY INVOKER` functions. If you need `SECURITY DEFINER`, pin `search_path` and grant execute narrowly.
+- Build dynamic SQL with `format('%I', ...)` and `format('%L', ...)` or `USING` parameters; never concatenate user input.
+- Treat exclusion constraints as a correctness control, not a substitute for application-level validation and clear error messages.
 
 ## Common errors
 
@@ -844,7 +923,7 @@ Public identifier: UUID. Money: `NUMERIC` (or integer cents). Instant: `TIMESTAM
 <details>
 <summary>Solution</summary>
 
-1. **Order API identifier:** `UUID` with `gen_random_uuid()` (or `uuidv7()` on PostgreSQL 18). It can be generated before insert and does not reveal row counts.
+1. **Order API identifier:** `UUID` with `gen_random_uuid()` (or `uuidv7()` on PostgreSQL 18+; baseline 19). It can be generated before insert and does not reveal row counts.
 2. **Invoice total:** `NUMERIC(12, 2)`, or store integer cents. Never `float`.
 3. **Webhook received time:** `TIMESTAMPTZ`. It stores the instant in UTC.
 4. **`settings` object:** `JSONB`. Index it with GIN if you filter by key.
@@ -1029,12 +1108,12 @@ Group by `status`, add `CREATE UNIQUE INDEX ... ON task_status_counts (status)`,
 **RUN IN: psql**
 
 ```sql
-CREATE MATERIALIZED VIEW task_status_counts AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS task_status_counts AS
 SELECT status, count(*) AS total
 FROM tasks
 GROUP BY status;
 
-CREATE UNIQUE INDEX task_status_counts_status_idx
+CREATE UNIQUE INDEX IF NOT EXISTS task_status_counts_status_idx
 ON task_status_counts (status);
 
 REFRESH MATERIALIZED VIEW CONCURRENTLY task_status_counts;
@@ -1094,7 +1173,7 @@ An atomic insert-or-update. It is the basis of idempotent writes for retries and
 
 ## Flashcards
 
-Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-01-001` to `04-01-012`.
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-01-001` to `04-01-013`.
 
 | # | Front | Back |
 |---|---|---|
@@ -1110,6 +1189,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | 10 | Window function vs `GROUP BY`? | `GROUP BY` collapses rows; a window function keeps every row and adds an aggregate over a frame. |
 | 11 | What does `LATERAL` let you do? | Run a subquery per row that can reference columns from the left-hand table. |
 | 12 | What does `ON CONFLICT` require? | A unique or exclusion constraint that identifies the conflicting row. |
+| 13 | What does an exclusion constraint enforce? | No two rows may have conflicting values under the given operators; for bookings, the same room cannot have overlapping ranges. |
 
 ## Quick reference
 
@@ -1187,6 +1267,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | Day 7 | Create a materialized view, add a unique index, and refresh concurrently. Explain why the index is required. |
 | Day 14 | Write a trigger for `updated_at` and an audit insert. Explain `BEFORE` vs `AFTER`. |
 | Day 30 | Replace a Python loop with `ON CONFLICT` upsert. Explain why it is atomic. |
+| Day 60 | Model a booking table with a range and exclusion constraint. Explain why a `CHECK` cannot enforce it. |
 
 ## Resources
 
@@ -1198,8 +1279,8 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | [PostgreSQL documentation — Window Functions](https://www.postgresql.org/docs/current/functions-window.html) | Window function syntax and frames | Intermediate |
 | [PostgreSQL documentation — Triggers](https://www.postgresql.org/docs/current/triggers.html) | Trigger creation and rules | Intermediate |
 | [PostgreSQL documentation — Upsert](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT) | `ON CONFLICT` syntax and examples | Intermediate |
-| [Modern SQL — Window Functions](https://modern-sql.com/concept/window-functions) | Window function patterns | Intermediate |
-| [Modern SQL — Recursive Queries](https://modern-sql.com/concept/recursive-queries) | Recursive CTE patterns | Intermediate |
+| [PostgreSQL documentation — Window Functions](https://www.postgresql.org/docs/current/tutorial-window.html) | Window function patterns | Intermediate |
+| [PostgreSQL documentation — Recursive Queries](https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-RECURSIVE) | Recursive CTE patterns | Intermediate |
 
 ## Per-File Recall Sets
 
@@ -1220,7 +1301,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 5. **What does `ON CONFLICT (email) DO UPDATE` require to exist?**
    - Answer: A unique constraint or unique index on the `email` column.
 
-### Conceptual (5)
+### Conceptual (6)
 
 1. **When would you choose an enum over a lookup table for a status column?**
    - Answer: Use an enum when the set is small, stable, and never needs metadata (descriptions, colors, ordering). Use a lookup table when users can edit the list or you need extra attributes per value.
@@ -1236,6 +1317,9 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 
 5. **Why is `row_number()` preferred over a correlated subquery for "top N per group"?**
    - Answer: `row_number()` computes ranks in a single pass over the data. A correlated subquery typically executes once per outer row, which is much slower on large datasets.
+
+6. **Why can't a `CHECK` constraint prevent overlapping bookings?**
+   - Answer: A `CHECK` constraint sees only the current row. Overlap depends on other rows. Use an exclusion constraint with `room_id WITH =` and `during WITH &&`, backed by `btree_gist` for the equality operator.
 
 ### Coding (3)
 

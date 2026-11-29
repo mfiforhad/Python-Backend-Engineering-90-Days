@@ -47,7 +47,7 @@ SQL blocks run at the `psql` prompt (**RUN IN: psql**). Connect first:
 **RUN IN: PowerShell**
 
 ```powershell
-docker compose exec db psql -U taskapi -d taskapi
+docker compose exec db psql -U app -d taskapi
 ```
 
 When a plan says "on the test database," it means the reference run recorded while writing this chapter. Your timings and exact plans will differ; compare structure, not milliseconds.
@@ -74,7 +74,7 @@ A composite index is ordered by its columns:
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_owner_status_created_idx
+CREATE INDEX IF NOT EXISTS tasks_owner_status_created_idx
 ON tasks (owner_id, status, created_at DESC);
 ```
 
@@ -101,45 +101,34 @@ ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-On the test database, before adding an index, the plan looked like this (trimmed):
+On the test database, before adding an index, the plan is a scan plus a sort. The exact numbers depend on your PostgreSQL version and statistics; the shape is what matters:
 
 ```text
-Limit  (cost=4193.17..4193.22 rows=20 width=39)
-       (actual time=87.887..87.891 rows=20.00 loops=1)
-  Buffers: shared hit=2271
-  ->  Sort  (cost=4193.17..4292.25 rows=39635 width=39)
-            (actual time=87.884..87.885 rows=20.00 loops=1)
+Limit
+  ->  Sort
         Sort Key: created_at DESC
-        Sort Method: top-N heapsort  Memory: 26kB
-        ->  Bitmap Heap Scan on tasks  (cost=420.06..3138.49 rows=39635 width=39)
-                                        (actual time=3.339..78.528 rows=40002.00 loops=1)
-              Recheck Cond: (status = 'todo'::task_status)
-              Filter: (deleted_at IS NULL)
-              Heap Blocks: exact=2223
-              ->  Bitmap Index Scan on tasks_project_status_idx
-                  (cost=0.00..410.15 rows=39635 width=0)
-                  (actual time=2.757..2.757 rows=40002.00 loops=1)
-                    Index Cond: (status = 'todo'::task_status)
-Execution Time: 88.408 ms
+        Sort Method: top-N heapsort  Memory: ...
+        ->  Seq Scan on tasks
+              Filter: ((status = 'todo'::task_status) AND (deleted_at IS NULL))
 ```
 
-PostgreSQL 18 may use a bitmap scan on the existing `(project_id, status)` index. Older versions may choose a sequential scan instead. The important part is the same: the query reads about 40,000 rows and sorts them.
+The existing `(project_id, status)` index cannot use `status` alone as a leading column, so it does not help this query. The important part is the same: the query reads about 40,000 rows and sorts them.
 
 Read the story:
 
 - PostgreSQL found about 40,000 matching rows.
 - It sorted all of them to get the top 20.
-- It read 2,223 heap blocks.
-- Total time: about 88 ms.
+- It scanned the heap because no index matched the predicate and the `created_at` order.
+- Total time: tens of milliseconds on this machine.
 
-The existing `(project_id, status)` index may help find rows on PostgreSQL 18, but it does not provide the `created_at` order. PostgreSQL still has to sort.
+The existing `(project_id, status)` index does not match this query's leading predicate or its `created_at` order. PostgreSQL still has to sort.
 
 Now add an index that matches the query exactly.
 
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_status_created_idx
+CREATE INDEX IF NOT EXISTS tasks_status_created_idx
 ON tasks (status, created_at DESC)
 WHERE deleted_at IS NULL;
 ```
@@ -211,7 +200,7 @@ Add the composite index.
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_owner_status_created_idx
+CREATE INDEX IF NOT EXISTS tasks_owner_status_created_idx
 ON tasks (owner_id, status, created_at DESC)
 WHERE deleted_at IS NULL;
 ```
@@ -239,7 +228,7 @@ Add `title` to the index as an included column.
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_status_covering_idx
+CREATE INDEX IF NOT EXISTS tasks_status_covering_idx
 ON tasks (status, created_at DESC)
 INCLUDE (title)
 WHERE deleted_at IS NULL;
@@ -306,7 +295,7 @@ Create an index on the expression.
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_title_lower_idx ON tasks (lower(title));
+CREATE INDEX IF NOT EXISTS tasks_title_lower_idx ON tasks (lower(title));
 ```
 
 Run the query again.
@@ -333,7 +322,7 @@ A partial index covers only rows that match a predicate.
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_open_created_idx
+CREATE INDEX IF NOT EXISTS tasks_open_created_idx
 ON tasks (created_at DESC)
 WHERE status = 'todo' AND deleted_at IS NULL;
 ```
@@ -361,7 +350,7 @@ A GIN example on `jsonb`.
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_metadata_gin_idx ON tasks USING GIN (metadata);
+CREATE INDEX IF NOT EXISTS tasks_metadata_gin_idx ON tasks USING GIN (metadata);
 
 UPDATE tasks
 SET metadata = '{"source":"seed","important":true}'::jsonb
@@ -391,7 +380,7 @@ BRIN is worth knowing for append-only data.
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_created_brin_idx ON tasks USING BRIN (created_at);
+CREATE INDEX IF NOT EXISTS tasks_created_brin_idx ON tasks USING BRIN (created_at);
 ```
 
 A BRIN index stores min/max summaries for blocks. It is tiny compared with a B-tree. It works when values correlate with physical row order, such as `created_at` in an append-only table. It is a poor fit for random updates.
@@ -403,7 +392,7 @@ On a production table, `CREATE INDEX` takes a lock that blocks writes for the wh
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX CONCURRENTLY tasks_priority_score_idx
+CREATE INDEX CONCURRENTLY IF NOT EXISTS tasks_priority_score_idx
 ON tasks (priority_score);
 ```
 
@@ -428,7 +417,7 @@ Test the transaction rule.
 
 ```sql
 BEGIN;
-CREATE INDEX CONCURRENTLY tasks_bad_idx ON tasks (priority);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS tasks_bad_idx ON tasks (priority);
 ```
 
 Expected error:
@@ -445,7 +434,7 @@ End the aborted transaction.
 ROLLBACK;
 ```
 
-If a concurrent build fails, check for invalid indexes.
+If a concurrent build fails, check for invalid indexes. The failed in-transaction attempt above created no index, so `tasks_bad_idx` will not appear.
 
 **RUN IN: psql**
 
@@ -456,12 +445,22 @@ WHERE indrelid = 'tasks'::regclass
 ORDER BY indexrelid::regclass::text;
 ```
 
-Drop the invalid index and rebuild.
+A build that is canceled or fails outside a transaction can leave an invalid index. Find it with:
 
 **RUN IN: psql**
 
 ```sql
-DROP INDEX CONCURRENTLY tasks_bad_idx;
+SELECT indexrelid::regclass AS index_name
+FROM pg_index
+WHERE indrelid = 'tasks'::regclass AND NOT indisvalid;
+```
+
+Drop any invalid index before rebuilding. `IF EXISTS` keeps this safe when the earlier failed attempt created nothing.
+
+**RUN IN: psql**
+
+```sql
+DROP INDEX CONCURRENTLY IF EXISTS tasks_bad_idx;
 ```
 
 `REINDEX CONCURRENTLY` rebuilds an existing index without blocking writes.
@@ -541,13 +540,11 @@ Expected output (your sizes will differ):
 
 The planner is allowed to ignore an index. That is correct behavior, not a bug.
 
-Create an index on `users`.
+The lab already has `users_email_lower_key` from 01 C2. Use it to see the tiny-table trap.
 
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX users_email_lower_idx ON users (lower(email));
-
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, email FROM users WHERE lower(email) = 'ada@example.com';
 ```
@@ -790,6 +787,24 @@ You learned to make queries fast on purpose:
 - You reviewed index usage instead of dropping blindly.
 - You read plans: cost, rows, actual time, loops, buffers, scan types, joins, and sorts.
 
+## Production considerations
+
+- Index the queries you actually run. Every index adds write cost, cache pressure, and vacuum work.
+- Build indexes on live tables with `CREATE INDEX CONCURRENTLY`, then check `pg_index.indisvalid`.
+- Set `work_mem` per query or session for large sorts and hash joins; a global value that is too high multiplies across connections.
+- Keep statistics fresh with `ANALYZE`. Consider extended statistics for correlated columns that the planner misestimates.
+- Use BRIN for large append-only or time-ordered data, GIN for `JSONB`/arrays/full-text, and partial indexes for skewed predicates.
+- Plans change as data changes. Track regressions with `pg_stat_statements` and keep a baseline for important queries.
+- Remove unused indexes only after a representative workload window, and check for constraints that depend on them.
+
+## Security notes
+
+- Indexes and query plans can expose schema and data distribution. Restrict access to `EXPLAIN` output and slow-query logs.
+- Do not index secrets or tokens unless you need equality lookups; even then, consider hashing the value.
+- Row-level security policies need supporting indexes, or every query becomes a scan.
+- `pg_stat_statements` can contain sensitive query text and literals. Protect it like application logs.
+- Monitor index creation privileges. Creating an index is a write operation and can be used to consume resources.
+
 ## Common errors
 
 ### 1. `CREATE INDEX CONCURRENTLY cannot run inside a transaction block`
@@ -865,7 +880,7 @@ Add:
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_status_created_idx
+CREATE INDEX IF NOT EXISTS tasks_status_created_idx
 ON tasks (status, created_at DESC)
 WHERE deleted_at IS NULL;
 ```
@@ -898,7 +913,7 @@ Add `INCLUDE (title)` to the status index, run `VACUUM (ANALYZE) tasks`, then `E
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_status_covering_idx
+CREATE INDEX IF NOT EXISTS tasks_status_covering_idx
 ON tasks (status, created_at DESC)
 INCLUDE (title)
 WHERE deleted_at IS NULL;
@@ -931,7 +946,7 @@ A normal `title` index cannot help a `lower(title)` predicate.
 <details>
 <summary>Hint 2 — specific approach</summary>
 
-Create `CREATE INDEX tasks_title_lower_idx ON tasks (lower(title));` and query with the same `lower(title)` expression.
+Create `CREATE INDEX IF NOT EXISTS tasks_title_lower_idx ON tasks (lower(title));` and query with the same `lower(title)` expression.
 
 </details>
 
@@ -954,7 +969,7 @@ Add:
 **RUN IN: psql**
 
 ```sql
-CREATE INDEX tasks_title_lower_idx ON tasks (lower(title));
+CREATE INDEX IF NOT EXISTS tasks_title_lower_idx ON tasks (lower(title));
 ```
 
 Run the query again. It should use `Bitmap Index Scan on tasks_title_lower_idx`.
@@ -1186,6 +1201,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | Day 7 | Create an expression index for lower(email). Compare before/after plans. |
 | Day 14 | Run pg_stat_user_indexes on a real table. Identify idx_scan = 0 candidates. |
 | Day 30 | On a slow query, run EXPLAIN (ANALYZE, BUFFERS), find the largest actual-time node, and fix one thing. |
+| Day 60 | Take a production-like query, propose two indexes, and defend one using a plan and write-cost trade-off. |
 
 ## Resources
 
@@ -1196,7 +1212,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | [PostgreSQL documentation — Planner Statistics](https://www.postgresql.org/docs/current/planner-stats.html) | Statistics, ANALYZE, CREATE STATISTICS | Intermediate |
 | [Use The Index, Luke](https://use-the-index-luke.com/) | Index design and query tuning | Intermediate |
 | [PostgreSQL Wiki — Slow Query Questions](https://wiki.postgresql.org/wiki/Slow_Query_Questions) | Checklist for debugging slow queries | Intermediate |
-| [Modern SQL — Indexing](https://modern-sql.com/concept/index) | Index patterns and pitfalls | Intermediate |
+| [PostgreSQL documentation — CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) | Index patterns and pitfalls | Intermediate |
 | [PostgreSQL documentation — Concurrent Index Creation](https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY) | CONCURRENTLY rules and caveats | Advanced |
 
 ## Per-File Recall Sets
@@ -1230,7 +1246,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
    - Answer: When the index starts with the equality columns (`a`, then `b` or `b`, then `a`). The leading column(s) must match the query's equality conditions.
 
 4. **Why can `CREATE INDEX CONCURRENTLY` leave an invalid index, and how do you detect it?**
-   - Answer: It builds without blocking writes, but if a transaction that modified the table rolls back after the index build started, the index may miss those rows. Detect with: `SELECT indexrelid::regclass FROM pg_index WHERE indrelid = 'table'::regclass AND NOT indisvalid;`
+   - Answer: If the build is canceled or fails after it starts, PostgreSQL cannot always finish the index. The index remains but is marked invalid. Detect it with: `SELECT indexrelid::regclass FROM pg_index WHERE indrelid = 'table'::regclass AND NOT indisvalid;`
 
 5. **What does `correlation` in `pg_stats` tell you, and how does it relate to BRIN indexes?**
    - Answer: Correlation near 1 or -1 means physical row order matches the column order. BRIN indexes work best when correlation is high because they summarize blocks of physically adjacent rows.
@@ -1239,14 +1255,14 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 
 1. **Write a partial index for finding the 20 newest open tasks (status='todo', not deleted) ordered by created_at DESC.**
    ```sql
-   CREATE INDEX tasks_status_created_idx
+   CREATE INDEX IF NOT EXISTS tasks_status_created_idx
    ON tasks (status, created_at DESC)
    WHERE deleted_at IS NULL;
    ```
 
 2. **Write a covering index that lets the query `SELECT title, created_at FROM tasks WHERE status = 'todo' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 20` return results with `Heap Fetches: 0`.**
    ```sql
-   CREATE INDEX tasks_status_covering_idx
+   CREATE INDEX IF NOT EXISTS tasks_status_covering_idx
    ON tasks (status, created_at DESC)
    INCLUDE (title)
    WHERE deleted_at IS NULL;
@@ -1254,7 +1270,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 
 3. **Write an expression index to make `WHERE lower(email) = 'ada@example.com'` use an index.**
    ```sql
-   CREATE INDEX users_email_lower_idx ON users (lower(email));
+   CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (lower(email));
    ```
 
 ### Real-World (2)
