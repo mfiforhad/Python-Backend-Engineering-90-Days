@@ -408,11 +408,11 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 4. **Convert exercises** to the hint-ladder format (keep the existing full solutions as the final collapsible).
 5. **Extend recall** to the per-section set in section 14.
 6. **Re-validate** Markdown and links; log in `PROGRESS.md`.
-7. **Re-baseline `04` on PostgreSQL 19** and complete the audit remediation in `TODO.md` Phase 7: fix part labels, correctness, promised labs (exclusion constraints, M3/M4), production/security sections, recall sets, day 60, and tracker counts. Keep PostgreSQL 16 compatibility as a separately documented note, not the baseline. **V7 approved 2026-11-29** — destructive volume reset authorized; run after trackers are updated and the current changes are pushed.
+7. **Re-baseline `04` on PostgreSQL 19** and complete the audit remediation in `TODO.md` Phase 7: fix part labels, correctness, promised labs (exclusion constraints, M3/M4), production/security sections, recall sets, day 60, and tracker counts. Keep PostgreSQL 16 compatibility as a separately documented note, not the baseline. **V7 done 2026-11-29** — PostgreSQL 19.0; destructive volume reset authorized and executed. Findings: PG18+ volume mount, fixed `container_name` collision, E2 skip scan, J2 `RESET` behavior.
 
 ## 22. Next action
 
-1. Clear `TODO.md` Phase 8: run the `04` lab on PostgreSQL 19, recompute hard-coded counts, and validate Markdown, anchors, links, and URLs. **V7 approved 2026-11-29**; destructive reset is authorized. Create `taskapi`, load the chapter 03 schema/seed, then run the `04` lab twice.
+1. **V7 done 2026-11-29** on PostgreSQL 19.0: `04` lab ran twice, D1/D5/E2/E8/E9/J2/J3/C8/H8/H9 passed, Markdown/links validated. Remaining Phase 8 item: full exercise sweep. Next, finish the analogies/shell audit and request sign-off.
 2. Finish the remaining Template v2 gaps for `00`–`03` and `02a`: analogies, shell audit/variants, URL checks, and final Markdown validation.
 3. Review `00`–`04` and mark them `Done` once they pass the definition of done (PLAN.md §14) and the user signs off.
 4. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources).

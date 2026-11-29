@@ -108,20 +108,24 @@ Limit
   ->  Sort
         Sort Key: created_at DESC
         Sort Method: top-N heapsort  Memory: ...
-        ->  Seq Scan on tasks
-              Filter: ((status = 'todo'::task_status) AND (deleted_at IS NULL))
+        ->  Bitmap Heap Scan on tasks
+              Recheck Cond: (status = 'todo'::task_status)
+              Filter: (deleted_at IS NULL)
+              ->  Bitmap Index Scan on tasks_project_status_idx
+                    Index Cond: (status = 'todo'::task_status)
 ```
 
-The existing `(project_id, status)` index cannot use `status` alone as a leading column, so it does not help this query. The important part is the same: the query reads about 40,000 rows and sorts them.
+On PostgreSQL 18+, a B-tree **skip scan** can use the trailing `status` column even though `project_id` leads the index, because `project_id` has only a few distinct values. Older versions may show a `Seq Scan` instead. Either way, the query reads about 40,000 rows and sorts them.
 
 Read the story:
 
 - PostgreSQL found about 40,000 matching rows.
-- It sorted all of them to get the top 20.
-- It scanned the heap because no index matched the predicate and the `created_at` order.
+- It used `tasks_project_status_idx` (or a sequential scan on older versions), but the index does not provide `created_at DESC` order.
+- It sorted all matching rows to get the top 20.
+- It read the heap because no index matched both the predicate and the required order.
 - Total time: tens of milliseconds on this machine.
 
-The existing `(project_id, status)` index does not match this query's leading predicate or its `created_at` order. PostgreSQL still has to sort.
+The existing `(project_id, status)` index does not provide the `created_at DESC` order this query needs. PostgreSQL still has to sort.
 
 Now add an index that matches the query exactly.
 
@@ -149,21 +153,21 @@ LIMIT 20;
 Expected plan (trimmed):
 
 ```text
-Limit  (cost=0.42..5.35 rows=20 width=39)
-       (actual time=0.127..0.137 rows=20.00 loops=1)
+Limit  (cost=0.42..5.50 rows=20 width=39)
+       (actual time=0.038..0.044 rows=20.00 loops=1)
   Buffers: shared hit=2 read=3
   ->  Index Scan using tasks_status_created_idx on tasks
-      (cost=0.42..9784.95 rows=39635 width=39)
-      (actual time=0.123..0.131 rows=20.00 loops=1)
+      (cost=0.42..10204.98 rows=40195 width=39)
+      (actual time=0.036..0.041 rows=20.00 loops=1)
         Index Cond: (status = 'todo'::task_status)
-Execution Time: 0.201 ms
+Execution Time: 0.067 ms
 ```
 
 What changed:
 
 - No `Sort`. The index already stores rows in `created_at DESC` order.
-- No `Bitmap Heap Scan` over 2,223 blocks. PostgreSQL reads only the rows it needs.
-- Execution time dropped from about 88 ms to about 0.2 ms on this machine.
+- No `Bitmap Heap Scan` over 2,326 blocks. PostgreSQL reads only the rows it needs.
+- Execution time dropped from about 17 ms to about 0.07 ms on this machine.
 
 The `WHERE deleted_at IS NULL` makes this a **partial index**. It is smaller than a full index and only covers rows the query can use.
 

@@ -630,25 +630,26 @@ Expected output:
 
 The counts differ because the five chapter 03 tasks are not split evenly. The point is that each tenant sees only its rows.
 
-Without a tenant setting, reset the session value first (or open a new session):
+Without a tenant setting, open a new `psql` session. Quit the current session with `\q`, reconnect as `analytics_reader`, and run:
 
-**RUN IN: psql**
+**RUN IN: psql (new session)**
 
 ```sql
-RESET app.tenant_id;
-SELECT count(*) AS no_tenant FROM tasks;
+SELECT current_setting('app.tenant_id', true) AS tenant,
+       count(*) AS no_tenant
+FROM tasks;
 ```
 
 Expected output:
 
 ```text
- no_tenant
------------
-         0
+ tenant | no_tenant
+--------+-----------
+        |         0
 (1 row)
 ```
 
-`current_setting('app.tenant_id', true)` returns `NULL` when the setting is missing, so no rows match.
+`current_setting('app.tenant_id', true)` returns `NULL` when the setting is missing, so no rows match. Do not use `RESET` in the same session to demonstrate this: `RESET` sets a custom setting to an empty string, and the `::uuid` cast then fails.
 
 RLS rules:
 

@@ -156,11 +156,13 @@ Status rule: chapters move to **Review** after fixes; **Done** only after user v
 - [x] `TODO.md`: close Phase 7 items as they land
 
 ## Phase 8 — `04` verification
-> **Approved 2026-11-29:** destructive `docker compose down -v` reset authorized. Run only after trackers are updated and the current changes are pushed.
-- [ ] `docker compose down -v`, then `docker compose up -d db`; confirm `SELECT version()` returns PostgreSQL 19
-- [ ] Create `taskapi` and run the chapter 03 schema/seed (`CREATE DATABASE taskapi;`, then the C.1–C.7 and D.1–D.4 SQL) before the `04` lab
-- [ ] Create `sql/04-lab.sql` from `00` B1, then run it twice; confirm idempotency
-- [ ] Re-run D1, D5, E2, E8/E9, J2, J3, C8, M3, M4; paste real outputs
+> **Approved and run 2026-11-29:** destructive `docker compose down -v` reset authorized and executed. V7 passed on PostgreSQL 19.0. Remaining: full exercise sweep and sign-off.
+- [x] `docker compose down -v`, then `docker compose up -d db`; confirm `SELECT version()` returns PostgreSQL 19
+- [x] Create `taskapi` and run the chapter 03 schema/seed (`CREATE DATABASE taskapi;`, then the C.1–C.7 and D.1–D.4 SQL) before the `04` lab
+- [x] Create `sql/04-lab.sql` from `00` B1 (temporary verification copy), then run it twice; confirm idempotency
+- [x] Re-run D1, D5, E2, E8/E9, J2, J3, C8, M3, M4; paste real outputs
 - [ ] Re-run all exercise solutions, including the new ones
-- [ ] Run Markdown/anchor/link validation and URL checks
-- [ ] Update `PROGRESS.md` V7 and the verification log; keep `04` in Review until sign-off
+- [x] Run Markdown/anchor/link validation and URL checks
+- [x] Update `PROGRESS.md` V7 and the verification log; keep `04` in Review until sign-off
+
+> **V7 result (2026-11-29):** PostgreSQL 19.0. The lab ran twice cleanly (`UPDATE 5`, then `UPDATE 0`; notices only). D1/D5 matched; E2 showed a PG18+ skip scan before the matching index and 0.067 ms after; E8/E9, J3, C8, H8, and H9 passed; J2 returned 50,004/50,001 and 0 in a fresh session. Fixed the PG18+ volume mount (`/var/lib/postgresql`), removed the colliding fixed `container_name`, corrected E2's skip-scan explanation, and corrected J2's `RESET`/fresh-session behavior.

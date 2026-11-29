@@ -56,7 +56,7 @@ Read this table once. You do not need to memorize it. Every term appears again i
 | **GitHub** | A website that hosts Git repositories. | `github.com` |
 | **Personal Access Token (PAT)** | A long random password used for Git/GitHub access. | GitHub token |
 | **Docker image** | A read-only recipe for a container. | `postgres:19` |
-| **Container** | A running instance of an image. | `backend-journey-db` |
+| **Container** | A running instance of an image. | `backend-journey-db-1` |
 | **WSL2** | Windows Subsystem for Linux 2, used by Docker Desktop. | Docker backend |
 | **PostgreSQL** | A relational database server. | `postgres` |
 | **Superuser** | The all-powerful default database admin account. | `postgres` |
@@ -1477,7 +1477,6 @@ Create `docker-compose.yml` in `backend-journey`:
 services:
   db:
     image: postgres:19
-    container_name: backend-journey-db
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
@@ -1485,7 +1484,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d app"]
       interval: 5s
@@ -1503,10 +1502,9 @@ What each part means:
 | `services:` | The list of containers to run |
 | `db:` | The service name; you will use it in Docker commands |
 | `image: postgres:19` | Use the official PostgreSQL 19 image |
-| `container_name` | Give the container a fixed name |
 | `environment` | Create the user, password, and database on first start |
 | `ports` | Map port `5433` on your computer to port `5432` in the container. We use `5433` on the host to avoid conflicts with any existing PostgreSQL installation. |
-| `volumes` | Keep database data after the container stops |
+| `volumes` | Keep database data after the container stops. PostgreSQL 18+ images store data under `/var/lib/postgresql`; the old `/var/lib/postgresql/data` mount is rejected. |
 | `healthcheck` | Tell Docker how to check whether PostgreSQL is ready |
 
 > **Security note:** `app` / `app` is a local learning password. Never use it in production.
@@ -1536,7 +1534,7 @@ docker compose up -d
 ```text
 [+] Running 2/2
  ✔ Network backend-journey_default  Created
- ✔ Container backend-journey-db     Started
+ ✔ Container backend-journey-db-1   Started
 ```
 
 Check status:
@@ -1935,7 +1933,7 @@ If every row works, your environment is ready.
 | `Activate.ps1 cannot be loaded` | PowerShell execution policy blocks scripts | Use `uv run` instead of activating; or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `cannot connect to the Docker daemon` | Docker Desktop is not running | Open Docker Desktop and wait for **Engine running** |
 | `port is already allocated` | Another service is using the port | Change the host port in `docker-compose.yml`, for example from `"5433:5432"` to `"5434:5432"` |
-| `container name is already in use` | An old container with the same name exists | Run `docker compose down`, or `docker rm backend-journey-db` |
+| `container name is already in use` | An old container with the same generated name exists | Run `docker compose down`, or remove the stale container with `docker rm` |
 | `password authentication failed` | Wrong user, database, or password | Use `-U app -d app` and the password from `docker-compose.yml` |
 | `psql: command not found` | `psql` is not on PATH | Use `docker compose exec db psql ...` or add PostgreSQL `bin` to PATH |
 | `curl` output looks wrong | PowerShell aliases `curl` to `Invoke-WebRequest` | Use `curl.exe` |
