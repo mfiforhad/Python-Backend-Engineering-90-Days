@@ -142,8 +142,8 @@ Status rule: chapters move to **Review** after fixes; **Done** only after user v
 - [x] Add the 5th `00` exercise with hint ladder + solution
 - [x] Add Day 60 to every spaced-repetition plan
 - [x] Ensure every exercise has hints + a full solution
-- [ ] Add 5–7 analogies per file where missing
-- [ ] Shell audit: every command labeled; add CMD/Git Bash variants where needed
+- [x] Add 5–7 analogies per file where missing (`00` 5, `01` 6, `02` 6, `03` 7, `04` 7)
+- [x] Shell audit: every command labeled; `docker compose` blocks marked `Any shell`; `New-Item` has CMD/Git Bash variants
 - [x] Sync flashcards/TSV and README counts
 - [x] Verify every resource URL and difficulty tag
 - [x] Validate Markdown: fences, `<details>`, anchors, Mermaid, no TODOs

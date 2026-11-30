@@ -103,17 +103,17 @@ You need:
 
 Start the database.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose up -d db
 ```
 
 Verify it is running.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi -c "SELECT count(*) AS tasks FROM tasks;"
 ```
 
@@ -130,9 +130,9 @@ Your count may be different if you added rows in chapter 03 exercises. That is f
 
 If you use a local PostgreSQL instead of Docker, replace every command of the form:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -151,7 +151,7 @@ The host port `5433` is the one used in chapter 03 to avoid the native PostgreSQ
 Unless a step says otherwise:
 
 - SQL blocks are typed at the `psql` prompt (**RUN IN: psql**).
-- `docker compose` blocks run in PowerShell (**RUN IN: PowerShell**), or the shell named in the step.
+- `docker compose` blocks run in any shell (**RUN IN: Any shell**), unless a step names a specific shell.
 - `psql -h localhost ...` blocks run from any shell where `psql` is on `PATH`.
 
 ## Spaced repetition

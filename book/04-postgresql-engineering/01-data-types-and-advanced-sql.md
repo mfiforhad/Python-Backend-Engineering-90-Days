@@ -49,9 +49,9 @@ The lab from [00 Mental model and lab](00-mental-model-and-lab.md) must exist: `
 
 SQL blocks in this file run at the `psql` prompt (**RUN IN: psql**). Connect first:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -93,9 +93,13 @@ Expected output (your values will differ):
 
 Random UUIDs are fine for primary keys at moderate scale. If you insert millions of rows per day and index locality matters, consider UUIDv7 or a `bigint` internal key.
 
+> **Analogy:** A `bigint` key is a numbered ticket at a bakery: short, sequential, and easy to file. A UUID is a passport number: unique across every bakery in the world, but longer and harder to sort locally.
+
 ### C2. Text
 
 Use `TEXT` for strings. In PostgreSQL, `TEXT` and `VARCHAR(n)` have the same performance. `VARCHAR(n)` only adds a length check.
+
+These are column definitions, not standalone commands.
 
 Prefer:
 
@@ -113,11 +117,15 @@ The `CHECK` expresses the real rule: the title must not be blank.
 
 For case-insensitive email uniqueness, index the normalized expression:
 
+**RUN IN: psql**
+
 ```sql
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (lower(email));
 ```
 
-Then query with the same expression:
+Then query with the same expression (the `$1` is a parameter placeholder, not literal `psql` syntax):
+
+**ILLUSTRATIVE — parameter placeholder**
 
 ```sql
 SELECT id, email FROM users WHERE lower(email) = lower($1);
@@ -165,6 +173,8 @@ Rules:
 - Do not store timestamps as text.
 - Do not assume the server time zone is UTC unless you set it.
 
+> **Analogy:** `TIMESTAMPTZ` is a shipping label with a time zone; `TIMESTAMP` is a handwritten wall-clock note that means different things in different ports.
+
 ### C4. Numbers
 
 | Type | Use for | Avoid for |
@@ -193,6 +203,8 @@ Expected output:
 ```
 
 For money, use `NUMERIC(12, 2)` or store integer cents. Never use `float` for money.
+
+> **Analogy:** `NUMERIC` is a ledger that keeps every cent; `float` is a measuring cup with a rounded mark. Close is fine for soup, not for money.
 
 ### C5. JSONB
 
@@ -228,6 +240,8 @@ Operators to remember:
 - `#>` and `#>>` access a path.
 
 Do not put your entire schema in one `jsonb` column. Use it for the flexible part, not for fields you filter and join every day.
+
+> **Analogy:** `JSONB` is a labeled backpack: great for carrying an unpredictable mix of gear, but a poor place to store the passport you need to show at every checkpoint.
 
 ### C6. Arrays, ranges, and enums
 
@@ -267,6 +281,8 @@ Expected output:
 ```
 
 An exclusion constraint can prevent overlapping bookings. You will build one in C8; the range type is available now.
+
+> **Analogy:** A range is a booked meeting room slot. Two bookings overlap if their time ranges intersect; an exclusion constraint is the receptionist who refuses the second key.
 
 **Enums** are good for a small, stable set of values: `todo`, `in_progress`, `done`, `archived`.
 
@@ -414,7 +430,9 @@ Expected output:
 (3 rows)
 ```
 
-CTEs make complex queries readable. In modern PostgreSQL, a CTE that is used once is usually inlined into the main query. If you need to force materialization, use:
+CTEs make complex queries readable. In modern PostgreSQL, a CTE that is used once is usually inlined into the main query. If you need to force materialization, use this pattern (the `...` is the CTE body):
+
+**ILLUSTRATIVE — replace the ellipsis**
 
 ```sql
 WITH todo AS MATERIALIZED (
@@ -466,6 +484,8 @@ Use recursive CTEs for org charts, category trees, comment threads, and graph wa
 ### D3. Window functions
 
 A **window function** calculates across related rows without collapsing them.
+
+> **Analogy:** A window function is a stadium scoreboard: each seat keeps its own row, while the board also shows the running total for the whole section.
 
 Top three open tasks per owner.
 

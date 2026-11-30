@@ -56,17 +56,17 @@ You need:
 
 Start the database.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose up -d db
 ```
 
 Verify it is running.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi -c "SELECT count(*) AS tasks FROM tasks;"
 ```
 
@@ -83,9 +83,9 @@ Your count may be different if you added rows in chapter 03 exercises. That is f
 
 If you use a local PostgreSQL instead of Docker, replace every command of the form:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -118,6 +118,8 @@ Before commands, you need a model. Four ideas explain most PostgreSQL behavior.
 
 PostgreSQL gives you all four by default. You can weaken some of them for speed, but you must know what you are trading.
 
+> **Analogy:** A transaction is a bank-transfer envelope. Either the debit and the credit both go through, or the envelope is shredded; it never mails only half.
+
 ### A2. MVCC: readers do not block writers
 
 PostgreSQL uses **MVCC** (multi-version concurrency control).
@@ -130,6 +132,8 @@ That means:
 - A reader does not block a writer.
 - A writer does not block a reader.
 - Two writers updating the same row still conflict; one waits for the other.
+
+> **Analogy:** MVCC is a library that hands each reader a photocopy of the shelf as it looked when they arrived. A writer adds a new page instead of erasing the old one, so readers never see a torn page or wait for the writer.
 
 The old row versions are called **dead tuples**. They still occupy disk space until `VACUUM` reclaims them.
 
@@ -145,6 +149,8 @@ This is why:
 PostgreSQL writes changes to the **write-ahead log** (WAL) before it writes the data files.
 
 On commit, the WAL record is flushed to disk (with `fsync`). If the server crashes, PostgreSQL replays the WAL to recover committed transactions.
+
+> **Analogy:** WAL is a ship's log written before cargo is moved. If the ship sinks, the log lets the crew replay exactly what was committed.
 
 WAL also powers:
 
@@ -162,6 +168,8 @@ The practical rules:
 ### A4. The planner is an economist
 
 The **planner** chooses an execution plan by estimating cost.
+
+> **Analogy:** The planner is a travel agent comparing routes by cost, not by stopwatch. It may pick a longer route when the map (statistics) is stale.
 
 It looks at:
 
@@ -193,6 +201,8 @@ You will learn to read its choices with `EXPLAIN` in [02 Indexes and query plans
 - Helps prevent transaction ID wraparound.
 
 It is not optional. Do not disable it. For large or busy tables, tune it.
+
+> **Analogy:** Autovacuum is the building's janitor and inspector. It clears old versions and updates the floor plan; skip it and the building fills with obsolete furniture and wrong signage.
 
 A useful monitoring query:
 
@@ -228,12 +238,24 @@ The lab adds columns and tables to the `taskapi` database. It does not replace c
 
 ### B1. Create `sql/04-lab.sql`
 
-In PowerShell, from the project root:
+From the project root, in the shell you use:
 
 **RUN IN: PowerShell**
 
 ```powershell
 New-Item -ItemType Directory -Force sql
+```
+
+**RUN IN: CMD**
+
+```cmd
+if not exist sql mkdir sql
+```
+
+**RUN IN: Git Bash**
+
+```bash
+mkdir -p sql
 ```
 
 Create `sql/04-lab.sql` in VS Code and paste this:
@@ -380,17 +402,17 @@ What each part does:
 
 Copy the file into the database container.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose cp sql/04-lab.sql db:/tmp/04-lab.sql
 ```
 
 Run it.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi -f /tmp/04-lab.sql
 ```
 
@@ -787,6 +809,8 @@ The planner uses statistics to estimate row counts and selectivity. Stale statis
 <details>
 <summary>11. Write a transaction that transfers 100 from account 1 to account 2.</summary>
 
+**RUN IN: psql**
+
 ```sql
 BEGIN;
 UPDATE accounts SET balance = balance - 100 WHERE id = 1;
@@ -801,6 +825,8 @@ Both updates commit together. If either fails, roll back the whole transaction.
 <details>
 <summary>12. Write a query that shows dead tuples and the last autovacuum for `tasks`.</summary>
 
+**RUN IN: psql**
+
 ```sql
 SELECT relname, n_dead_tup, last_autovacuum
 FROM pg_stat_user_tables
@@ -811,6 +837,8 @@ WHERE relname = 'tasks';
 
 <details>
 <summary>13. Write `EXPLAIN (ANALYZE, BUFFERS)` for a filtered `tasks` query and name the scan type.</summary>
+
+**RUN IN: psql**
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
@@ -880,9 +908,9 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 
 ### Connection and inspection
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 

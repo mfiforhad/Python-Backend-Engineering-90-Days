@@ -50,9 +50,9 @@ The lab from [00 Mental model and lab](00-mental-model-and-lab.md) must exist. T
 
 Open two `psql` sessions. Each block below is typed at the `psql` prompt (**RUN IN: psql**).
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -96,6 +96,8 @@ After the commit, the title is `Savepoint base`. The second update was rolled ba
 
 Savepoints are useful for partial recovery inside a larger transaction. They are not a substitute for a clean transaction boundary.
 
+> **Analogy:** A savepoint is a checkpoint in a video game. You can retry from there without replaying the whole level, but it is still one level, not a separate game.
+
 ### G2. Isolation levels
 
 | Level | Sees | Allows | Use when |
@@ -104,6 +106,8 @@ Savepoints are useful for partial recovery inside a larger transaction. They are
 | **Read Committed** | A new snapshot for each statement. | Non-repeatable reads, phantom reads. | Default; most web requests. |
 | **Repeatable Read** | One snapshot for the whole transaction. | Serialization failures on concurrent updates. | Reports that must be consistent. |
 | **Serializable** | One snapshot plus serialization checks. | Serialization failures; retry required. | Critical invariants, money, inventory. |
+
+> **Analogy:** Isolation levels are different blinds on the same window. Read Committed adjusts the view for every statement; Repeatable Read freezes it for the whole conversation.
 
 Set the level:
 
@@ -127,9 +131,9 @@ SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
 Open two terminals. In both, connect:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -206,6 +210,8 @@ The transaction sees one snapshot for its whole life. The update in terminal 2 i
 ### G5. Lost update
 
 A lost update happens when two transactions read the same value and both write based on it.
+
+> **Analogy:** A lost update is two editors opening the same document, both changing the title, and the second save silently overwriting the first.
 
 Set a counter.
 
@@ -459,6 +465,8 @@ PostgreSQL locks are mostly automatic. You need to know when it takes locks and 
 
 For application code, `FOR UPDATE` is the common choice.
 
+> **Analogy:** A row lock is the key to a shared bathroom. Others can wait in line, or with `NOWAIT` they leave immediately; `SKIP LOCKED` lets them try the next free stall.
+
 `NOWAIT` fails immediately instead of waiting.
 
 **RUN IN: psql**
@@ -486,6 +494,8 @@ FOR UPDATE SKIP LOCKED;
 ### H2. SKIP LOCKED as a job queue
 
 `SKIP LOCKED` is the standard PostgreSQL pattern for a simple job queue.
+
+> **Analogy:** `SKIP LOCKED` is the deli counter calling “next available.” A worker does not wait for the customer already being served; it takes the next free ticket.
 
 Terminal 1 locks job 1:
 
@@ -562,6 +572,8 @@ Rules for this pattern:
 ### H3. Deadlocks
 
 A deadlock happens when two transactions each hold a lock the other needs.
+
+> **Analogy:** A deadlock is two kids each holding a toy the other wants. Neither lets go, so the teacher (PostgreSQL) sends one back to their seat and lets the other finish.
 
 Both sessions target the same first two task IDs. The subqueries make the example reproducible without hardcoding UUIDs.
 
@@ -644,6 +656,8 @@ For indexes, use `CREATE INDEX CONCURRENTLY`. For table rewrites, use a migratio
 ### H5. Advisory locks
 
 Advisory locks are application-level locks identified by a number.
+
+> **Analogy:** An advisory lock is a meeting-room reservation on the shared calendar. PostgreSQL records the reservation, but it does not stop you from using the room for something else.
 
 **RUN IN: psql**
 

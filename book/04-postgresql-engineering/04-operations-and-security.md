@@ -45,9 +45,9 @@ The lab from [00 Mental model and lab](00-mental-model-and-lab.md) must exist, a
 
 SQL blocks run at the `psql` prompt (**RUN IN: psql**). Connect as the lab owner first:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -71,6 +71,8 @@ At minimum:
 - Autovacuum activity and dead tuples.
 - Replication lag, if you have replicas.
 - Error rate and slow query count.
+
+> **Analogy:** Monitoring is the dashboard in a car. You do not stare at it instead of driving, but you check speed, fuel, and warning lights before a breakdown.
 
 ### I2. `pg_stat_activity`
 
@@ -121,6 +123,8 @@ SELECT pg_terminate_backend(pid);
 
 `pg_stat_statements` aggregates query performance. It requires `shared_preload_libraries` and a restart.
 
+> **Analogy:** `pg_stat_statements` is an itemized receipt for your database. It groups thousands of purchases into “this query cost the most,” so you know where the money went.
+
 For Docker Compose, add this to the `db` service:
 
 **FILE: compose.yaml**
@@ -137,9 +141,9 @@ services:
 
 Then restart.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose up -d db
 ```
 
@@ -271,6 +275,8 @@ A high cache hit ratio is good, but it does not prove queries are fast. A bad pl
 
 `VACUUM` reclaims dead tuples. `ANALYZE` refreshes statistics.
 
+> **Analogy:** `VACUUM` is the janitor clearing old furniture; `ANALYZE` is the inspector updating the floor plan. Skip either and the planner starts giving directions to rooms that no longer exist.
+
 **RUN IN: psql**
 
 ```sql
@@ -357,6 +363,8 @@ Do not copy a tuning guide blindly. Use `pgtune` as a starting point, then measu
 
 Opening a PostgreSQL connection is expensive. A pool keeps a small number of connections open and reuses them.
 
+> **Analogy:** A connection pool is a taxi stand. Reusing a waiting cab is cheaper than calling a new one for every passenger, but the stand has a finite number of spaces.
+
 Without a pool, each request opens a connection. Under load, you hit `max_connections`, memory pressure, and context-switch overhead.
 
 Use:
@@ -390,11 +398,13 @@ Start small. More connections do not mean more throughput.
 
 A backup you have never restored is not a backup.
 
+> **Analogy:** An untested backup is a spare key you have never tried in the lock. It looks reassuring in the drawer, but you do not know it works until the door is closed.
+
 Logical backup with `pg_dump`.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db pg_dump -U app -d taskapi -Fc -f /tmp/taskapi.dump
 docker compose cp db:/tmp/taskapi.dump ./taskapi.dump
 ```
@@ -403,9 +413,9 @@ The `-Fc` format is compressed and supports selective restore with `pg_restore`.
 
 Restore into a scratch database.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db createdb -U app taskapi_restore
 docker compose exec db pg_restore -U app -d taskapi_restore /tmp/taskapi.dump
 docker compose exec db psql -U app -d taskapi_restore -c "SELECT count(*) FROM tasks;"
@@ -422,9 +432,9 @@ Expected output:
 
 Back up roles and global objects separately.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db pg_dumpall -U app --globals-only > roles.sql
 ```
 
@@ -476,6 +486,8 @@ Use separate roles:
 | `analytics_reader` | Reporting. | `SELECT` only. |
 | `backup_role` | Backups. | `SELECT` and replication permissions as needed. |
 
+> **Analogy:** Roles are hotel keycards. The runtime card opens guest rooms, the migration card opens the maintenance closet, and the reporting card only reads the lobby directory.
+
 Create an application role. Run the `CREATE ROLE` line once; if the role already exists, skip it. The `GRANT` lines are safe to repeat.
 
 **RUN IN: psql**
@@ -490,9 +502,9 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_rw;
 
 Test that it can read and write.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec -e PGPASSWORD=app_rw_dev_password db psql -U app_rw -d taskapi -c "SELECT count(*) FROM tasks;"
 ```
 
@@ -507,9 +519,9 @@ Expected output:
 
 Test that it cannot create tables. This command connects as `app_rw`.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec -e PGPASSWORD=app_rw_dev_password db psql -U app_rw -d taskapi -c "CREATE TABLE should_fail (id int);"
 ```
 
@@ -532,9 +544,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO analytics_reader;
 
 Test that writes fail. This command connects as `analytics_reader`.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec -e PGPASSWORD=analytics_dev_password db psql -U analytics_reader -d taskapi -c "DELETE FROM tasks WHERE id = 'c0000002-0000-4000-8000-000000000002';"
 ```
 
@@ -567,6 +579,8 @@ Since PostgreSQL 15 (including the PostgreSQL 19 baseline), the `public` schema 
 
 RLS lets PostgreSQL filter rows by policy. It is a defense-in-depth layer for multi-tenant data.
 
+> **Analogy:** RLS is the mailroom in an apartment building. Every tenant can use the same address, but the clerk only hands over envelopes with that tenant's unit number.
+
 Enable it.
 
 **RUN IN: psql**
@@ -596,9 +610,9 @@ Test as a non-superuser role. In the Docker development setup, the `app` user is
 
 Use `analytics_reader`.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec -e PGPASSWORD=analytics_dev_password db psql -U analytics_reader -d taskapi
 ```
 
@@ -904,9 +918,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO analytics_reader;
 
 Connect:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec -e PGPASSWORD=analytics_dev_password db psql -U analytics_reader -d taskapi
 ```
 
@@ -1010,9 +1024,9 @@ Copy the dump out of the container, create a scratch database, restore, then run
 <details>
 <summary>Solution</summary>
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db pg_dump -U app -d taskapi -Fc -f /tmp/taskapi.dump
 docker compose cp db:/tmp/taskapi.dump ./taskapi.dump
 docker compose exec db createdb -U app taskapi_restore
@@ -1060,9 +1074,9 @@ command:
 
 Restart and create the extension.
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose up -d db
 ```
 

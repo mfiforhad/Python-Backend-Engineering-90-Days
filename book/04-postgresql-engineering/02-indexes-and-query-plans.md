@@ -44,9 +44,9 @@ The lab from [00 Mental model and lab](00-mental-model-and-lab.md) must exist, i
 
 SQL blocks run at the `psql` prompt (**RUN IN: psql**). Connect first:
 
-**RUN IN: PowerShell**
+**RUN IN: Any shell**
 
-```powershell
+```bash
 docker compose exec db psql -U app -d taskapi
 ```
 
@@ -59,6 +59,8 @@ When a plan says "on the test database," it means the reference run recorded whi
 An index is a separate data structure that lets PostgreSQL find rows without reading the whole table.
 
 The cost is real: every index must be updated on insert, update, and delete. Index the queries you run, not every column.
+
+> **Analogy:** An index is the index at the back of a textbook. It gets you to the right page fast, but every new page means updating the index too.
 
 ### E1. B-tree basics
 
@@ -177,6 +179,8 @@ The partial index is used only when the query includes a predicate that matches 
 
 Now filter by owner as well.
 
+> **Analogy:** A composite index is a phone book sorted by last name and then first name. It helps when you search both columns in that order; it is awkward when you know only the first name.
+
 **RUN IN: psql**
 
 ```sql
@@ -226,6 +230,8 @@ On this small owner subset the time difference is tiny. The value shows up when 
 A normal index scan finds a row in the index, then visits the table to get the other columns.
 
 If the index contains every column the query needs, PostgreSQL can answer from the index alone. This is an **index-only scan**.
+
+> **Analogy:** A covering index is an index card with the answer written on the back. PostgreSQL does not need to walk to the shelf (the table) at all.
 
 Add `title` to the index as an included column.
 
@@ -322,6 +328,8 @@ Expression indexes are ideal for case-insensitive lookups, normalized emails, an
 ### E6. Partial indexes
 
 A partial index covers only rows that match a predicate.
+
+> **Analogy:** A partial index is the VIP list at a club. It is small and fast, but only useful when the query asks for people on that list.
 
 **RUN IN: psql**
 
@@ -544,6 +552,8 @@ Expected output (your sizes will differ):
 
 The planner is allowed to ignore an index. That is correct behavior, not a bug.
 
+> **Analogy:** Using an index on a four-row table is like taking a train one block. Walking (a sequential scan) is simply faster.
+
 The lab already has `users_email_lower_key` from 01 C2. Use it to see the tiny-table trap.
 
 **RUN IN: psql**
@@ -593,6 +603,8 @@ You can:
 | `EXPLAIN (ANALYZE, BUFFERS)` | Yes | Yes | Yes, plus buffer usage |
 
 Use `EXPLAIN` first. Use `EXPLAIN ANALYZE` when you need to know what actually happened.
+
+> **Analogy:** `EXPLAIN` is the route preview on a GPS. `EXPLAIN ANALYZE` is the drive itself, including traffic and every wrong turn.
 
 `EXPLAIN ANALYZE` executes the statement. On an `UPDATE` or `DELETE`, that changes data. Wrap it in a transaction and roll back.
 

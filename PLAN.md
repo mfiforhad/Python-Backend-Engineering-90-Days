@@ -412,7 +412,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 
 ## 22. Next action
 
-1. **V7 done 2026-11-29** on PostgreSQL 19.0: `04` lab ran twice, D1/D5/E2/E8/E9/J2/J3/C8/H8/H9 passed, Markdown/links validated. Remaining Phase 8 item: full exercise sweep. Next, finish the analogies/shell audit and request sign-off.
+1. **V7 done 2026-11-29** on PostgreSQL 19.0: `04` lab ran twice, D1/D5/E2/E8/E9/J2/J3/C8/H8/H9 passed, Markdown/links validated. Analogies and shell audit are complete. Remaining: recompute all hard-coded counts and run the full exercise sweep, then sign-off.
 2. Finish the remaining Template v2 gaps for `00`–`03` and `02a`: analogies, shell audit/variants, URL checks, and final Markdown validation.
 3. Review `00`–`04` and mark them `Done` once they pass the definition of done (PLAN.md §14) and the user signs off.
 4. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources).
