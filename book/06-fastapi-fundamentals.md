@@ -1673,15 +1673,15 @@ Chapter 06 gives you a correct, tested CRUD API. Chapter 07 turns it into a prof
 
 | Topic | Chapter 06 | Chapter 07 |
 |---|---|---|
-| Project structure | Routers + dependencies | Services/repositories, clearer boundaries |
+| Project structure | Routers + dependencies | App factory, settings, state seams |
 | Errors | Simple `{detail, code}` | RFC 9457 problem details |
 | Request tracing | Timing header | Request IDs, correlation IDs, structured logs |
 | Pagination | Offset/limit | Cursor/keyset for feeds |
 | Retries | None | Idempotency keys for unsafe operations |
 | Long jobs | Synchronous request | `202 Accepted` + polling/status endpoint |
-| Bulk work | One item per request | Bounded bulk operations with partial success |
+| Bulk work | One item per request | Bounded all-or-nothing bulk creates |
 | Deprecation | None | Versioning and sunset policy |
-| Files | Local preview | Object storage, quotas, signed URLs |
+| Files | Local preview | Streaming CSV export; object storage in Chapter 11 |
 
 Do not skip the fundamentals to reach those features. A cursor endpoint that leaks secrets, returns `500` on a blank title, or has no tests is not “professional.”
 
@@ -2708,7 +2708,7 @@ The key lesson: **FastAPI is thin, but the contract is thick.** The route functi
 
 ## Next
 
-Next chapter: `07-professional-fastapi.md` (planned). You will keep the same Task API and add the production layer: service/repository boundaries, RFC 9457 problem details, structured logging, request/correlation IDs, cursor pagination, idempotency keys, long-running operations with `202 Accepted`, bounded bulk operations, and a deprecation policy.
+Next chapter: [07 Professional FastAPI](07-professional-fastapi.md). You will keep the same Task API and add the production layer: an app factory, validated settings, RFC 9457 problem details, structured logging, request/correlation IDs, cursor pagination, idempotency keys, long-running operations with `202 Accepted`, bounded bulk operations, and a deprecation policy.
 
 ## Resources
 

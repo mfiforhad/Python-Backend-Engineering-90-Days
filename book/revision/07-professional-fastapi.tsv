@@ -1,0 +1,15 @@
+id	source	front	back
+07-001	07-professional-fastapi.md	What is an app factory?	A function that builds and returns a configured FastAPI app, usually create_app(settings).
+07-002	07-professional-fastapi.md	Why use SecretStr?	It hides secrets in logs, reprs, and error messages while still allowing explicit access.
+07-003	07-professional-fastapi.md	What is a ContextVar used for in this chapter?	Carrying the request ID through nested async code without passing it as a parameter.
+07-004	07-professional-fastapi.md	What is RFC 9457?	Problem Details for HTTP APIs: type, title, status, detail, instance.
+07-005	07-professional-fastapi.md	What does application/problem+json signal?	The response body is a standard Problem Details error.
+07-006	07-professional-fastapi.md	What is an idempotency key?	A client key that makes repeated identical requests return the original result.
+07-007	07-professional-fastapi.md	What does Idempotent-Replayed: true mean?	The response came from a stored idempotent result, not a new write.
+07-008	07-professional-fastapi.md	Offset vs cursor pagination?	Offset skips rows and gets slower/unstable; cursor continues after a stable (created_at, id) position.
+07-009	07-professional-fastapi.md	Why fetch limit + 1 rows?	To learn whether another page exists without a second query.
+07-010	07-professional-fastapi.md	What is a long-running operation?	Work that returns 202 Accepted plus a job/status URL instead of blocking the request.
+07-011	07-professional-fastapi.md	Why is BackgroundTasks not production-grade?	It runs in the web process and has no durability, retries, or dead-letter handling.
+07-012	07-professional-fastapi.md	What headers announce deprecation?	Deprecation, Sunset, and often Link with rel="successor-version".
+07-013	07-professional-fastapi.md	Why stream a CSV export?	It keeps memory bounded and lets the client receive rows incrementally.
+07-014	07-professional-fastapi.md	What is a dependency override used for?	Replacing a dependency such as get_db with a test seam.

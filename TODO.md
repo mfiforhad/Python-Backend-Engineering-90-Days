@@ -220,3 +220,15 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Verify on PostgreSQL 19: Alembic chain, Uvicorn/curl, 10 pytest tests, ruff, mypy
 - [ ] User review/sign-off for `06`
 - [ ] Keep `05` and `06` cross-links and trackers in sync
+
+## Phase 11 — Chapter 07 (2026-12-02)
+
+- [x] Add app factory, validated settings, docs/CORS switches, and app-state DB/session factories
+- [x] Add request IDs, JSON logs, and RFC 9457 problem+json handlers
+- [x] Add cursor pagination, idempotency keys, bounded bulk creates, 202 import jobs, deprecation headers, and streaming CSV export
+- [x] Add idempotency/job models, migration `8c40747324ff`, and 11 contract tests
+- [x] Write `book/07-professional-fastapi.md` with Template v2 sections and five hint-ladder exercises
+- [x] Add 14 flashcards and `book/revision/07-professional-fastapi.tsv`
+- [x] Verify on PostgreSQL 19: migration, Uvicorn/curl, 21 pytest tests, ruff, mypy
+- [ ] User review/sign-off for `07`
+- [ ] Keep `06` and `07` cross-links and trackers in sync
