@@ -18,6 +18,7 @@ task-api/
 ├── .python-version
 ├── CHANGELOG.md
 ├── README.md
+├── Taskfile.yml              # one-command development tasks
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -30,6 +31,7 @@ Final result:
 - A `/health` endpoint you can verify.
 - A `v0.1.0` tag and changelog.
 - A practiced rollback.
+- A `Taskfile.yml` (and optional `Makefile`) that runs the daily commands.
 
 ## Why it matters
 
@@ -69,6 +71,10 @@ Git and deployment are not “extra” skills. They are the difference between c
 | **Tag** | A permanent label on a commit. | `v0.1.0` |
 | **Release** | A tag plus notes and artifacts on GitHub. | GitHub Releases |
 | **Semantic versioning** | `MAJOR.MINOR.PATCH` version numbers. | `1.4.2` |
+| **Task runner** | A tool that names and runs project commands from one file. | `task lint` |
+| **Taskfile** | The YAML file Task reads. | `Taskfile.yml` |
+| **Makefile** | The file GNU Make reads; recipes start with a tab. | `make lint` |
+| **Target / task** | One named command inside the runner. | `test:`, `lint:` |
 | **CI** | Continuous integration: automated checks on every push. | GitHub Actions |
 | **CD** | Continuous deployment: automatic release after checks. | Render auto-deploy |
 | **PaaS** | Platform as a service: a host that runs your app for you. | Render, Railway |
@@ -2194,9 +2200,468 @@ git tag --sort=-v:refname
 **Real-world scenario (2):** You tagged the wrong commit; how do you fix it safely? You need a hotfix release; what version bump do you choose?
 **Explain it to a child (1):** Explain a release to a 10-year-old.
 
+## Part I — One-command workflows with Makefile and Taskfile
+
+By now you have typed the same commands dozens of times: install dependencies, lint, type-check, run tests, start the server. A **task runner** gives each workflow a name, so you type `task lint` instead of remembering flags. It also gives teammates and CI one documented entry point.
+
+> **Analogy:** A task runner is a labeled switchboard. The wires (commands) still exist, but nobody has to remember which wire goes where.
+
+### I.1 Install a task runner
+
+Two common choices:
+
+| Tool | File | Best on | Install |
+|---|---|---|---|
+| **Task** | `Taskfile.yml` | Windows, macOS, Linux | `winget install --id Task.Task -e` (Windows) or see [taskfile.dev](https://taskfile.dev/installation/) |
+| **GNU Make** | `Makefile` | WSL2, Linux, macOS, Git Bash | `winget install --id ezwinports.make -e` (Windows) or `sudo apt install make` (Debian/Ubuntu) / `brew install make` (macOS) |
+
+On Windows, start with **Task**. It is one native executable, needs no `sh.exe`, and the YAML file uses spaces (not tabs). Use **Make** when you work in WSL2 or join a team that already uses it.
+
+RUN IN: CMD
+
+```bat
+winget install --id Task.Task -e
+```
+
+EXPECTED (verified on a repeat run; a first install ends with `Successfully installed`):
+
+```text
+Found an existing package already installed. Trying to upgrade the installed package...
+No available upgrade found.
+No newer package versions are available from the configured sources.
+```
+
+Close and reopen your terminal so the new `task` command is on `PATH`. Then check:
+
+RUN IN: CMD or Git Bash
+
+```text
+task --version
+```
+
+EXPECTED:
+
+```text
+3.54.0
+```
+
+> **If `task` is not found:** the installer updated `PATH`, but the current terminal still has the old value. Open a new terminal (or sign out and back in on older Windows builds).
+
+> **Shell support:** Task and Make were verified in **CMD**, **Git Bash**, and **WSL2 Bash** (Make only) on this machine. PowerShell is marked `NOT YET RUN` here because the authoring environment blocked third-party executables. The commands are the same; run `task --version` in your shell to confirm before continuing.
+
+### I.2 Create a Taskfile
+
+`FILE: Taskfile.yml` (project root, next to `pyproject.toml`)
+
+```yaml
+version: "3"
+
+vars:
+  APP: app.main:app
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  sync:
+    desc: Install dependencies from the lockfile
+    cmds:
+      - uv sync --frozen
+
+  run:
+    desc: Start the development server
+    cmds:
+      - uv run uvicorn {{.APP}} --reload
+
+  lint:
+    desc: Lint with Ruff
+    cmds:
+      - uv run ruff check .
+
+  format:
+    desc: Format with Ruff
+    cmds:
+      - uv run ruff format .
+
+  typecheck:
+    desc: Type-check with mypy
+    cmds:
+      - uv run mypy .
+
+  test:
+    desc: Run tests
+    cmds:
+      - uv run python -m pytest
+
+  check:
+    desc: Lint and type-check
+    deps: [lint, typecheck]
+```
+
+What each part means:
+
+| Piece | Meaning |
+|---|---|
+| `version: "3"` | Taskfile schema version. |
+| `vars` | Reusable values; `{{.APP}}` inserts one. |
+| `tasks` | The named commands. |
+| `default` | The task that runs for bare `task`. |
+| `desc` | The one-line help text shown by `task --list`. |
+| `cmds` | Shell commands, run top to bottom. |
+| `deps` | Tasks that must succeed first; Task runs them in parallel. |
+
+> **YAML uses spaces, not tabs.** If you indent with a tab, Task reports a YAML parse error. This is the opposite of a `Makefile`, where recipe lines must start with a tab.
+
+### I.3 List and run tasks
+
+RUN IN: CMD or Git Bash
+
+```text
+task --list
+```
+
+EXPECTED (verified):
+
+```text
+task: Available tasks for this project:
+* check:           Lint and type-check
+* default:         List available tasks
+* format:          Format with Ruff
+* lint:            Lint with Ruff
+* run:             Start the development server
+* sync:            Install dependencies from the lockfile
+* test:            Run tests
+* typecheck:       Type-check with mypy
+```
+
+Now run the daily workflow:
+
+RUN IN: CMD or Git Bash
+
+```text
+task sync
+task lint
+task typecheck
+```
+
+EXPECTED (verified; your timings and package count may differ):
+
+```text
+task: [sync] uv sync --frozen
+Checked 34 packages in 603ms
+task: [lint] uv run ruff check .
+All checks passed!
+task: [typecheck] uv run mypy .
+Success: no issues found in 2 source files
+```
+
+`task check` runs lint and type-check together:
+
+RUN IN: CMD or Git Bash
+
+```text
+task check
+```
+
+EXPECTED (verified; `deps` run in parallel, so the order can vary):
+
+```text
+task: [typecheck] uv run mypy .
+task: [lint] uv run ruff check .
+All checks passed!
+Success: no issues found in 2 source files
+```
+
+### I.4 The same workflow with Make
+
+If you are in WSL2, Linux, macOS, or Git Bash, you can express the same tasks in a `Makefile`.
+
+`FILE: Makefile` (project root)
+
+```make
+APP := app.main:app
+
+.DEFAULT_GOAL := help
+.PHONY: help sync run lint format typecheck test check
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-12s %s\n", $$1, $$2}'
+
+sync: ## Install dependencies from the lockfile
+	uv sync --frozen
+
+run: ## Start the development server
+	uv run uvicorn $(APP) --reload
+
+lint: ## Lint with Ruff
+	uv run ruff check .
+
+format: ## Format with Ruff
+	uv run ruff format .
+
+typecheck: ## Type-check with mypy
+	uv run mypy .
+
+test: ## Run tests
+	uv run python -m pytest
+
+check: lint typecheck ## Lint and type-check
+```
+
+> **Tabs matter.** Every recipe line under a target starts with a **Tab**, not spaces. If you see `missing separator`, you used spaces. Configure your editor to keep tabs in `Makefile`.
+
+RUN IN: CMD, Git Bash, or WSL2 Bash
+
+```bash
+make help
+```
+
+EXPECTED (verified in CMD and Git Bash with GNU Make 4.4.1):
+
+```text
+help         Show this help
+sync         Install dependencies from the lockfile
+run          Start the development server
+lint         Lint with Ruff
+format       Format with Ruff
+typecheck    Type-check with mypy
+test         Run tests
+check        Lint and type-check
+```
+
+RUN IN: CMD or Git Bash
+
+```text
+make lint
+make typecheck
+```
+
+EXPECTED (verified):
+
+```text
+uv run ruff check .
+All checks passed!
+uv run mypy .
+Success: no issues found in 2 source files
+```
+
+> **Windows note:** GNU Make runs recipes with `sh`. Git Bash supplies `sh.exe`; WSL2 has its own. If `make` fails with `sh: command not found`, add `C:\Program Files\Git\usr\bin` to `PATH` or use WSL2. Task avoids this because it calls Windows programs directly.
+
+> **WSL2 note:** `make help` was verified in WSL2 Ubuntu with GNU Make 4.4.1. Targets that call `uv` need `uv` installed inside WSL2 (the Linux install path from [00 Setup](00-setup.md)); otherwise WSL2 uses its own `PATH`, not the Windows one.
+
+### I.5 Which one should you use?
+
+| Question | Task | Make |
+|---|---|---|
+| Windows-first team? | Yes, default choice | Needs GNU Make + `sh`; use WSL2 or Git Bash |
+| File format | YAML (spaces) | Make syntax (tabs) |
+| Cross-platform install | One binary, easy | Usually preinstalled on Unix, extra on Windows |
+| Existing team uses Make? | You can keep both | Keep Make |
+| Best for learners | Clear YAML, explicit tasks | Teaches a classic Unix tool |
+
+Pick one as the team standard and commit it. Do not commit both unless you have a reason; two sources of truth drift.
+
+### Checkpoint I
+
+- [ ] `task --version` prints a version.
+- [ ] `Taskfile.yml` exists at the project root.
+- [ ] `task --list` shows `sync`, `lint`, `typecheck`, `test`, and `check`.
+- [ ] `task sync` installs from the lockfile.
+- [ ] `task lint` passes.
+- [ ] `task typecheck` passes.
+- [ ] You can explain why `task test` exits non-zero before any tests exist.
+- [ ] If you installed Make, `make help` lists the targets.
+- [ ] `Taskfile.yml` (and `Makefile`, if used) is committed.
+
+## Production considerations (Part I)
+
+- **Task runners are for development, not runtime.** Production still runs one explicit start command. Do not make the platform run `task run`; keep the start command visible in the platform settings.
+- **One source of truth.** CI should call the same tasks (`task check`, `task test`) or the same underlying commands. If CI runs a different set, local success stops predicting CI success.
+- **Pin the runner.** Record the Task or Make version in the README or CI image. A YAML schema change or a Make feature difference can break the workflow.
+- **Fail loudly.** Never hide failures with `|| true` or `; exit 0` inside a task. A green task that swallows errors is worse than a red one.
+- **Keep tasks small.** Compose `check` from `lint` and `typecheck` instead of duplicating command lines. Small tasks are easy to run alone and easy to debug.
+- **Separate dev and prod dependencies.** `uv sync --frozen` is fine locally; production installs may use `--no-dev`. Do not let a dev tool leak into the runtime image.
+- **Respect line endings.** A `Makefile` saved with Windows CRLF can still work, but tabs are mandatory. Add an `.editorconfig` with `Makefile` `indent_style = tab` if your team edits on mixed platforms.
+- **Document the entry points.** Add a short "Development tasks" section to `README.md` so a new teammate does not have to read the Taskfile to get started.
+
+## Security notes (Part I)
+
+- **A Taskfile is executable code.** Treat changes to it like changes to source. Review tasks that download, delete, or deploy.
+- **Do not fetch untrusted Taskfiles.** Task supports remote includes; a remote file can run commands with your user permissions. Vendor or review any include.
+- **Never put secrets in task variables.** Use environment variables and `.env` files that stay untracked. A committed `Taskfile.yml` is public the moment you push.
+- **Avoid `curl | sh` inside tasks.** Pin a version and verify a checksum, or use the package manager.
+- **Least privilege.** Tasks run as your user. Do not run a task runner as an administrator or root just to avoid a permission error.
+- **`uv sync --frozen` is a safety feature.** It refuses to silently resolve new versions, which reduces supply-chain surprise.
+
+---
+
+## Hint-Ladder Exercises (Part I)
+
+### Exercise I.1 — Add a `test` task and fix the empty-test exit code
+**Task:** Add a `test` task that runs pytest. Run it before any tests exist, explain the failure, then add one smoke test and make it pass.
+
+**Hint 1:** Use `uv run python -m pytest`, not `uv run pytest`, so the project root is on `sys.path`.
+**Hint 2:** Run `task test`. pytest exits with code 5 when it collects no tests.
+**Hint 3:** Create `tests/test_smoke.py` with one test that imports `app.main`.
+**Hint 4:** Run `task test` again.
+**Hint 5:** If you see `ModuleNotFoundError: No module named 'app'`, you used `uv run pytest` directly; switch to `python -m pytest` or set `pythonpath = ["."]` in `[tool.pytest.ini_options]`.
+
+<details>
+<summary>Solution</summary>
+
+`FILE: Taskfile.yml` (excerpt)
+
+```yaml
+  test:
+    desc: Run tests
+    cmds:
+      - uv run python -m pytest
+```
+
+`FILE: tests/test_smoke.py`
+
+```python
+from app.main import app
+
+
+def test_app_title():
+    assert app.title == "Hello API"
+```
+
+RUN IN: CMD or Git Bash
+
+```text
+task test
+```
+
+Before the test exists, EXPECTED (verified; your Python version and timings may differ):
+
+```text
+task: [test] uv run python -m pytest
+============================= test session starts =============================
+...
+collected 0 items
+
+============================ no tests ran in 0.11s ============================
+task: Failed to run task "test": exit status 5
+```
+
+After adding the test, EXPECTED (verified; your Python version and timings may differ):
+
+```text
+task: [test] uv run python -m pytest
+============================= test session starts =============================
+...
+collected 1 item
+
+tests\test_smoke.py .                                                    [100%]
+
+============================== 1 passed in 1.05s ==============================
+```
+
+</details>
+
+### Exercise I.2 — Add a check that mirrors CI
+**Task:** Add a `check` task that runs lint, type-check, and tests. Explain the difference between `deps` (parallel, order not guaranteed) and `cmds` (sequential).
+
+**Hint 1:** List tasks under `deps` to run them in parallel.
+**Hint 2:** List them under `cmds` to run them in order and stop at the first failure.
+**Hint 3:** Which behavior do you want for a local pre-push check? Why?
+**Hint 4:** Run `task check` twice; notice the output order can change with `deps`.
+**Hint 5:** For CI, sequential `cmds` usually gives clearer failure logs.
+
+<details>
+<summary>Solution</summary>
+
+Parallel (fast, order varies):
+
+```yaml
+  check:
+    desc: Lint and type-check
+    deps: [lint, typecheck]
+```
+
+Sequential (predictable, stops at first failure):
+
+```yaml
+  ci:
+    desc: Run every check in CI order
+    cmds:
+      - task lint
+      - task typecheck
+      - task test
+```
+
+RUN IN: CMD or Git Bash
+
+```text
+task ci
+```
+
+`deps` starts all dependencies and waits for all of them; `cmds` runs one command at a time and stops when one fails. Use `deps` for speed locally, `cmds` for readable CI logs.
+
+</details>
+
+### Exercise I.3 — Document and commit the workflow
+**Task:** Add a "Development tasks" section to `README.md`, commit `Taskfile.yml` (and `Makefile` if you use it), and verify the working tree is clean.
+
+**Hint 1:** Document the install command, `task --list`, and the daily tasks.
+**Hint 2:** `git add Taskfile.yml README.md`
+**Hint 3:** `git commit -m "build: add task runner"`
+**Hint 4:** `git status`
+**Hint 5:** A clean tree means no leftover files from the exercise.
+
+<details>
+<summary>Solution</summary>
+
+`FILE: README.md` (excerpt)
+
+```markdown
+## Development tasks
+
+Install Task once: `winget install --id Task.Task -e`.
+
+| Command | Does |
+|---|---|
+| `task sync` | Install dependencies from `uv.lock`. |
+| `task run` | Start the API with reload. |
+| `task lint` | Run Ruff. |
+| `task typecheck` | Run mypy. |
+| `task test` | Run pytest. |
+| `task check` | Lint and type-check. |
+```
+
+RUN IN: PowerShell
+
+```powershell
+git add Taskfile.yml README.md
+git commit -m "build: add task runner"
+git status
+```
+
+</details>
+
+---
+
+## Active recall — Part I
+
+**Basic (5):** What is a task runner? What file does Task read? What file does Make read? What does `task --list` show? What is a target or task?
+
+**Conceptual (5):** Why is `deps` order not guaranteed? Why must Make recipes use tabs? Why is YAML friendlier on Windows? Why should CI call the same tasks? Why is a task runner not a production runtime?
+
+**Coding (3):** Write a `lint` task that runs Ruff; write a `check` task that depends on lint and typecheck; write the command to run it.
+
+**Real-world scenario (2):** A teammate's `make lint` fails with `missing separator`; what happened? Your `task test` exits with code 5 on a fresh clone; what do you check?
+
+**Explain it to a child (1):** Explain a task runner to a 10-year-old.
+
+---
+
 ## CI preview
 
-CI belongs in chapter 13, where you will run lint, tests, type checks, and deployment gates together. The optional first-CI lab was moved to [`book/optional/first-ci.md`](optional/first-ci.md) so this chapter stays focused on Git and first deployment.
+CI belongs in chapter 13, where you will run lint, tests, type checks, and deployment gates together. The task runner you just built is the local mirror of CI: `task check` and `task test` should be the same commands CI runs. The optional first-CI lab lives in [`book/optional/first-ci.md`](optional/first-ci.md) so this chapter stays focused on Git and first deployment.
 
 ## When to use / when not to
 
@@ -2211,6 +2676,8 @@ CI belongs in chapter 13, where you will run lint, tests, type checks, and deplo
 | **Tag** | Marking a release or milestone | Every commit |
 | **PaaS (Render, Railway)** | You want to ship fast with managed HTTPS | You need full OS control or custom networking |
 | **VPS** | You need control, custom services, or lower cost at scale | You do not want to manage Linux, security, backups |
+| **Task runner (Task)** | You retype multi-step commands, especially on Windows | A single one-off command |
+| **Makefile** | Your team or OS already standardizes on `make` | A Windows-only team without GNU Make and `sh` |
 | **Public repo** | Learning, portfolio, open source | The code or data is sensitive |
 | **Private repo** | Client work, internal tools | You want to share and showcase the code |
 
@@ -2240,6 +2707,14 @@ CI belongs in chapter 13, where you will run lint, tests, type checks, and deplo
 | `.env` was committed | `.gitignore` missing or file added before ignore | Remove it from tracking, rotate secrets, then fix `.gitignore` |
 | `uv.lock` conflict | Two branches changed dependencies | Resolve, run `uv lock`, commit the result |
 | `git revert` says "is a merge but no -m option was given" | You are reverting a merge commit | `git revert -m 1 <sha>` |
+| `task: command not found` | Task not installed or `PATH` stale | Reopen the shell; reinstall (`winget install --id Task.Task -e`) |
+| `make: command not found` | GNU Make not installed | Install it (`winget install --id ezwinports.make -e` or `sudo apt install make`) |
+| `make: *** missing separator` | Recipe lines use spaces instead of tabs | Replace the indentation with real tabs |
+| `sh: command not found` while running `make` | Windows `make` cannot find `sh.exe` | Add `C:\Program Files\Git\usr\bin` to `PATH`, use WSL2, or use Task |
+| `task: Failed to run task "test": exit status 5` | pytest collected no tests | Add a test, or point pytest at a test path |
+| `ModuleNotFoundError: No module named 'app'` with `uv run pytest` | The project root is not on `sys.path` | Use `uv run python -m pytest` or set `pythonpath = ["."]` |
+| `task: Task "lint" not found` | Typo or wrong Taskfile | Run `task --list`; check the task name and folder |
+| Taskfile YAML parse error | Tabs used for indentation | Reindent with spaces; YAML forbids tabs |
 
 ### Resolving a merge conflict
 
@@ -2556,31 +3031,121 @@ Merge preserves the branch shape and adds a merge commit. Rebase produces a line
 
 </details>
 
+### Exercise 12 — Add a task runner
+**Task:** Create a `Taskfile.yml` with `sync`, `lint`, `typecheck`, `test`, and `check`. Run `task --list`, `task lint`, and `task typecheck`. Add one smoke test so `task test` passes, then commit the Taskfile.
+
+**Hint 1:** Copy the Taskfile from Part I.
+**Hint 2:** `task --list` should show each task and its description.
+**Hint 3:** `task lint` and `task typecheck` run Ruff and mypy.
+**Hint 4:** Add `tests/test_smoke.py` that imports `app.main`.
+**Hint 5:** `git add Taskfile.yml tests/test_smoke.py && git commit -m "build: add task runner"`
+
+<details>
+<summary>Solution</summary>
+
+`FILE: Taskfile.yml`
+
+```yaml
+version: "3"
+
+vars:
+  APP: app.main:app
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  sync:
+    desc: Install dependencies from the lockfile
+    cmds:
+      - uv sync --frozen
+
+  run:
+    desc: Start the development server
+    cmds:
+      - uv run uvicorn {{.APP}} --reload
+
+  lint:
+    desc: Lint with Ruff
+    cmds:
+      - uv run ruff check .
+
+  typecheck:
+    desc: Type-check with mypy
+    cmds:
+      - uv run mypy .
+
+  test:
+    desc: Run tests
+    cmds:
+      - uv run python -m pytest
+
+  check:
+    desc: Lint and type-check
+    deps: [lint, typecheck]
+```
+
+`FILE: tests/test_smoke.py`
+
+```python
+from app.main import app
+
+
+def test_app_title():
+    assert app.title == "Hello API"
+```
+
+RUN IN: CMD or Git Bash
+
+```text
+task --list
+task lint
+task typecheck
+task test
+```
+
+EXPECTED: `task --list` prints the task table, `task lint` prints `All checks passed!`, `task typecheck` prints `Success: no issues found`, and `task test` prints `1 passed`.
+
+RUN IN: PowerShell
+
+```powershell
+git add Taskfile.yml tests/test_smoke.py
+git commit -m "build: add task runner"
+```
+
+</details>
+
 ---
 
 ## Active recall — Chapter
 
 Answer with the book closed.
 
-**Basic (4)**
+**Basic (5)**
 1. What are the four places code lives in Git?
 2. What does a commit contain besides the file snapshot?
 3. What is the difference between a branch and a tag?
 4. What does `git push -u origin main` do?
+5. What is a task runner, and what problem does it solve?
 
-**Conceptual (4)**
-5. Merge vs rebase: what changes, and when would you choose each?
-6. Why commit `uv.lock` alongside `pyproject.toml`?
-7. Why is `git revert` safer than `git reset --hard` on a shared branch?
-8. What does a platform health check prove, and what does it not prove?
+**Conceptual (5)**
+6. Merge vs rebase: what changes, and when would you choose each?
+7. Why commit `uv.lock` alongside `pyproject.toml`?
+8. Why is `git revert` safer than `git reset --hard` on a shared branch?
+9. What does a platform health check prove, and what does it not prove?
+10. Taskfile vs Makefile: what are two differences that affect Windows users?
 
-**Coding (2)**
-9. Write the commands to stage all changes and create a conventional commit.
-10. Write the commands to create a branch, push it with upstream, and open a PR with `gh`.
+**Coding (3)**
+11. Write the commands to stage all changes and create a conventional commit.
+12. Write the commands to create a branch, push it with upstream, and open a PR with `gh`.
+13. Write a Taskfile task that runs lint, type-check, and tests.
 
-**Real-world scenario (2)**
-11. A deploy passes its health check but users see errors. What do you check next?
-12. A release broke production. Describe the rollback sequence and the follow-up commit.
+**Real-world scenario (3)**
+14. A deploy passes its health check but users see errors. What do you check next?
+15. A release broke production. Describe the rollback sequence and the follow-up commit.
+16. A teammate's `make lint` fails with `missing separator`. What is the cause and the fix?
 
 <details>
 <summary>Show answers</summary>
@@ -2589,14 +3154,18 @@ Answer with the book closed.
 2. Parent pointer, author/committer metadata, timestamp, and message.
 3. A branch moves as you commit; a tag is a fixed label on one commit.
 4. Pushes `main` and sets `origin/main` as its upstream tracking branch.
-5. Merge preserves both histories with a merge commit; rebase replays commits for a linear history and rewrites hashes.
-6. The lockfile pins exact versions so local, CI, and production installs match.
-7. Revert adds a new commit and preserves shared history; reset rewrites history and can destroy teammates' work.
-8. It proves the process is alive and can answer; it does not prove every dependency or user flow works.
-9. `git add .` then `git commit -m "feat: add task endpoint"`.
-10. `git switch -c feat/tasks`, `git push -u origin feat/tasks`, `gh pr create --fill`.
-11. Check logs, error rates, dependency health, and a real user flow; a health check can be too shallow.
-12. Use the platform rollback or `git revert` the bad commit, deploy the revert, verify health and user flow, then write a blameless follow-up.
+5. A tool that names and runs multi-step project commands from one file, so you do not memorize flags and CI and teammates share one entry point.
+6. Merge preserves both histories with a merge commit; rebase replays commits for a linear history and rewrites hashes.
+7. The lockfile pins exact versions so local, CI, and production installs match.
+8. Revert adds a new commit and preserves shared history; reset rewrites history and can destroy teammates' work.
+9. It proves the process is alive and can answer; it does not prove every dependency or user flow works.
+10. A Taskfile is YAML indented with spaces and runs from one cross-platform binary; a Makefile uses tab-indented recipes and needs `make` plus `sh`, which is extra work on Windows.
+11. `git add .` then `git commit -m "feat: add task endpoint"`.
+12. `git switch -c feat/tasks`, `git push -u origin feat/tasks`, `gh pr create --fill`.
+13. Add `lint` and `typecheck` tasks, then a `ci` task with `cmds: [task lint, task typecheck, task test]` (or a `check` task with `deps: [lint, typecheck]`).
+14. Check logs, error rates, dependency health, and a real user flow; a health check can be too shallow.
+15. Use the platform rollback or `git revert` the bad commit, deploy the revert, verify health and user flow, then write a blameless follow-up.
+16. The recipe line is indented with spaces; Make requires a tab. Reindent the line with a real tab.
 
 </details>
 
@@ -2610,6 +3179,7 @@ Answer with the book closed.
 | Day 3 | Explain the four Git areas and the three daily commands. |
 | Day 7 | Practice a revert and a platform rollback. |
 | Day 14 | Teach branching and PRs to a friend. |
+| Day 21 | Recreate the Taskfile from memory and explain when you would use Make instead. |
 | Day 30 | Make a release and deploy from a clean clone. |
 | Day 60 | Recreate the repository, branch, PR, merge, tag, and rollback flow from memory, then explain the Git graph you produced. |
 
@@ -2617,7 +3187,7 @@ Answer with the book closed.
 
 ## Flashcards
 
-Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-020`.
+Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-024`.
 
 | # | Front | Back |
 |---|---|---|
@@ -2641,6 +3211,10 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 | 18 | What belongs in `.env.example`? | Variable names and safe placeholders. Never real secrets. |
 | 19 | What does `--reload` do? | Watches files and restarts workers. Dangerous in production. |
 | 20 | What is a squash merge? | Combines all PR commits into one commit on the target branch. |
+| 21 | What is a task runner? | A tool that names and runs multi-step project commands from one file. |
+| 22 | Taskfile vs Makefile? | A Taskfile is YAML with space indentation; a Makefile uses tab-indented recipes and needs `make` plus `sh`. |
+| 23 | Why does `task test` exit with code 5 before you add tests? | pytest exits 5 when it collects no tests; add a test or point it at a test path. |
+| 24 | Why does `make` say "missing separator"? | Makefile recipe lines must start with a tab; spaces cause this error. |
 
 ## Quick reference
 
@@ -2715,6 +3289,26 @@ Format: `type(scope): imperative summary`.
 | List runs | `gh run list` | `gh run list` | `gh run list` |
 | Create release | `gh release create v0.1.0 --generate-notes` | `gh release create v0.1.0 --generate-notes` | `gh release create v0.1.0 --generate-notes` |
 
+### Task runner — one-command workflows
+
+| Action | Task | Make |
+|---|---|---|
+| List tasks | `task --list` | `make help` |
+| Install dependencies | `task sync` | `make sync` |
+| Run lint | `task lint` | `make lint` |
+| Type-check | `task typecheck` | `make typecheck` |
+| Run tests | `task test` | `make test` |
+| Lint and type-check | `task check` | `make check` |
+| Start dev server | `task run` | `make run` |
+
+| Install | Command |
+|---|---|
+| Task (Windows) | `winget install --id Task.Task -e` |
+| Make (Windows) | `winget install --id ezwinports.make -e` |
+| Make (Ubuntu/WSL2) | `sudo apt install make` |
+
+> Makefile recipe lines start with a **tab**; Taskfile YAML uses **spaces**.
+
 ### Deployment checklist
 
 - [ ] App boots from a clean environment.
@@ -2751,6 +3345,7 @@ You turned a local folder into a real service:
 - A health check proved it was alive.
 - A rollback brought it back.
 - A tag marked the release.
+- A task runner gave the daily commands one short name.
 
 You also learned the habits that keep this safe: small commits, clear messages, no secrets in the repo, deploy from `main`, verify health, and practice recovery.
 
@@ -2770,4 +3365,7 @@ Next chapter: [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md). You will
 | [FastAPI — First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/) | The minimal API you deploy | Beginner |
 | [Render — Deploy a FastAPI App](https://render.com/docs/deploy-fastapi) | Build, start, and health-check settings | Intermediate |
 | [Render — uv version](https://render.com/docs/uv-version) | Pinning uv in a Render build | Intermediate |
+| [Task documentation](https://taskfile.dev/) | Taskfile syntax, dependencies, and includes | Beginner |
+| [GNU Make manual](https://www.gnu.org/software/make/manual/) | Targets, prerequisites, recipes, and variables | Intermediate |
+| [Makefile Tutorial](https://makefiletutorial.com/) | Practical Make examples with explanations | Beginner–Intermediate |
 | [The Twelve-Factor App](https://12factor.net/) | Config, logs, and deployable services | Intermediate |

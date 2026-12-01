@@ -1666,12 +1666,15 @@ ADD COLUMN assignee_id UUID REFERENCES users(id) ON DELETE SET NULL;
 `ON UPDATE CASCADE` is the update-side counterpart. It propagates a change to a referenced key:
 
 ```sql
--- Rare with immutable UUID keys; useful when a natural key can change.
+-- The schema above already created this foreign key. In a migration, replace it:
+ALTER TABLE tasks DROP CONSTRAINT tasks_project_id_fkey;
 ALTER TABLE tasks
 ADD CONSTRAINT tasks_project_id_fkey
 FOREIGN KEY (project_id) REFERENCES projects(id)
 ON UPDATE CASCADE;
 ```
+
+Dropping and re-adding a foreign key takes a lock and validates existing rows. Run it during a maintenance window or use a migration tool that handles locks deliberately.
 
 > **Prefer immutable keys.** Surrogate UUIDs rarely change, so `ON UPDATE CASCADE` is usually unnecessary. If a natural key can change, cascade the update deliberately and test it; otherwise use `ON UPDATE RESTRICT` and force an explicit migration.
 

@@ -46,18 +46,18 @@ The reader **knows basic Python** (variables, types, collections, conditionals, 
 |---|---|---|
 | 0 Python bridge | just-in-time boxes in `00`, `05`, `06`, `09`; Appendix F | 🟢 |
 | 1 Web fundamentals | `01` | 🟢 |
-| 2 Linux, Git, tools | `02`, `02a` | 🟢 |
+| 2 Linux, Git, tools | `02`, `02a` (Makefile/Taskfile in `02`) | 🟢 |
 | 3 Database design | `03` | 🟢 |
 | 4 PostgreSQL and advanced SQL | `04/00`, `04/01` | 🟢 |
 | 5 PostgreSQL database engineering | `04/02`, `04/03`, `04/04` | 🟢 |
 | 6 SQLAlchemy and Alembic | `05` | 🟢 |
 | 7 FastAPI fundamentals | `06`, `07` | 🟢 |
 | 8 Authentication, authorization, security | `08` (encryption/KMS/Vault depth in `optional/secrets-vault-and-kms`) | 🟢 |
-| 9 First deployment | `02` (PaaS, P0), `13` (Docker, Nginx, HTTPS) | 🟢 |
+| 9 First deployment | `02` (PaaS, P0), `13` (Docker, Nginx, HTTPS; dev containers optional) | 🟢 |
 | 10 Async and concurrency | `09` | 🟢 |
 | 11 Background processing, caching, messaging, real time | `10`, `10a`; brokers in `optional/messaging-brokers-kafka-rabbitmq` | 🟡 |
 | 12 Files and integrations | `11` | 🟡 |
-| 13 Testing and code quality | `12` | 🟢 |
+| 13 Testing and code quality | `12` (includes code review practice) | 🟢 |
 | 14 Software architecture | `18` | 🟡 |
 | 15 Database scaling and HA | `16` | 🟡 |
 | 16 Elasticsearch and search | PostgreSQL full-text search in `11`; Elasticsearch in `optional/` | 🟡 / 🔵 |
@@ -68,6 +68,7 @@ The reader **knows basic Python** (variables, types, collections, conditionals, 
 | 21 Disaster recovery | `17` | 🟡 |
 | 22 Expert capstone | `20` | 🟡 |
 | Optional frontend | `optional/jinja2-server-rendered-frontend` | 🔵 |
+| Optional dev containers | `optional/dev-containers` (linked from `13`) | 🔵 |
 
 ### 0.6 Tiers
 
@@ -191,13 +192,14 @@ Organize everything into sequential modules and stages. Explain prerequisites an
 - Pull requests.
 - Git workflows.
 - Semantic versioning.
+- Task runners for one-command workflows: `Makefile` and `Taskfile` (`make test`, `make migrate`, `task lint`).
 - Debugging and development environments.
 - WSL2 and Ubuntu on Windows.
 - PowerShell vs CMD vs Git Bash vs Bash: environment variables, quoting, line continuation, path separators.
 - Line endings (CRLF vs LF) and `.gitattributes`.
 - File permissions across Windows, WSL2, and Docker bind mounts.
 
-**Project:** Create a professional Python repository with documentation, Git workflows, and project configuration.
+**Project:** Create a professional Python repository with documentation, Git workflows, project configuration, and a Makefile or Taskfile that wraps the common commands.
 
 ## Module 3: Database Design and Schema Engineering
 
@@ -309,9 +311,9 @@ Use PostgreSQL as the primary relational database throughout the curriculum.
 
 **Project:** Optimize a deliberately slow e-commerce database and demonstrate measurable improvements.
 
-**Mini-project M3:** A booking system that prevents double-booking (exclusion constraints, `SELECT FOR UPDATE`, `SKIP LOCKED`).
+**Mini-project M3:** A booking system that prevents double-booking (exclusion constraints, `SELECT FOR UPDATE`, `SKIP LOCKED`). Published as a standalone spec with milestones, acceptance tests, and a grading rubric in `book/projects/M3-booking-system.md`; the chapter `04/01` and `04/03` labs are linked, not duplicated.
 
-**Mini-project M4:** A wallet/ledger with double-entry design and idempotency keys (isolation levels, retries).
+**Mini-project M4:** A wallet/ledger with double-entry design and idempotency keys (isolation levels, retries). Published as a standalone spec with milestones, acceptance tests, and a grading rubric in `book/projects/M4-wallet-ledger.md`; the chapter `04/03` ledger lab is linked, not duplicated.
 
 ## Module 6: SQLAlchemy and Alembic
 
@@ -501,6 +503,7 @@ Deploy the first working API before introducing advanced architecture. A first P
 - PostgreSQL production setup.
 - Database migration deployment.
 - Cloud deployment fundamentals.
+- Reproducible development environments with dev containers (overview; the full optional tutorial lives in `optional/dev-containers` and is linked from chapter `13`).
 
 **Project:** Deploy the Task Management API with HTTPS, PostgreSQL, Docker, and production configuration.
 
@@ -666,6 +669,17 @@ Features:
 - Property-based testing with Hypothesis.
 - OpenAPI fuzzing with Schemathesis.
 - Test pyramid and handling flaky tests.
+
+### Code review practice
+
+- Correctness and requirements: does the change do what the issue asked, including edge cases?
+- Readability and maintainability: naming, structure, duplication, and comments that explain *why*.
+- Error handling and security: input validation, authorization checks, secrets, injection, and unsafe deserialization.
+- Test coverage: meaningful assertions, failure paths, and regression tests for the reported bug.
+- Constructive review comments: specific, kind, and actionable; separate blocking issues from nits.
+- Responding to feedback: ask, clarify, push back with evidence, and resolve threads.
+- Reviewing AI-generated code: verify claims, check licenses and secrets, and never merge unreviewed output.
+- Guided exercise: review a deliberately flawed FastAPI pull request and produce a review report.
 
 **Mini-project M7:** Inherited-codebase lab: write characterization tests, then refactor safely.
 
@@ -985,6 +999,7 @@ Implement:
 # Additional Optional Modules (🔵 Tier C)
 
 - **LLM-backed APIs and pgvector:** calling LLM APIs, streaming with SSE, cost and rate limiting, background jobs, embeddings and retrieval with pgvector. Extension project X2: Document Q&A API.
+- **Dev containers (`optional/dev-containers`):** what a dev container is; the purpose of `devcontainer.json`; configuring a reproducible development environment; using it with VS Code and Docker; and how it differs from ordinary Docker application deployment. Linked from chapter `13`.
 - **Kubernetes concepts:** pods, deployments, services, config, probes (awareness level).
 - **Framework literacy (Appendix G):** Django, Flask, and FastAPI compared, so learners can work in codebases they inherit.
 - **Career and job readiness (Appendix H):** portfolio README standards, system-design interview practice, code review, using AI coding tools responsibly (review, secrets, licensing).
@@ -1037,7 +1052,15 @@ Do not put the answer next to the question. Every exercise uses a **hint ladder*
 3. Hint 2: a specific approach.
 4. Full solution: code, explanation, expected output, and common wrong turns.
 
-Tell the learner to attempt the exercise for the time-box before opening any hint. Project reference solutions go in `book/projects/solutions/` and are published only after the milestone acceptance tests are defined.
+Tell the learner to attempt the exercise for the time-box before opening any hint.
+
+Standalone mini-project specs live in `book/projects/`; chapter labs they reuse stay in the chapters and are linked, not duplicated. Project reference solutions go in `book/projects/solutions/`. Publish in this order:
+
+1. Publish the spec and its acceptance tests.
+2. Give learners an independent attempt window.
+3. Freeze the acceptance tests, then publish the reference solution.
+
+Do not create a reference solution before its spec and acceptance tests exist.
 
 Include beginner, intermediate, advanced, and expert challenges.
 
@@ -1431,9 +1454,9 @@ book/
 ├── 18-advanced-architecture.md
 ├── 19-system-design-distributed-systems.md
 ├── 20-capstone-projects.md
-├── optional/
+├── optional/                         (including dev-containers.md)
 ├── projects/
-│   └── solutions/
+│   └── solutions/                    (reference solutions; gated by spec + acceptance tests)
 ├── revision/                         (flashcards as TSV, review sheets)
 └── appendices/                       (A cheat sheet, B glossary and analogies, C spaced repetition,
                                        D resources, E learner tracker and assessments, F Python bridge,

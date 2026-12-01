@@ -1345,8 +1345,10 @@ uv run python -m http.server 8000
 `EXPECTED:` something like:
 
 ```text
-Serving HTTP on 0.0.0.0 port 8000 (http://0.0.0.0:8000/) ...
+Serving HTTP on :: port 8000 (http://[::]:8000/) ...
 ```
+
+Python 3.12+ on Windows may bind to IPv6 (`::`) and still accept `127.0.0.1`; older builds print `0.0.0.0`. Both mean the server is listening.
 
 Now open this URL in your browser:
 
@@ -1367,6 +1369,8 @@ uv run python -m http.server 8001
 ```
 
 Then open `http://127.0.0.1:8001/`.
+
+On Windows, a second `http.server` may bind the same port instead of failing; use `netstat` to check who owns the port (Exercise 4).
 
 ### Checkpoint C
 
@@ -1937,7 +1941,7 @@ If every row works, your environment is ready.
 | `password authentication failed` | Wrong user, database, or password | Use `-U app -d app` and the password from `docker-compose.yml` |
 | `psql: command not found` | `psql` is not on PATH | Use `docker compose exec db psql ...` or add PostgreSQL `bin` to PATH |
 | `curl` output looks wrong | PowerShell aliases `curl` to `Invoke-WebRequest` | Use `curl.exe` |
-| `http.server` says address already in use | Another process is using port 8000 | Use another port, such as `8001` |
+| Port 8000 is busy | Another process owns it | Find the PID with `Get-NetTCPConnection -LocalPort 8000` or `netstat -ano \| findstr :8000`; stop it, or use port `8001` |
 
 ## Practice
 
@@ -2046,17 +2050,17 @@ The first query returns `app` and a PostgreSQL version. The second returns `app`
 
 ### Exercise 4 — Diagnose a port conflict
 
-Start `python -m http.server 8000` twice. Read the second error, find the process using port `8000`, and stop it.
+Start `python -m http.server 8000`. In a second terminal, start it again. On Windows, the second server may start without an error because Python's `http.server` sets `SO_REUSEADDR`. Do not rely on the error message. Find every process listening on port `8000`, stop them, and prove the port is free.
 
 <details><summary>Hint 1</summary>
 
-The second server reports `[Errno 10048]` or “address already in use” because the first server still owns the port.
+On Windows, two `http.server` processes can bind the same port. Use `netstat -ano | findstr :8000` (CMD) or `Get-NetTCPConnection -LocalPort 8000` (PowerShell) to see the owning PIDs.
 
 </details>
 
 <details><summary>Hint 2</summary>
 
-Find the owning PID with `Get-NetTCPConnection -LocalPort 8000`, then use `Stop-Process -Id <pid>`.
+Inspect the PID with `Get-Process -Id <pid>`, then stop it with `Stop-Process -Id <pid>`. If two PIDs are listening, stop both.
 
 </details>
 
@@ -2068,7 +2072,7 @@ PowerShell:
 python -m http.server 8000
 ```
 
-In a second terminal, start it again to see the error. Then find and stop the first server:
+In a second terminal, inspect the port. `Get-NetTCPConnection` may list more than one `OwningProcess`:
 
 ```powershell
 Get-NetTCPConnection -LocalPort 8000 | Select-Object OwningProcess
@@ -2076,11 +2080,20 @@ Get-Process -Id <pid>
 Stop-Process -Id <pid>
 ```
 
+Stop every PID that is listening, then prove the port is free:
+
+```powershell
+curl.exe -I http://localhost:8000/
+```
+
+`curl.exe` should fail to connect. That failure is the proof.
+
 CMD equivalent:
 
 ```cmd
 netstat -ano | findstr :8000
 taskkill /PID <pid> /F
+curl.exe -I http://localhost:8000/
 ```
 
 </details>

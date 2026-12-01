@@ -55,3 +55,7 @@ id	source	front	back
 02-018	02-git-and-first-deployment.md	What belongs in `.env.example`?	Variable names and safe placeholders. Never real secrets.
 02-019	02-git-and-first-deployment.md	What does `--reload` do?	Watches files and restarts workers. Dangerous in production.
 02-020	02-git-and-first-deployment.md	What is a squash merge?	Combines all PR commits into one commit on the target branch.
+02-021	02-git-and-first-deployment.md	What is a task runner?	A tool that names and runs multi-step project commands from one file.
+02-022	02-git-and-first-deployment.md	Taskfile vs Makefile?	A Taskfile is YAML with space indentation; a Makefile uses tab-indented recipes and needs `make` plus `sh`.
+02-023	02-git-and-first-deployment.md	Why does `task test` exit with code 5 before you add tests?	pytest exits 5 when it collects no tests; add a test or point it at a test path.
+02-024	02-git-and-first-deployment.md	Why does `make` say "missing separator"?	Makefile recipe lines must start with a tab; spaces cause this error.

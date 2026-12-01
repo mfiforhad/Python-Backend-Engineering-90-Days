@@ -103,7 +103,15 @@ Instruction to the reader: attempt the exercise for the time-box **before** open
 
 ### Project spec format
 
-Every project (P-series, M-series, X-series) includes: problem statement, real-world scenario, functional and non-functional requirements, architecture diagram, database design, API design, implementation milestones, coding exercises, testing requirements, security requirements, deployment instructions, performance considerations, evaluation rubric, extension challenges. Reference solutions live in `book/projects/solutions/` and are published only after the milestone acceptance tests are defined.
+Every project (P-series, M-series, X-series) includes: problem statement, real-world scenario, functional and non-functional requirements, architecture diagram, database design, API design, implementation milestones, coding exercises, testing requirements, security requirements, deployment instructions, performance considerations, evaluation rubric, extension challenges.
+
+Standalone mini-project specs live in `book/projects/`; any chapter labs they reuse stay in the chapters and are **linked, not duplicated**. Reference solutions follow a publish gate:
+
+1. Publish the project spec and its acceptance tests first.
+2. Give learners an independent attempt window.
+3. Freeze the acceptance tests, then publish the reference solution in `book/projects/solutions/`.
+
+Do not create a reference solution before its spec and acceptance tests exist. The solutions folder is a planned promise, not a work queue.
 
 ## 6. Book structure
 
@@ -147,6 +155,7 @@ book/
 │   ├── kubernetes-concepts.md
 │   ├── microservices-build.md
 │   ├── llm-apis-and-pgvector.md
+│   ├── dev-containers.md
 │   └── jinja2-server-rendered-frontend.md
 ├── projects/
 │   ├── README.md                        (catalog; see section 11)
@@ -195,7 +204,7 @@ Inside chapters `13` and `14`, mark sections 🟢 or 🟡 in the heading so a le
 |---|---|---|
 | `00-setup` | 🟢 | Terminal and shells, Python, uv, Git, VS Code, Docker + WSL2, PostgreSQL, Ruff/mypy/pytest installed |
 | `01-web-fundamentals` | 🟢 | Internet, DNS, HTTP, TLS, REST, ETags, problem-details errors, SSE/WebSockets overview |
-| `02-git-and-first-deployment` | 🟢 | Git, GitHub PR, Render deploy, rollback (Project P0) |
+| `02-git-and-first-deployment` | 🟢 | Git, GitHub PR, Render deploy, rollback (Project P0); short Makefile/Taskfile section + exercise for one-command workflows (chapter `13` references it) |
 | `02a-linux-wsl2-and-shells` | 🟢 | WSL2 Ubuntu, filesystem and permissions, processes and signals, Bash, SSH, env vars, line endings, differences between PowerShell/CMD/Git Bash/Bash |
 | `03-sql-and-database-design` | 🟢 | ERD, DDL, constraints, joins, transactions intro, soft delete, normalization, e-commerce schema design |
 
@@ -232,8 +241,8 @@ Inside chapters `13` and `14`, mark sections 🟢 or 🟡 in the heading so a le
 | `10-caching-jobs-messaging` | 🟡 | Redis, caching patterns, Celery, lighter alternatives, Postgres `SKIP LOCKED` queue, outbox, retries and DLQ, rate limiter (M6) |
 | `10a-realtime-websockets-sse` | 🟡 | WebSockets, SSE, presence, fan-out with Redis Pub/Sub, Project P3 chat |
 | `11-files-email-integrations-search` | 🟡 | Uploads, S3 and pre-signed URLs, SMTP and SPF/DKIM/DMARC, webhooks (M5), bulk import/export (M2), PostgreSQL full-text search |
-| `12-testing-code-quality` | 🟢 | pytest depth, test databases, testcontainers, Hypothesis, Schemathesis, Playwright, CI checks, inherited-codebase lab (M7) |
-| `13-deployment-devops` | 🟢/🟡 | Docker, Compose, Nginx, HTTPS, CI/CD, zero-downtime migrations; 🟡 blue-green/rolling, container security, one concrete cloud path |
+| `12-testing-code-quality` | 🟢 | pytest depth, test databases, testcontainers, Hypothesis, Schemathesis, Playwright, CI checks, **code review practice** (correctness, readability, error handling/security, test coverage, constructive comments, responding to feedback, reviewing AI-generated code; guided flawed-PR exercise), inherited-codebase lab (M7) |
+| `13-deployment-devops` | 🟢/🟡 | Docker, Compose, Nginx, HTTPS, CI/CD, zero-downtime migrations, Makefile/Taskfile in the pipeline; 🟡 blue-green/rolling, container security, one concrete cloud path; links to the optional dev-containers tutorial |
 | `14-observability` | 🟢/🟡 | Structured logs, health checks, metrics; 🟡 traces, OpenTelemetry, SLOs, alerting, postmortems |
 
 ### Stage 5 — Scale and capstones
@@ -279,7 +288,9 @@ On Windows, covering:
 | X1 | Game day: break a deployed system, diagnose from alerts and runbooks, write a postmortem | `17` | 🟡 |
 | X2 | Document Q&A API with pgvector | `optional/llm-apis-and-pgvector` | 🔵 |
 
-**Mini-projects** (each is a short project spec): M1 URL shortener with analytics (`10`); M2 bulk CSV/Excel import and export service (`11`); M3 booking system that prevents double-booking (`04/03`); M4 wallet/ledger with idempotency keys (`04/03`, revisited in `16`); M5 outgoing webhook delivery service (`11`); M6 token-bucket rate limiter in Redis (`10`); M7 inherited-codebase lab: characterization tests, then refactor (`12`).
+**Mini-projects** (each is a short project spec): M1 URL shortener with analytics (`10`); M2 bulk CSV/Excel import and export service (`11`); M3 booking system that prevents double-booking (`04/03`; standalone spec: [`book/projects/M3-booking-system.md`](book/projects/M3-booking-system.md)); M4 wallet/ledger with idempotency keys (`04/03`, revisited in `16`; standalone spec: [`book/projects/M4-wallet-ledger.md`](book/projects/M4-wallet-ledger.md)); M5 outgoing webhook delivery service (`11`); M6 token-bucket rate limiter in Redis (`10`); M7 inherited-codebase lab: characterization tests, then refactor (`12`).
+
+**Standalone mini-project specs:** M3 and M4 are full project specifications in `book/projects/`. Their teaching labs stay in `04/01` (exclusion constraints) and `04/03` (double-booking, ledger invariants) and are linked from the specs, not duplicated. Reference solutions are **deferred**: publish the spec and acceptance tests, give learners an independent attempt window, then publish the solution in `book/projects/solutions/` only after the acceptance tests are frozen.
 
 **Module projects from `PROMPT.md`:** REST contract (`01`), professional repository (`02`), e-commerce database design (`03`), slow-database optimization (`04/02`), SQLAlchemy app (`05`), concurrent API (`09`), modular-monolith refactor (`18`), product search (`11`), load test (`15`), DR simulation (`17`). The optional CLI task manager is a Python self-check, not a required project.
 
@@ -412,9 +423,10 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 
 ## 22. Next action
 
-1. **V7 done 2026-11-29** on PostgreSQL 19.0: `04` lab ran twice, D1/D5/E2/E8/E9/J2/J3/C8/H8/H9 passed, Markdown/links validated. **V8 done 2026-12-01**: hard-coded counts recomputed and all 25 exercises run. Remaining: user sign-off.
-2. Finish the remaining Template v2 gaps for `00`–`03` and `02a`: analogies, shell audit/variants, URL checks, and final Markdown validation.
-3. Review `00`–`04` and mark them `Done` once they pass the definition of done (PLAN.md §14) and the user signs off.
-4. Expand `02a-linux-wsl2-and-shells.md` to full Template v2 (currently missing: New terms, Before you start, What just happened, Checkpoint, When/when not to, Common errors, Active recall, Flashcards, Spaced repetition, tagged resources).
+1. **V7 done 2026-11-29** on PostgreSQL 19.0: `04` lab ran twice, D1/D5/E2/E8/E9/J2/J3/C8/H8/H9 passed, Markdown/links validated. **V8 done 2026-12-01**: hard-coded counts recomputed and all 25 exercises run. **V6 done 2026-12-02**: audit-remediation commands re-run for `00`, `01`, `02`, `02a`, `03`; fixed the `00` port-conflict exercise, `03` `ON UPDATE CASCADE` snippet, and added the `01` CMD batch `%%` note. Sign-off complete 2026-12-02; `00`–`04` and `02a` are **Done**.
+2. Template v2 gaps for `00`–`03` and `02a` are closed: analogies, shell audit/variants, URL checks, and Markdown validation.
+3. Sign-off complete (2026-12-02): `00`–`04` and `02a` are **Done**.
+4. `02a-linux-wsl2-and-shells.md` Template v2 expansion is complete.
 5. Keep `05-python-sqlalchemy-alembic.md` (Done, Template v2) in sync with any cross-chapter changes.
 6. Update `PROGRESS.md` tracker after each step.
+7. **Curriculum additions (2026-12-01):** The `02` Makefile/Taskfile section and exercise are done. Remaining: code-review section in `12`, optional `dev-containers` tutorial linked from `13`, PowerShell verification for 9a, and the M3/M4 acceptance-test freeze. Tracked in `TODO.md` Phase 9. Write chapter prose only when that chapter's turn comes, and verify every command.

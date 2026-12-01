@@ -122,17 +122,17 @@ A filename in backticks is planned; it becomes a link when published.
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Setup | [00-setup.md](00-setup.md) | 🟢 | — | Review |
-| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Review |
-| Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Review |
-| Linux, WSL2 & Shells | [02a-linux-wsl2-and-shells.md](02a-linux-wsl2-and-shells.md) | 🟢 | — | Review |
-| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Review |
+| Setup | [00-setup.md](00-setup.md) | 🟢 | — | Done (signed off) |
+| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Done (signed off) |
+| Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Done (signed off) |
+| Linux, WSL2 & Shells | [02a-linux-wsl2-and-shells.md](02a-linux-wsl2-and-shells.md) | 🟢 | — | Done (signed off) |
+| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Done (signed off) |
 
 ### Stage 2 — Core backend
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Review (v2 retrofit in progress; PostgreSQL 19 verification pending) |
+| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Done (signed off) |
 | Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
 | FastAPI Fundamentals | `06-fastapi-fundamentals.md` | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Planned |
 
@@ -179,6 +179,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Kubernetes concepts | `optional/kubernetes-concepts.md` | Planned |
 | Microservices build | `optional/microservices-build.md` | Planned |
 | LLM APIs and pgvector | `optional/llm-apis-and-pgvector.md` | Planned |
+| Dev containers | `optional/dev-containers.md` | Planned |
 | Jinja2 server-rendered frontend | `optional/jinja2-server-rendered-frontend.md` | Planned |
 
 ### Appendices
@@ -208,7 +209,25 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | X1 | Game day: break it, diagnose it, write the postmortem | 17 | 🟡 |
 | X2 | Document Q&A with pgvector | optional | 🔵 |
 
-Mini-projects M1–M7 (URL shortener, bulk import/export, double-booking prevention, wallet ledger, webhook delivery, rate limiter, inherited-codebase refactor) are listed in [PLAN.md](../PLAN.md#11-project-catalog).
+### Mini-projects
+
+| ID | Project | Where | Status |
+|---|---|---|---|
+| M1 | URL shortener with analytics | `10` | Planned |
+| M2 | Bulk CSV/Excel import and export | `11` | Planned |
+| M3 | [Booking system — prevent double-booking](projects/M3-booking-system.md) | `04/01`, `04/03` | **Spec written** |
+| M4 | [Wallet and ledger](projects/M4-wallet-ledger.md) | `04/03`, revisited `16` | **Spec written** |
+| M5 | Outgoing webhook delivery | `11` | Planned |
+| M6 | Token-bucket rate limiter in Redis | `10` | Planned |
+| M7 | Inherited-codebase lab | `12` | Planned |
+
+M3 and M4 reuse the existing labs in chapters `03` and `04` and link to them rather than duplicating the explanations. Reference solutions are **deferred**: the spec and acceptance tests are published first, learners get an independent attempt window, and solutions are published in `book/projects/solutions/` only after the acceptance tests are frozen.
+
+### Content additions
+
+- `02` — **Makefile/Taskfile** section and exercise for one-command workflows (done; `13` will reference it).
+- `12` — **code review practice** section, including reviewing AI-generated code and a guided flawed-PR exercise.
+- `13` — links to the optional **dev containers** tutorial.
 
 ## Suggested routes
 

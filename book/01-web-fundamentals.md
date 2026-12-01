@@ -1712,6 +1712,8 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 
 > **CMD quoting:** nested JSON quotes are fragile in CMD. Put the body in `body.json` and use `curl.exe -d @body.json <url>`.
 
+> **CMD batch files:** in a `.cmd` file, double the percent signs (`%%{http_code}`); at the interactive prompt, use a single `%`. If you see `curl: (2) no URL specified`, CMD consumed a `%` or a quote.
+
 ### Status codes
 
 | Code | Meaning |
