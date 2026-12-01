@@ -134,7 +134,7 @@ A filename in backticks is planned; it becomes a link when published.
 |---|---|---|---|---|
 | PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Done (signed off) |
 | Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
-| FastAPI Fundamentals | `06-fastapi-fundamentals.md` | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Planned |
+| FastAPI Fundamentals | [06-fastapi-fundamentals.md](06-fastapi-fundamentals.md) | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Review |
 
 The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering/00-mental-model-and-lab.md); [data types and advanced SQL](04-postgresql-engineering/01-data-types-and-advanced-sql.md); [indexes and query plans](04-postgresql-engineering/02-indexes-and-query-plans.md); [transactions and concurrency](04-postgresql-engineering/03-transactions-and-concurrency.md); [operations and security](04-postgresql-engineering/04-operations-and-security.md).
 

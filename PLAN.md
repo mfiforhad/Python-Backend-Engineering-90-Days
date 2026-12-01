@@ -427,6 +427,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 2. Template v2 gaps for `00`–`03` and `02a` are closed: analogies, shell audit/variants, URL checks, and Markdown validation.
 3. Sign-off complete (2026-12-02): `00`–`04` and `02a` are **Done**.
 4. `02a-linux-wsl2-and-shells.md` Template v2 expansion is complete.
-5. Keep `05-python-sqlalchemy-alembic.md` (Done, Template v2) in sync with any cross-chapter changes.
-6. Update `PROGRESS.md` tracker after each step.
-7. **Curriculum additions (2026-12-01):** The `02` Makefile/Taskfile section and exercise are done. Remaining: code-review section in `12`, optional `dev-containers` tutorial linked from `13`, PowerShell verification for 9a, and the M3/M4 acceptance-test freeze. Tracked in `TODO.md` Phase 9. Write chapter prose only when that chapter's turn comes, and verify every command.
+5. `06-fastapi-fundamentals.md` is written and verified (2026-12-02) and is in **Review**: Task API, PG19 Alembic chain, 10 pytest tests, ruff/mypy, and Uvicorn/curl checks pass. Next: user sign-off, then write `07-professional-fastapi.md`.
+6. Keep `05-python-sqlalchemy-alembic.md` (Done, Template v2) and `06-fastapi-fundamentals.md` in sync with any cross-chapter changes.
+7. Update `PROGRESS.md` tracker after each step.
+8. **Curriculum additions (2026-12-01):** The `02` Makefile/Taskfile section and exercise are done. Remaining: code-review section in `12`, optional `dev-containers` tutorial linked from `13`, PowerShell verification for 9a, and the M3/M4 acceptance-test freeze. Tracked in `TODO.md` Phase 9. Write chapter prose only when that chapter's turn comes, and verify every command.

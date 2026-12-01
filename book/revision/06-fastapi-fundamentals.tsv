@@ -1,0 +1,15 @@
+id	source	front	back
+06-001	06-fastapi-fundamentals.md	ASGI vs WSGI?	ASGI is asynchronous and supports async I/O/WebSockets; WSGI is the older synchronous gateway.
+06-002	06-fastapi-fundamentals.md	What does Uvicorn do?	It is the ASGI server that accepts connections and runs the FastAPI app.
+06-003	06-fastapi-fundamentals.md	Path vs query parameter?	Path is part of the URL path; query comes after ? as key/value pairs.
+06-004	06-fastapi-fundamentals.md	What does Pydantic do at the API edge?	Validates, normalizes, and serializes request/response data.
+06-005	06-fastapi-fundamentals.md	What does response_model do?	Validates, documents, and filters the response to a schema.
+06-006	06-fastapi-fundamentals.md	What is dependency injection in FastAPI?	Declaring resources with Depends() so FastAPI creates and shares them per request.
+06-007	06-fastapi-fundamentals.md	Why one session per request?	Sessions are not thread-safe and per-request isolation prevents leaked state.
+06-008	06-fastapi-fundamentals.md	What does APIRouter do?	Groups related routes with a prefix/tags and includes them in the app.
+06-009	06-fastapi-fundamentals.md	What is lifespan?	Startup/shutdown code for the whole app, such as disposing the engine.
+06-010	06-fastapi-fundamentals.md	What does middleware do?	Wraps every request/response, e.g. timing, request IDs, logging.
+06-011	06-fastapi-fundamentals.md	Why version an API?	To evolve the contract without breaking existing clients.
+06-012	06-fastapi-fundamentals.md	Offset vs cursor pagination?	Offset skips N rows; cursor pages from the last (created_at, id) and is stable on large feeds.
+06-013	06-fastapi-fundamentals.md	Why soft delete?	Keep history/restore ability while hiding rows from normal queries.
+06-014	06-fastapi-fundamentals.md	What does TestClient do?	Calls the FastAPI app in tests without a real network.

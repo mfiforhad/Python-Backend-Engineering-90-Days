@@ -209,3 +209,14 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] `PLAN.md`, `PROMPT.md`, `PROGRESS.md`, and `book/README.md` updated
 - [x] Sign off `00`, `01`, `02a`, `03`, `04` (2026-12-02); `02` was already signed off
 - [ ] Keep the `PROGRESS.md` project tracker current as 9a–9c land
+
+## Phase 10 — Chapter 06 (2026-12-02)
+
+- [x] Build the Task API from the Chapter 05 data layer (users, tasks, comments models; Alembic migrations)
+- [x] Add FastAPI settings, sync session dependency, routers, lifespan, middleware, domain errors, and OpenAPI tags
+- [x] Implement user registration and task CRUD with validation, pagination, filtering, sorting, and soft delete
+- [x] Write `book/06-fastapi-fundamentals.md` with Template v2 sections and five hint-ladder exercises
+- [x] Add 14 flashcards and `book/revision/06-fastapi-fundamentals.tsv`
+- [x] Verify on PostgreSQL 19: Alembic chain, Uvicorn/curl, 10 pytest tests, ruff, mypy
+- [ ] User review/sign-off for `06`
+- [ ] Keep `05` and `06` cross-links and trackers in sync
