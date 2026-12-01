@@ -90,7 +90,7 @@ Status rule: chapters move to **Review** after fixes; **Done** only after user v
 - [x] Re-check fences/details, Mermaid keywords, anchors, no TODOs
 - [x] Mark untested WSL2/Render/Docker commands `NOT YET RUN` in `PROGRESS.md`
 
-## Phase 7 — `04` PostgreSQL Engineering (active)
+## Phase 7 — `04` PostgreSQL Engineering (complete)
 
 ### 7a — PostgreSQL 19 baseline
 - [x] `docker-compose.yml`: `postgres:16` → `postgres:19`
@@ -127,7 +127,7 @@ Status rule: chapters move to **Review** after fixes; **Done** only after user v
 - [x] `04`: standardize `pgaudit`
 - [x] `01`: remove the wrong “chapter 16” reference; point to the new exclusion-constraint section
 - [x] Fix `01 C2` wording; make exercises idempotent
-- [ ] Recompute all hard-coded counts on PostgreSQL 19
+- [x] Recompute all hard-coded counts on PostgreSQL 19
 
 ### 7d — Missing promised content (PLAN §9)
 - [x] `01`: add `C8. Exclusion constraints` (`btree_gist`, `bookings`, overlap `23P01`)
@@ -156,13 +156,15 @@ Status rule: chapters move to **Review** after fixes; **Done** only after user v
 - [x] `TODO.md`: close Phase 7 items as they land
 
 ## Phase 8 — `04` verification
-> **Approved and run 2026-11-29:** destructive `docker compose down -v` reset authorized and executed. V7 passed on PostgreSQL 19.0. Remaining: full exercise sweep and sign-off.
+> **Approved and run 2026-11-29:** destructive `docker compose down -v` reset authorized and executed. V7 passed on PostgreSQL 19.0. **V8 done 2026-12-01:** hard-coded counts and all 25 exercises checked. Remaining: user sign-off.
 - [x] `docker compose down -v`, then `docker compose up -d db`; confirm `SELECT version()` returns PostgreSQL 19
 - [x] Create `taskapi` and run the chapter 03 schema/seed (`CREATE DATABASE taskapi;`, then the C.1–C.7 and D.1–D.4 SQL) before the `04` lab
 - [x] Create `sql/04-lab.sql` from `00` B1 (temporary verification copy), then run it twice; confirm idempotency
 - [x] Re-run D1, D5, E2, E8/E9, J2, J3, C8, M3, M4; paste real outputs
-- [ ] Re-run all exercise solutions, including the new ones
+- [x] Re-run all exercise solutions, including the new ones
 - [x] Run Markdown/anchor/link validation and URL checks
-- [x] Update `PROGRESS.md` V7 and the verification log; keep `04` in Review until sign-off
+- [x] Update `PROGRESS.md` V7/V8 and the verification log; keep `04` in Review until sign-off
 
 > **V7 result (2026-11-29):** PostgreSQL 19.0. The lab ran twice cleanly (`UPDATE 5`, then `UPDATE 0`; notices only). D1/D5 matched; E2 showed a PG18+ skip scan before the matching index and 0.067 ms after; E8/E9, J3, C8, H8, and H9 passed; J2 returned 50,004/50,001 and 0 in a fresh session. Fixed the PG18+ volume mount (`/var/lib/postgresql`), removed the colliding fixed `container_name`, corrected E2's skip-scan explanation, and corrected J2's `RESET`/fresh-session behavior.
+
+> **V8 result (2026-12-01):** D3/D4/D6/D7/D8 and G3/G4 matched. All 25 exercises ran. Fixed E4 to use `VACUUM (ANALYZE, INDEX_CLEANUP ON)` for `Heap Fetches: 0`; made the `01` audit-trigger exercise repeatable; clarified fresh-session RLS behavior in `04`; added Git Bash path handling for `pg_dump`.

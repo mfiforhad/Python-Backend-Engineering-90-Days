@@ -997,7 +997,7 @@ SET app.tenant_id = '88888888-8888-4888-8888-888888888888';
 SELECT count(*) FROM tasks;
 ```
 
-Each count is about half the table. Without the setting, the count is `0`.
+Each count is about half the table. In a fresh session with no setting, the count is `0`. Do not use `RESET` in the same session: it sets the custom value to an empty string, and the `::uuid` cast fails.
 
 Remember: superusers bypass RLS. Test with a non-superuser role.
 
@@ -1035,6 +1035,8 @@ docker compose exec db psql -U app -d taskapi_restore -c "SELECT count(*) FROM t
 ```
 
 Expected count: about `100005`.
+
+Git Bash rewrites `/tmp/...` arguments into Windows paths. In that shell, prefix the command with `MSYS_NO_PATHCONV=1`, or use `//tmp/taskapi.dump` for the container path.
 
 If `taskapi_restore` already exists, drop it first with `docker compose exec db dropdb -U app taskapi_restore`.
 

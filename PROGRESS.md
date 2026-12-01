@@ -12,10 +12,10 @@
 | Field | Value |
 |---|---|
 | Stage | Stage 2 — Core backend |
-| Status | **Review** for `00`, `01`, `02`, `02a`, `03`, `04`. V7 passed on PostgreSQL 19.0 and the `04` analogies/shell audit is complete; `04` remains Review pending the hard-coded count sweep, full exercise sweep, and user sign-off. Do **not** start `06` until review is signed off. |
+| Status | **Review** for `00`, `01`, `02`, `02a`, `03`, `04`. V7 and V8 passed on PostgreSQL 19.0; `04` is ready for user sign-off and remains Review until then. Do **not** start `06` until review is signed off. |
 | Planning version | v2; `04` remediation tracked in `TODO.md` Phase 7 (2026-11-27) |
-| Next action | Recompute the remaining hard-coded counts on PostgreSQL 19, run the full exercise sweep for `04`, then request user verification of the six Review chapters. V7 is done; do not re-run the destructive reset unless the schema changes. |
-| Blockers | None for V7 or the analogies/shell audit. Remaining: hard-coded count sweep, full exercise sweep, user sign-off. |
+| Next action | Request user verification of the six Review chapters. V7/V8 are done; do not re-run the destructive reset unless the schema changes. |
+| Blockers | User sign-off on the six Review chapters. |
 
 ## Status legend
 
@@ -60,6 +60,7 @@ Nothing here may be called "tested" in a chapter until the row is cleared.
 | V5 | Run the `04` lab and examples through the Docker database (not only native) | `04` | V1 cleared | Done (PostgreSQL 16); superseded by V7 on PostgreSQL 19 |
 | V6 | Re-run commands changed during audit remediation (WSL2/shell, curl, SQL, Git/deploy) | `00`, `01`, `02`, `02a`, `03` | Windows terminals, WSL2, Docker, GitHub/Render | Pending — NOT YET RUN |
 | V7 | Re-run the `04` lab on `postgres:19`: recreate the volume, create `taskapi` and load the chapter 03 schema/seed, run `sql/04-lab.sql` twice, verify D1/D5/E2/E8/E9/J2/J3, C8, M3, M4 | `04` | Docker Desktop, PostgreSQL 19 image | Done (PostgreSQL 19.0) — lab idempotent; all listed checks passed; E2/J2 text corrected |
+| V8 | Recompute hard-coded counts and run all 25 `04` exercises on PostgreSQL 19 | `04` | V7 cleared | Done (2026-12-01) — D3/D4/D6/D7/D8 and G3/G4 matched; all 25 exercises run; fixed E4 `Heap Fetches`, Ex2 repeatability, J2 no-setting wording, and Git Bash path handling |
 
 ## Template v2 retrofit (chapters `00`–`04` + `02a`)
 
@@ -105,7 +106,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 1 | Git & First Deployment | `book/02-git-and-first-deployment.md` | 🟢 | **Review** | v2 | ~16,600 | 2026-11-25 | Audit-remediation commands; see V6 | Git, PR, deploy, rollback; CI lab moved to `book/optional/`; 20 cards |
 | 1 | Linux, WSL2 & Shells | `book/02a-linux-wsl2-and-shells.md` | 🟢 | **Review** | v2 | ~6,500 | 2026-11-25 | Audit-remediation commands; see V6 | Users/groups, processes/signals, networking, env/`PATH`, pipes, CRLF/`.gitattributes`, Docker permissions; 16 cards |
 | 1 | SQL & Database Design | `book/03-sql-and-database-design.md` | 🟢 | **Review** | **v2** | ~13,100 | 2026-11-25 | Audit-remediation commands; see V6 | ERD, DDL, joins, transactions, BCNF, audit columns, production/security; 12 cards |
-| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | **Review** | **v2** | 38,541 | 2026-11-29 | V7 done; analogies/shell done; exercise sweep pending | PostgreSQL 19 baseline; structure, correctness, C8/M3/M4 labs, production/security, recall, analogies, and 63-card deck updated |
+| 2 | PostgreSQL Engineering | `book/04-postgresql-engineering/` (README + 5 topic files) | 🟢 | **Review** | **v2** | 38,710 | 2026-12-01 | V7/V8 done; ready for sign-off | PostgreSQL 19 baseline; structure, correctness, C8/M3/M4 labs, production/security, recall, analogies, 63-card deck, hard-coded counts, and 25-exercise sweep updated |
 | 2 | Python, SQLAlchemy, Alembic | `book/05-python-sqlalchemy-alembic.md` | 🟢 | **Done** | v2 | ~10,800 | 2026-11-25 | — | Sync-first 2.0 models, eager loading (N+1 6→2), pool settings, Alembic expand–contract (4 migrations), repository + keyset pagination, Pydantic preview, pytest rollback; lab `sqlalchemy-lab/` verified end-to-end |
 | 2 | FastAPI Fundamentals | `book/06-fastapi-fundamentals.md` | 🟢 | Planned | v2 | 0 | — | — | CRUD, validation, sync sessions, pytest basics, P1 |
 | 3 | Professional FastAPI | `book/07-professional-fastapi.md` | 🟢 | Planned | v2 | 0 | — | — | Structure, middleware, errors, API design |
@@ -264,9 +265,10 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Add `## Production considerations` and `## Security notes` to all five files
 - [x] Rewrite `00` recall set around ACID/MVCC/WAL/planner/autovacuum; add Day 60 to all files
 - [x] Sync flashcards/TSV counts and README claims
-- [ ] Re-run the `04` lab on PostgreSQL 19 and update expected outputs; see V7
-- [ ] Markdown/link/URL validation after edits
-- [ ] Reviewed
+- [x] Re-run the `04` lab on PostgreSQL 19 and update expected outputs; see V7
+- [x] Recompute hard-coded counts and run all 25 `04` exercises; see V8
+- [x] Markdown/link/URL validation after edits
+- [ ] Reviewed / signed off
 
 ## Verification log
 
@@ -354,11 +356,11 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-11-29 | Authorized and prepared V7 PostgreSQL 19 verification | `PLAN.md` §21/§22, `PROGRESS.md`, and `TODO.md` Phase 8 record approval for the destructive reset and the chapter 03 schema/seed prerequisite; changes committed and pushed before the run | In progress |
 | 2026-11-29 | Ran V7 on PostgreSQL 19.0 | Lab ran twice (`UPDATE 5`, then `UPDATE 0`; notices only). D1 13,334 each; D5 33,335/33,336/33,334; E2 pre-index skip scan 17 ms, post-index 0.067 ms; E8/E9 passed; J2 50,004/50,001 and fresh-session 0; J3 passed; C8/H8 raised `23P01`; H9 rejected the unbalanced commit. Fixed PG18+ volume mount (`/var/lib/postgresql`), duplicate `container_name`, E2 skip-scan explanation, and J2 `RESET`/fresh-session behavior. | Done |
 | 2026-11-29 | Completed `04` analogies and shell audit | Added 31 labeled analogies (`00` 5, `01` 6, `02` 6, `03` 7, `04` 7); converted Docker blocks to `RUN IN: Any shell`; added CMD/Git Bash variants for `New-Item`; labeled the `00` coding answers and `01` runnable SQL examples; Markdown fences/details/local links pass | Done |
+| 2026-12-01 | Ran V8 count and exercise sweep on PostgreSQL 19.0 | D3/D4/D6/D7/D8 and G3/G4 matched; all 25 exercises ran. Fixed E4 to use `VACUUM (ANALYZE, INDEX_CLEANUP ON)` for `Heap Fetches: 0`; made the `01` audit trigger exercise repeatable; clarified fresh-session RLS behavior in `04`; added Git Bash path handling for `pg_dump`. | Done |
 
 ## Next action
 
-1. Phase 7 remaining: recompute all hard-coded counts on PostgreSQL 19. Analogies and the shell-label/variant audit are done.
-2. Run the full exercise sweep for `04`; V7 is done (PostgreSQL 19.0), so do not re-run the destructive reset unless the lab schema changes.
-3. User verifies the six **Review** chapters (`00`, `01`, `02`, `02a`, `03`, `04`) and clears V6.
-4. Mark them **Done** after sign-off.
-5. Only then write `06-fastapi-fundamentals.md` using Template v2.
+1. Phase 7 and V8 are complete: hard-coded counts and all 25 `04` exercises were checked on PostgreSQL 19.
+2. User verifies the six **Review** chapters (`00`, `01`, `02`, `02a`, `03`, `04`) and clears V6.
+3. Mark them **Done** after sign-off.
+4. Only then write `06-fastapi-fundamentals.md` using Template v2.

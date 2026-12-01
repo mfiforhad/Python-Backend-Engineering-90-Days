@@ -650,7 +650,7 @@ Run `EXPLAIN` on `SELECT * FROM tasks WHERE tenant_id = '99999999-9999-4999-8999
 <details>
 <summary>Hint 2 — specific approach</summary>
 
-Look for `Seq Scan`, `Index Scan`, `Index Only Scan`, or `Bitmap Heap Scan`. There is no index on `tenant_id` yet, so expect a sequential scan.
+Look for `Seq Scan`, `Index Scan`, `Index Only Scan`, or `Bitmap Heap Scan`. There is no index on `tenant_id` yet, and the filter matches about half the table, so expect a sequential scan.
 
 </details>
 
@@ -663,7 +663,7 @@ Look for `Seq Scan`, `Index Scan`, `Index Only Scan`, or `Bitmap Heap Scan`. The
 EXPLAIN SELECT * FROM tasks WHERE tenant_id = '99999999-9999-4999-8999-999999999999' LIMIT 10;
 ```
 
-Expected: `Seq Scan` (no index on `tenant_id` yet). In [02 Indexes and query plans](02-indexes-and-query-plans.md) you will add one.
+Expected: `Seq Scan`. There is no index on `tenant_id` yet, and the filter is not selective enough for an index to win. In [02 Indexes and query plans](02-indexes-and-query-plans.md) you will add one.
 
 </details>
 

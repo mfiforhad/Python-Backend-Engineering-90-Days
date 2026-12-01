@@ -703,6 +703,8 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS tasks_set_updated_at ON tasks;
+
 CREATE TRIGGER tasks_set_updated_at
 BEFORE UPDATE ON tasks
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -741,6 +743,8 @@ BEGIN
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS tasks_log_status ON tasks;
 
 CREATE TRIGGER tasks_log_status
 AFTER UPDATE OF status ON tasks
@@ -988,16 +992,21 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS tasks_log_status ON tasks;
+
 CREATE TRIGGER tasks_log_status
 AFTER UPDATE OF status ON tasks
 FOR EACH ROW EXECUTE FUNCTION log_task_status_change();
 ```
 
-Test:
+Test. Reset the row first so the exercise is repeatable:
 
 **RUN IN: psql**
 
 ```sql
+UPDATE tasks SET status = 'todo'
+WHERE id = 'c0000001-0000-4000-8000-000000000001';
+
 UPDATE tasks SET status = 'done'
 WHERE id = 'c0000001-0000-4000-8000-000000000001';
 

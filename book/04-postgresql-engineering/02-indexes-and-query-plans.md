@@ -243,7 +243,7 @@ ON tasks (status, created_at DESC)
 INCLUDE (title)
 WHERE deleted_at IS NULL;
 
-VACUUM (ANALYZE) tasks;
+VACUUM (ANALYZE, INDEX_CLEANUP ON) tasks;
 ```
 
 Run:
@@ -274,7 +274,7 @@ Execution Time: 0.793 ms
 
 `Heap Fetches: 0` means PostgreSQL did not visit the table. That is the goal.
 
-Why run `VACUUM` first? An index-only scan still needs to know whether each row version is visible. The visibility map tracks that. `VACUUM` updates it. If `Heap Fetches` is high, run `VACUUM` and try again.
+Why run `VACUUM` first? An index-only scan still needs to know whether each row version is visible. The visibility map tracks that. `VACUUM` updates it. `INDEX_CLEANUP ON` matters after updates: dead index entries can keep pages from becoming all-visible, leaving `Heap Fetches` above zero even after a plain `VACUUM`. If `Heap Fetches` is still high, run `VACUUM (ANALYZE, INDEX_CLEANUP ON) tasks` and try again.
 
 Covering indexes are not free. They are wider, use more disk, and slow down writes. Use them for hot read queries, not every query.
 
@@ -934,7 +934,7 @@ ON tasks (status, created_at DESC)
 INCLUDE (title)
 WHERE deleted_at IS NULL;
 
-VACUUM (ANALYZE) tasks;
+VACUUM (ANALYZE, INDEX_CLEANUP ON) tasks;
 
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT title, created_at
@@ -944,7 +944,7 @@ ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-Look for `Index Only Scan` and `Heap Fetches: 0`.
+Look for `Index Only Scan` and `Heap Fetches: 0`. If `Heap Fetches` is above zero after updates, `INDEX_CLEANUP ON` is the missing piece.
 
 </details>
 
