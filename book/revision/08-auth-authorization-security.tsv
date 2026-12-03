@@ -1,0 +1,21 @@
+id	source	front	back
+08-001	08-auth-authorization-security.md	Authentication vs authorization?	Authentication proves identity; authorization decides what that identity may do.
+08-002	08-auth-authorization-security.md	Why hash passwords?	Hashing is one-way; a leak does not reveal the password. Encryption is reversible.
+08-003	08-auth-authorization-security.md	What is Argon2?	A slow, memory-hard password hash recommended for password storage.
+08-004	08-auth-authorization-security.md	What is a salt?	A unique random value added before hashing so identical passwords produce different hashes.
+08-005	08-auth-authorization-security.md	What is a JWT?	A signed, self-contained token carrying claims such as sub, role, and exp.
+08-006	08-auth-authorization-security.md	Access vs refresh token?	Access tokens are short-lived and authorize calls; refresh tokens are longer-lived and only mint new access tokens.
+08-007	08-auth-authorization-security.md	What is refresh-token rotation?	Replacing the refresh token on every use and revoking the old one.
+08-008	08-auth-authorization-security.md	What is reuse detection?	Revoking an entire token family when a revoked refresh token is presented again.
+08-009	08-auth-authorization-security.md	Why store token hashes?	A database leak should not hand an attacker usable refresh or action tokens.
+08-010	08-auth-authorization-security.md	What does the type claim do?	Stops an access token from being accepted as a refresh token, and vice versa.
+08-011	08-auth-authorization-security.md	What is RBAC?	Role-based access control: permissions attached to roles such as member or admin.
+08-012	08-auth-authorization-security.md	What is IDOR?	Insecure direct object reference: changing an ID to access another user's record.
+08-013	08-auth-authorization-security.md	Why return 404 for another user's task?	It avoids confirming that the record exists.
+08-014	08-auth-authorization-security.md	What is mass assignment?	Letting a client set fields it should not control, such as role or owner_id.
+08-015	08-auth-authorization-security.md	What is CSRF?	A cross-site request that abuses a logged-in browser's cookies.
+08-016	08-auth-authorization-security.md	Why is CORS not CSRF protection?	CORS controls reading responses across origins; it does not stop a form POST.
+08-017	08-auth-authorization-security.md	What is SSRF?	Making the server fetch an attacker-chosen URL, often to reach internal services.
+08-018	08-auth-authorization-security.md	Encoding vs hashing vs encryption?	Encoding is reversible representation, hashing is one-way, encryption is reversible with a key.
+08-019	08-auth-authorization-security.md	What does a KMS provide?	Managed key storage, access control, rotation, and audit for encryption keys.
+08-020	08-auth-authorization-security.md	What is STRIDE?	A threat-model checklist: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.

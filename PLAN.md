@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
-| Status | Chapters `00`–`04` written and in review; `04` split into `book/04-postgresql-engineering/` (README + five topic files) on 2026-11-24, with hint-ladder exercises and 60 flashcards exported to `book/revision/04-postgresql-engineering.tsv`. Remaining Template v2 retrofit of `00`–`04` is **pending**; shell-aware conventions and tiers approved in principle. |
+| Status | `00`–`05` and `02a` are signed off. `06`, `07`, and `08` are written and verified (2026-12-02) and in **Review**. Chapter `04` is a folder of five topic files; `08` adds authentication, authorization, OWASP controls, audit logging, privacy, and the Project P2 spec. Remaining: user sign-off for `06`–`08`, then `09`. |
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
@@ -427,7 +427,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 2. Template v2 gaps for `00`–`03` and `02a` are closed: analogies, shell audit/variants, URL checks, and Markdown validation.
 3. Sign-off complete (2026-12-02): `00`–`04` and `02a` are **Done**.
 4. `02a-linux-wsl2-and-shells.md` Template v2 expansion is complete.
-5. `06-fastapi-fundamentals.md` and `07-professional-fastapi.md` are written and verified (2026-12-02) and are in **Review**: Task API, PG19 Alembic chain, 21 pytest tests, ruff/mypy, and Uvicorn/curl checks pass. Next: user sign-off, then write `08-auth-authorization-security.md`.
+5. `06-fastapi-fundamentals.md`, `07-professional-fastapi.md`, and `08-auth-authorization-security.md` are written and verified (2026-12-02) and are in **Review**: Task API, PG19 Alembic chain, 38 pytest tests, ruff/mypy, and live Uvicorn/HTTP checks pass. Next: user sign-off, then write `09-async-python-concurrency.md`.
 6. Keep `05-python-sqlalchemy-alembic.md` (Done, Template v2), `06-fastapi-fundamentals.md`, and `07-professional-fastapi.md` in sync with any cross-chapter changes.
 7. Update `PROGRESS.md` tracker after each step.
 8. **Curriculum additions (2026-12-01):** The `02` Makefile/Taskfile section and exercise are done. Remaining: code-review section in `12`, optional `dev-containers` tutorial linked from `13`, PowerShell verification for 9a, and the M3/M4 acceptance-test freeze. Tracked in `TODO.md` Phase 9. Write chapter prose only when that chapter's turn comes, and verify every command.

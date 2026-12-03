@@ -1000,6 +1000,8 @@ class ConflictError(AppError):
     code = "conflict"
 ```
 
+> **Chapter 07 upgrade:** this minimal `AppError` is enough for Chapter 06. In Chapter 07 you add `title`, `extensions`, and `headers`, plus the status-specific subclasses (`UnauthorizedError`, `ForbiddenError`, `LockedError`, `TooManyRequestsError`, `IdempotencyConflictError`, `PayloadTooLargeError`). That is why the Chapter 07 handler can read `exc.title` and `exc.extensions`.
+
 `app/core/security.py` is a Chapter 06 preview; Chapter 08 owns the real design:
 
 ```python
@@ -2520,6 +2522,8 @@ def list_tasks_cursor(
 **Why route order matters:** FastAPI matches routes in declaration order. If `/{task_id}` is declared first, `/cursor` is treated as a `task_id` and fails UUID validation with `422`.
 
 **Common wrong turns:** using only `created_at` (ties duplicate/skip rows); using `OFFSET` (that is not cursor pagination); forgetting to fetch `limit + 1` to detect the next page.
+
+> **Chapter 07 hardens this:** the raw `created_at|id` cursor is readable. Chapter 07 Base64-encodes it, decodes it defensively, and treats it as opaque. Neither version is a security boundary; the encoding just stops clients from depending on the internal format.
 
 </details>
 

@@ -1,6 +1,6 @@
 # 07 — Professional FastAPI
 
-> **You are here:** Phase 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → **07 Professional FastAPI** → 08 Auth, Authorization & Security
+> **You are here:** Phase 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → **07 Professional FastAPI** → [08 Auth, Authorization & Security](08-auth-authorization-security.md)
 >
 > **Roadmap reference:** [Part 7 — Professional FastAPI](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi)
 >
@@ -195,13 +195,15 @@ cp .env.example .env
 The important values are:
 
 ```dotenv
-DATABASE_URL=postgresql+psycopg://app:app@localhost:5433/ch06_dev
+DATABASE_URL=postgresql+psycopg://app:app@localhost:5433/app
 TEST_DATABASE_URL=postgresql+psycopg://app:app@localhost:5433/ch06_test
 SECRET_KEY=replace-with-a-32-character-random-value
 LOG_LEVEL=INFO
 ```
 
 `SECRET_KEY` in the example is a placeholder. The development default in code is intentionally rejected in production.
+
+> **Keep the `app` database.** That is the database Docker Compose created in Chapter 00 and the one where Chapter 05 ran its migrations. If your `.env.example` still says `ch06_dev`, change `DATABASE_URL` to end in `/app`; otherwise `alembic upgrade head` fails with `database "ch06_dev" does not exist`. Never point this at `ch06_test`.
 
 ### Shell audit
 
@@ -213,6 +215,10 @@ LOG_LEVEL=INFO
 | Run tests | `uv run pytest -q` | `uv run pytest -q` |
 
 `RUN IN: Git Bash` is the verified path in this chapter. PowerShell equivalents are provided, but external `.exe` execution was blocked in the authoring environment, so the PowerShell column is **NOT YET RUN** here.
+
+**Command convention:** every command block in this chapter is `RUN IN: Git Bash` unless it is labeled otherwise or shown in the shell-audit table. The project stays inside the same `app` database you used in Chapters 05 and 06, so your tables and data are still there; the `.env.example` template may name a different database, which is why the next step sets it explicitly.
+
+> **Version baseline:** the same as Chapter 06 — Python 3.12+, FastAPI 0.165.0, Starlette 1.10.0, Pydantic 2.14.4, SQLAlchemy 2.1.9, Alembic 1.20.1, PostgreSQL 19. The new Chapter 07 packages are already in `pyproject.toml`; run `uv sync` if you started from Chapter 06 before the project was updated.
 
 ## Part A — App factory and validated settings
 
@@ -700,6 +706,7 @@ Create `app/core/middleware.py`:
 
 ```python
 import logging
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -711,6 +718,20 @@ from app.core.logging import request_id_ctx
 
 logger = logging.getLogger("app.request")
 
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+
+
+def clean_request_id(value: str | None) -> str:
+    """Accept only a safe correlation id; otherwise generate one.
+
+    The header is untrusted input. Reject control characters (CR/LF),
+    path separators, and oversized values instead of echoing them into a
+    response header or a log line.
+    """
+    if value is not None and REQUEST_ID_PATTERN.fullmatch(value):
+        return value
+    return str(uuid.uuid4())
+
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
     async def dispatch(
@@ -718,7 +739,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        request_id = clean_request_id(request.headers.get("X-Request-ID"))
         token = request_id_ctx.set(request_id)
         request.state.request_id = request_id
         started = time.perf_counter()
@@ -749,10 +770,12 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
 Rules:
 
-- Accept a trusted `X-Request-ID` from a gateway; otherwise generate one.
+- Accept a trusted `X-Request-ID` from a gateway only when it matches a safe pattern: letters, digits, `.`, `_`, `:`, or `-`, at most 128 characters.
+- Reject control characters and path separators. A CR/LF in a response header is a header-injection bug; an oversized value is a log-flooding lever.
 - Echo it back so clients can quote it in support tickets.
 - Reset the context variable in `finally`, or the next request in the same task can inherit the wrong ID.
 - Log the completion **after** the response is produced, so the status code is real.
+- Propagate the same ID to outgoing HTTP calls and to background jobs; an ID that stops at the API boundary cannot correlate the work it started.
 
 ### B.5 RFC 9457 Problem Details
 
@@ -791,6 +814,7 @@ def problem_response(
     code: str,
     type_uri: str | None = None,
     extensions: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body: dict[str, Any] = {
         "type": type_uri or f"{PROBLEM_BASE}{code}",
@@ -807,6 +831,7 @@ def problem_response(
         status_code=status_code,
         content=body,
         media_type=PROBLEM_CONTENT_TYPE,
+        headers=headers,
     )
 ```
 
@@ -814,7 +839,87 @@ Use a stable `type` URI per error class. Clients should branch on `code` or `typ
 
 ### B.6 One handler per failure family
 
-Create `app/api/errors.py`:
+First, upgrade the domain exceptions. Chapter 06's `AppError` carried only `detail`; the handler below needs a stable `title`, optional machine-readable `extensions`, and response `headers` (for `WWW-Authenticate`, `Retry-After`, and similar). Replace `app/core/exceptions.py` with:
+
+```python
+# app/core/exceptions.py
+from typing import Any
+
+
+class AppError(Exception):
+    status_code = 400
+    code = "app_error"
+    title = "Application error"
+
+    def __init__(
+        self,
+        detail: str,
+        *,
+        extensions: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        self.detail = detail
+        self.extensions = extensions or {}
+        self.headers = headers or {}
+        super().__init__(detail)
+
+
+class BadRequestError(AppError):
+    status_code = 400
+    code = "bad_request"
+    title = "Bad request"
+
+
+class UnauthorizedError(AppError):
+    status_code = 401
+    code = "unauthorized"
+    title = "Unauthorized"
+
+
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+    title = "Forbidden"
+
+
+class NotFoundError(AppError):
+    status_code = 404
+    code = "not_found"
+    title = "Not found"
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"
+    title = "Conflict"
+
+
+class IdempotencyConflictError(ConflictError):
+    code = "idempotency_conflict"
+    title = "Idempotency conflict"
+
+
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    code = "payload_too_large"
+    title = "Payload too large"
+
+
+class LockedError(AppError):
+    status_code = 423
+    code = "account_locked"
+    title = "Account locked"
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "rate_limited"
+    title = "Too many requests"
+```
+
+Chapter 08 uses the 401/403/423/429 subclasses; Chapter 07 uses the rest. Keeping them in one file means every later chapter has the same contract.
+
+Now create `app/api/errors.py`:
 
 ```python
 import logging
@@ -840,6 +945,7 @@ async def app_error_handler(request: Request, exc: Exception) -> JSONResponse:
         detail=exc.detail,
         code=exc.code,
         extensions=exc.extensions,
+        headers=exc.headers,
     )
 
 
@@ -868,6 +974,7 @@ async def http_error_handler(request: Request, exc: Exception) -> JSONResponse:
         title=HTTPStatus(exc.status_code).phrase,
         detail=str(exc.detail),
         code=code,
+        headers=dict(exc.headers or {}),
     )
 
 
@@ -1037,6 +1144,19 @@ The `(created_at, id)` pair is the cursor. `id` breaks ties when two rows share 
 | Good for admin tables? | Often | Sometimes |
 | Good for feeds/exports? | No | Yes |
 
+Add the cursor response schema next to `Page` in `app/schemas/common.py`:
+
+```python
+# app/schemas/common.py
+from pydantic import BaseModel
+
+
+class CursorPage[T](BaseModel):
+    items: list[T]
+    next_cursor: str | None = None
+    has_more: bool
+```
+
 Add cursor helpers and endpoint to `app/api/v1/tasks.py`:
 
 ```python
@@ -1204,10 +1324,33 @@ def create_task(
             )
         )
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two concurrent requests can both pass the read above and race to
+        # insert the same primary key. The loser rolls back its task and
+        # replays the winner's stored response instead of returning a 500.
+        db.rollback()
+        if idempotency_key is None:
+            raise
+        record = db.get(IdempotencyRecord, idempotency_key)
+        if record is None:
+            raise
+        if record.request_hash != request_hash:
+            raise IdempotencyConflictError(
+                "This Idempotency-Key was already used with a different request body"
+            ) from None
+        return JSONResponse(
+            status_code=record.status_code,
+            content=record.response_body,
+            headers={"Idempotent-Replayed": "true"},
+        )
+
     db.refresh(task)
     return task
 ```
+
+Add `from sqlalchemy.exc import IntegrityError` to `app/api/v1/tasks.py`. The race is real even with the read-first check: two requests can read "no record" at the same time. The database primary key is the final arbiter; the loser catches the conflict and replays the winner's response.
 
 The request hash is:
 
@@ -1319,6 +1462,38 @@ class Job(Base):
     )
 ```
 
+Add the request and response schemas in `app/schemas/job.py`:
+
+```python
+# app/schemas/job.py
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TaskImport(BaseModel):
+    owner_id: UUID
+    titles: list[str] = Field(min_length=1, max_length=100)
+
+
+class JobAccepted(BaseModel):
+    job_id: UUID
+    status: str
+    status_url: str
+
+
+class JobRead(BaseModel):
+    id: UUID
+    kind: str
+    status: str
+    total: int
+    processed: int
+    error: str | None = None
+    result: dict | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+```
+
 The endpoint creates the job and schedules work:
 
 ```python
@@ -1414,9 +1589,63 @@ curl.exe -sS http://127.0.0.1:8011/api/v1/jobs/6eb9a628-c11f-4846-bab1-4f37e30ec
 {"id":"6eb9a628-c11f-4846-bab1-4f37e30ec24c","kind":"task_import","status":"succeeded","total":3,"processed":3,"error":null,"result":{"created":3}}
 ```
 
+The poll route lives in `app/api/v1/jobs.py`:
+
+```python
+# app/api/v1/jobs.py
+from uuid import UUID
+
+from fastapi import APIRouter
+
+from app.api.deps import DbSession
+from app.core.exceptions import NotFoundError
+from app.models import Job
+from app.schemas.job import JobRead
+
+router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
+@router.get("/{job_id}", response_model=JobRead, summary="Get job status")
+def get_job(job_id: UUID, db: DbSession) -> Job:
+    job = db.get(Job, job_id)
+    if job is None:
+        raise NotFoundError("Job not found")
+    return job
+```
+
+This route is open in Chapter 07 because authentication arrives in Chapter 08. Chapter 08 adds the owner check; do not ship the open version.
+
 `BackgroundTasks` is a teaching seam, not a production queue. In production, use a durable worker (Celery, RQ, Dramatiq, Arq, or a managed queue) so a restart does not lose the job.
 
 ### C.5 Deprecation is a contract with a deadline
+
+The legacy endpoint reuses the offset query you wrote in Chapter 06. That chapter inlined the query in `list_tasks`; pull it into one helper so the deprecated route and the current route cannot drift:
+
+```python
+def _offset_page(
+    db: DbSession,
+    conditions: list[ColumnElement[bool]],
+    limit: int,
+    offset: int,
+    sort: str,
+) -> Page[TaskRead]:
+    total = db.scalar(select(func.count()).select_from(Task).where(*conditions)) or 0
+    tasks = db.scalars(
+        select(Task)
+        .where(*conditions)
+        .order_by(_order_by(sort), Task.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return Page[TaskRead](
+        items=[TaskRead.model_validate(task) for task in tasks],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+```
+
+`_offset_page` uses `_conditions`, `_order_by`, `Page`, `TaskRead`, `func`, and `ColumnElement` from Chapter 06, so it adds no imports.
 
 A deprecated endpoint should keep working for a known window and tell clients what to do.
 
@@ -1581,13 +1810,22 @@ Both rules are about the contract, not the database. Keep business invariants th
 ### D.2 Stream a CSV without loading the table
 
 ```python
+MAX_EXPORT_ROWS = 10_000
+
+
 @router.get("/export.csv", summary="Stream tasks as CSV")
 def export_tasks(
     request: Request,
+    db: DbSession,
     owner_id: Annotated[UUID | None, Query()] = None,
     status_filter: Annotated[TaskStatus | None, Query(alias="status")] = None,
 ) -> StreamingResponse:
     conditions = _conditions(owner_id, status_filter, None)
+    total = db.scalar(select(func.count()).select_from(Task).where(*conditions)) or 0
+    if total > MAX_EXPORT_ROWS:
+        raise PayloadTooLargeError(
+            f"Export is limited to {MAX_EXPORT_ROWS} rows; narrow the filter"
+        )
     session_factory = request.app.state.session_factory
 
     def rows():
@@ -1689,7 +1927,7 @@ Success: no issues found in 36 source files
 Apply the migration:
 
 ```bash
-DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/ch06_dev" \
+DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/app" \
   uv run alembic upgrade head
 ```
 
@@ -1952,7 +2190,20 @@ def list_tasks_cursor(
                 and_(Task.created_at == created_at, Task.id < task_id),
             )
         )
-    ...
+
+    tasks = db.scalars(
+        select(Task)
+        .where(*conditions)
+        .order_by(Task.created_at.desc(), Task.id.desc())
+        .limit(limit + 1)
+    ).all()
+    has_more = len(tasks) > limit
+    items = tasks[:limit]
+    return CursorPage[TaskRead](
+        items=[TaskRead.model_validate(task) for task in items],
+        next_cursor=_encode_cursor(items[-1]) if has_more and items else None,
+        has_more=has_more,
+    )
 ```
 
 Test:
@@ -2307,7 +2558,7 @@ The API is still sync-first. Chapter 08 adds authentication and authorization; C
 
 ## Next
 
-Next chapter: `08-auth-authorization-security.md` (planned). You will add password hashing, sessions/JWT, refresh rotation, RBAC/ABAC, OWASP controls, threat modeling, audit logging, and privacy basics to the same Task API.
+Next chapter: [08 Auth, Authorization & Security](08-auth-authorization-security.md). You will add password hashing, JWT access and refresh rotation, email verification, password reset, RBAC and object-level authorization, OWASP controls, threat modeling, audit logging, and privacy basics to the same Task API.
 
 ## Resources
 

@@ -232,3 +232,17 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Verify on PostgreSQL 19: migration, Uvicorn/curl, 21 pytest tests, ruff, mypy
 - [ ] User review/sign-off for `07`
 - [ ] Keep `06` and `07` cross-links and trackers in sync
+
+## Phase 12 — Chapter 08 (2026-12-02)
+
+- [x] Add Argon2 password auth, email verification tokens, and a development console outbox (Mailpit documented, not run)
+- [x] Add JWT access tokens, rotating refresh tokens, reuse detection, logout, and password reset
+- [x] Add RBAC/permission map, admin-only users, and ownership checks on every task route (read, write, list, bulk, import, export)
+- [x] Add login rate limiting, lockout, audit logs, security headers, and production settings guards
+- [x] Add `refresh_tokens`, `action_tokens`, and `audit_logs` models plus migration `b7f1e2a9c4d0`
+- [x] Write `book/08-auth-authorization-security.md` with Template v2 sections, analogies, OWASP/STRIDE/privacy, and five hint-ladder exercises
+- [x] Add 20 flashcards and `book/revision/08-auth-authorization-security.tsv`
+- [x] Verify on PostgreSQL 19: migration upgrade + downgrade/upgrade round trip, live Uvicorn auth flow, 38 pytest tests, ruff, mypy
+- [ ] User review/sign-off for `08`
+- [ ] Keep `07`/`08`/`09` cross-links and trackers in sync
+- [ ] Run Mailpit, `pip-audit`, and the cloud KMS/Vault path when the environment allows
