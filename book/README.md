@@ -143,7 +143,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Done |
-| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Review |
+| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Done |
 | Async Python & Concurrency | `09-async-python-concurrency.md` | 🟢 | [Part 9](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Planned |
 
 ### Stage 4 — Production skills

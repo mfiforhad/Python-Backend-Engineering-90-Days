@@ -243,8 +243,8 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Write `book/08-auth-authorization-security.md` with Template v2 sections, analogies, OWASP/STRIDE/privacy, and five hint-ladder exercises
 - [x] Add 20 flashcards and `book/revision/08-auth-authorization-security.tsv`
 - [x] Verify on PostgreSQL 19: migration upgrade + downgrade/upgrade round trip, live Uvicorn auth flow, 39 pytest tests (including bcrypt compatibility), ruff, mypy
-- [ ] User review/sign-off for `08`
-- [ ] Keep `07`/`08`/`09` cross-links and trackers in sync
+- [x] User review/sign-off for `08` (2026-12-03)
+- [x] Keep `07`/`08`/`09` cross-links and trackers in sync
 - [x] Run Mailpit, `pip-audit`, and the local Vault path (2026-12-03); cloud KMS remains blocked on credentials
 
 ## Phase 13 — 06–08 review remediation and live verification (2026-12-03)
@@ -258,4 +258,4 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Live-test the bcrypt → Argon2 lazy-upgrade path (`tests/test_security.py`)
 - [x] Run the local Vault path (`kv put`/`kv get`); cloud KMS blocked: no AWS/GCP/Azure credentials or CLI
 - [x] Update the chapter 08 "NOT YET RUN" note and checklists with the actual results
-- [ ] User sign-off for `08` after the live checks
+- [x] User sign-off for `08` after the live checks (2026-12-03)
