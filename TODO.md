@@ -218,8 +218,8 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Write `book/06-fastapi-fundamentals.md` with Template v2 sections and five hint-ladder exercises
 - [x] Add 14 flashcards and `book/revision/06-fastapi-fundamentals.tsv`
 - [x] Verify on PostgreSQL 19: Alembic chain, Uvicorn/curl, 10 pytest tests, ruff, mypy
-- [ ] User review/sign-off for `06`
-- [ ] Keep `05` and `06` cross-links and trackers in sync
+- [x] User review/sign-off for `06` (2026-12-03)
+- [x] Keep `05` and `06` cross-links and trackers in sync
 
 ## Phase 11 — Chapter 07 (2026-12-02)
 
@@ -230,8 +230,8 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Write `book/07-professional-fastapi.md` with Template v2 sections and five hint-ladder exercises
 - [x] Add 14 flashcards and `book/revision/07-professional-fastapi.tsv`
 - [x] Verify on PostgreSQL 19: migration, Uvicorn/curl, 21 pytest tests, ruff, mypy
-- [ ] User review/sign-off for `07`
-- [ ] Keep `06` and `07` cross-links and trackers in sync
+- [x] User review/sign-off for `07` (2026-12-03)
+- [x] Keep `06` and `07` cross-links and trackers in sync
 
 ## Phase 12 — Chapter 08 (2026-12-02)
 
@@ -242,7 +242,20 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Add `refresh_tokens`, `action_tokens`, and `audit_logs` models plus migration `b7f1e2a9c4d0`
 - [x] Write `book/08-auth-authorization-security.md` with Template v2 sections, analogies, OWASP/STRIDE/privacy, and five hint-ladder exercises
 - [x] Add 20 flashcards and `book/revision/08-auth-authorization-security.tsv`
-- [x] Verify on PostgreSQL 19: migration upgrade + downgrade/upgrade round trip, live Uvicorn auth flow, 38 pytest tests, ruff, mypy
+- [x] Verify on PostgreSQL 19: migration upgrade + downgrade/upgrade round trip, live Uvicorn auth flow, 39 pytest tests (including bcrypt compatibility), ruff, mypy
 - [ ] User review/sign-off for `08`
 - [ ] Keep `07`/`08`/`09` cross-links and trackers in sync
-- [ ] Run Mailpit, `pip-audit`, and the cloud KMS/Vault path when the environment allows
+- [x] Run Mailpit, `pip-audit`, and the local Vault path (2026-12-03); cloud KMS remains blocked on credentials
+
+## Phase 13 — 06–08 review remediation and live verification (2026-12-03)
+
+- [x] Apply the D15 remediation across `06`, `07`, and `08` (error contract, request IDs, audit request IDs, idempotency race, DB name, refresh wording, complete refresh rotation, recall format)
+- [x] Re-run the migration upgrade → downgrade → upgrade round trip on a scratch PostgreSQL 19 database
+- [x] User sign-off for `06` (2026-12-03)
+- [x] User sign-off for `07` (2026-12-03)
+- [x] Live-test Mailpit SMTP delivery (verification link received through Mailpit; `/verify-email` returned `200`)
+- [x] Run `pip-audit` against the `task-api` environment: `No known vulnerabilities found`
+- [x] Live-test the bcrypt → Argon2 lazy-upgrade path (`tests/test_security.py`)
+- [x] Run the local Vault path (`kv put`/`kv get`); cloud KMS blocked: no AWS/GCP/Azure credentials or CLI
+- [x] Update the chapter 08 "NOT YET RUN" note and checklists with the actual results
+- [ ] User sign-off for `08` after the live checks

@@ -38,7 +38,8 @@ task-api/
 │   └── b7f1e2a9c4d0_add_auth_and_audit_tables.py
 └── tests/
     ├── conftest.py                  # authenticated admin client
-    └── test_auth.py                 # 17 new security tests
+    ├── test_auth.py                 # 17 new security tests
+    └── test_security.py             # bcrypt → Argon2 compatibility test
 ```
 
 The finished API exposes these new routes:
@@ -714,6 +715,7 @@ Why the dummy hash? If an unknown email returns instantly and a known email take
 ```python
 # app/core/security.py (optional compatibility path)
 from pwdlib import PasswordHash
+from pwdlib.exceptions import PwdlibError
 from pwdlib.hashers.argon2 import Argon2Hasher
 from pwdlib.hashers.bcrypt import BcryptHasher
 
@@ -724,13 +726,20 @@ bcrypt = PasswordHash([BcryptHasher()])
 def verify_and_upgrade(password: str, stored: str) -> tuple[bool, str | None]:
     """Return (valid, replacement_hash). Rehash legacy bcrypt on success."""
     hasher = bcrypt if stored.startswith("$2") else argon2
-    valid, updated = hasher.verify_and_update(password, stored)
-    if valid and updated is None and stored.startswith("$2"):
-        updated = argon2.hash(password)
-    return valid, updated
+    try:
+        valid, updated = hasher.verify_and_update(password, stored)
+    except (PwdlibError, ValueError):
+        return False, None
+    if not valid:
+        return False, None
+    if stored.startswith("$2"):
+        return True, argon2.hash(password)
+    return True, updated
 ```
 
-On a successful login, replace the old hash with the returned Argon2 hash. bcrypt silently truncates at 72 bytes, so cap passwords at 128 characters and never add a bcrypt-only path that accepts longer secrets. Do not rehash in bulk during a migration window; rehash lazily and watch the login error rate.
+On a successful login, replace the old hash with the returned Argon2 hash. bcrypt only considers 72 bytes; older releases truncated silently, while bcrypt 5.x raises. The reference path fails closed on that error, so a bcrypt-era password longer than 72 bytes needs a reset instead of a silent upgrade. Do not rehash in bulk during a migration window; rehash lazily and watch the login error rate.
+
+The reference project commits this compatibility path and a regression test (`tests/test_security.py`): it verifies a real `$2b$` hash, upgrades it to `$argon2`, accepts the upgraded hash, and rejects the wrong password. Live run on 2026-12-03: `1 passed`.
 
 Rules that never change:
 
@@ -966,7 +975,7 @@ def send_email(settings: Settings, to: str, subject: str, body: str) -> None:
 
 > **Production note:** logging the body is a development convenience. In production the token must never appear in logs. That is why the production branch refuses to log the body and logs an error instead.
 
-To use Mailpit instead of the console, add this service to `docker-compose.yml` and start it. **NOT YET RUN in the authoring environment**; the console outbox is the verified path.
+To use Mailpit instead of the console, add this service to `docker-compose.yml` and start it. **Verified 2026-12-03** with Mailpit v1.34.1: after `docker compose -p taskapi-mailpit up -d mailpit` and `SMTP_HOST=localhost`, registration returned `201`, the message arrived in Mailpit's API, the token was extracted from the body, and `POST /auth/verify-email` returned `200`.
 
 ```yaml
 services:
@@ -1811,7 +1820,7 @@ It returns `Retry-After` and a `429`. For multiple workers, use Redis (Chapter 1
 
 ### C.9 Dependency and secret hygiene
 
-- Run `pip-audit` (or `uv pip audit`) in CI. **NOT YET RUN in this environment.**
+- Run `pip-audit` (or `uv pip audit`) in CI. **Verified 2026-12-03:** `uv run --with pip-audit pip-audit` reported `No known vulnerabilities found` for the `task-api` environment.
 - Enable Dependabot or Renovate for patch updates.
 - Pin application dependencies with a lockfile (`uv.lock` is committed).
 - Enable secret scanning on the repository and block pushes that contain keys.
@@ -2047,7 +2056,7 @@ Ask four questions for each feature:
 
 ## Part E — Test the security features
 
-Authentication bugs are security bugs. The suite grows from 21 to 38 tests: 17 new tests in `tests/test_auth.py`, plus the Chapter 06/07 tests that now run as an authenticated administrator.
+Authentication bugs are security bugs. The suite grows from 21 to 39 tests: 17 integration tests in `tests/test_auth.py`, one bcrypt-compatibility test in `tests/test_security.py`, plus the Chapter 06/07 tests that now run as an authenticated administrator.
 
 If the suite fails with `database "ch06_test" does not exist`, create it once, exactly as in Chapter 06:
 
@@ -2281,8 +2290,8 @@ uv run mypy app
 Expected:
 
 ```text
-......................................                                   [100%]
-38 passed, 1 warning in 42.64s
+.......................................                                   [100%]
+39 passed, 1 warning in 48.14s
 All checks passed!
 Success: no issues found in 44 source files
 ```
@@ -2946,7 +2955,7 @@ You added the front desk to the Task API:
 - Security headers, rate limits, secure cookies, and `no-store` reduce browser and credential attacks.
 - Audit rows record the security story; the threat model names what could go wrong next.
 
-The test suite grew from 21 to 38 tests. The live server was verified with a real register → verify → login → me → create task → refresh → reuse-detection flow.
+The test suite grew from 21 to 39 tests. The live server was verified with a real register → verify → login → me → create task → refresh → reuse-detection flow.
 
 ## Next
 
@@ -2972,4 +2981,4 @@ Chapter 09 upgrades the Task API to `async def`, `AsyncSession`, and `asyncpg`. 
 | [MDN — CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) | Content Security Policy | Reducing XSS impact | 🟡 |
 | [Have I Been Pwned](https://haveibeenpwned.com/Passwords) | Breached-password checks | Block known-compromised passwords | 🟡 |
 
-> **NOT YET RUN in this environment:** Mailpit, `pip-audit`, Dependabot, and the cloud KMS/Vault paths. The console outbox, JWT/refresh flow, RBAC, rate limiting, lockout, reset, audit rows, migration, 38 tests, ruff, mypy, and the live Uvicorn flow were run.
+> **Live verification (2026-12-03):** Mailpit SMTP delivery and token verification, `pip-audit` (`No known vulnerabilities found`), a local HashiCorp Vault dev server (`kv put`/`kv get`), the bcrypt → Argon2 lazy upgrade (`tests/test_security.py`), and the JWT/refresh/RBAC/lockout/reset/audit flow. **Still not run:** Dependabot and a cloud KMS (no AWS/GCP/Azure credentials or CLI in this environment); the local Vault path is the verified secrets-manager substitute.

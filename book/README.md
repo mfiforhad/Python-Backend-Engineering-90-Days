@@ -134,7 +134,7 @@ A filename in backticks is planned; it becomes a link when published.
 |---|---|---|---|---|
 | PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Done (signed off) |
 | Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
-| FastAPI Fundamentals | [06-fastapi-fundamentals.md](06-fastapi-fundamentals.md) | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Review |
+| FastAPI Fundamentals | [06-fastapi-fundamentals.md](06-fastapi-fundamentals.md) | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Done |
 
 The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering/00-mental-model-and-lab.md); [data types and advanced SQL](04-postgresql-engineering/01-data-types-and-advanced-sql.md); [indexes and query plans](04-postgresql-engineering/02-indexes-and-query-plans.md); [transactions and concurrency](04-postgresql-engineering/03-transactions-and-concurrency.md); [operations and security](04-postgresql-engineering/04-operations-and-security.md).
 
@@ -142,7 +142,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Review |
+| Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Done |
 | Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Review |
 | Async Python & Concurrency | `09-async-python-concurrency.md` | 🟢 | [Part 9](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Planned |
 
