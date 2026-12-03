@@ -1,0 +1,26 @@
+id	source	front	back
+09-001	09-async-python-concurrency.md	What is the event loop?	A single-threaded scheduler that runs ready coroutines and resumes them after awaits.
+09-002	09-async-python-concurrency.md	What does await do?	Pauses the current coroutine and lets the loop run other work until the awaitable is ready.
+09-003	09-async-python-concurrency.md	Concurrency vs parallelism?	Concurrency overlaps waits; parallelism executes simultaneously on multiple cores.
+09-004	09-async-python-concurrency.md	What is an I/O-bound workload?	Work dominated by waiting for a database, network, disk, or other external system.
+09-005	09-async-python-concurrency.md	What is a CPU-bound workload?	Work dominated by computation rather than waiting.
+09-006	09-async-python-concurrency.md	What is the GIL?	CPython's global interpreter lock; one thread executes Python bytecode at a time.
+09-007	09-async-python-concurrency.md	When does a thread pool help?	For blocking calls that release the GIL while waiting, such as SMTP or some C libraries.
+09-008	09-async-python-concurrency.md	When is a process pool appropriate?	For CPU-heavy pure-Python work that needs real cores and separate interpreters.
+09-009	09-async-python-concurrency.md	Why is time.sleep bad in async code?	It blocks the event loop thread, so no other coroutine can run until it returns.
+09-010	09-async-python-concurrency.md	What is AsyncSession?	SQLAlchemy's async ORM session; its database methods are awaitable.
+09-011	09-async-python-concurrency.md	Which driver does the runtime use?	asyncpg through postgresql+asyncpg://; psycopg stays for Alembic and sync setup.
+09-012	09-async-python-concurrency.md	Why wrap scalars().all() in parentheses?	await binds after attribute access; (await db.scalars(...)).all() awaits the result first.
+09-013	09-async-python-concurrency.md	Why open a session inside a stream?	A request-scoped yield dependency can close before a streaming response finishes.
+09-014	09-async-python-concurrency.md	How do async background jobs sleep?	Use asyncio.sleep; time.sleep would block the loop during every step.
+09-015	09-async-python-concurrency.md	What did asyncpg expose about timestamps?	It rejects aware datetimes written to TIMESTAMP WITHOUT TIME ZONE; use timestamptz.
+09-016	09-async-python-concurrency.md	Why NullPool in async tests?	Pooled asyncpg connections bind to an event loop; TestClient starts a new loop per test.
+09-017	09-async-python-concurrency.md	What does gather do?	Starts multiple awaitables and collects their results, optionally returning exceptions.
+09-018	09-async-python-concurrency.md	What does TaskGroup add?	Structured concurrency: one child failure cancels siblings and propagates the error.
+09-019	09-async-python-concurrency.md	What does a semaphore limit?	The number of tasks allowed to run a critical section concurrently.
+09-020	09-async-python-concurrency.md	What is partial failure?	One dependency fails while the rest of the response still succeeds.
+09-021	09-async-python-concurrency.md	Why catch timeout per target?	One slow dependency should not turn the whole dashboard into a 500.
+09-022	09-async-python-concurrency.md	Why reuse one AsyncClient?	It keeps connection pooling and TLS handshakes instead of rebuilding them per request.
+09-023	09-async-python-concurrency.md	What happens on cancellation?	The task stops at an await; uncommitted work rolls back, and CancelledError must be re-raised.
+09-024	09-async-python-concurrency.md	Why not call asyncio.run in a route?	FastAPI already runs a loop; nested loops raise RuntimeError.
+09-025	09-async-python-concurrency.md	What is the outbox pattern?	Write a business row and an outbox row in one transaction; a worker delivers later.

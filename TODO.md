@@ -259,3 +259,14 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Run the local Vault path (`kv put`/`kv get`); cloud KMS blocked: no AWS/GCP/Azure credentials or CLI
 - [x] Update the chapter 08 "NOT YET RUN" note and checklists with the actual results
 - [x] User sign-off for `08` after the live checks (2026-12-03)
+
+## Phase 14 — Chapter 09 async upgrade (2026-12-03)
+
+- [x] Write `book/09-async-python-concurrency.md` with Template v2 sections, analogies, 20 recall questions, 5 hint-ladder exercises, and 25 flashcards
+- [x] Add `book/revision/09-async-python-concurrency.tsv`
+- [x] Convert the Task API to `create_async_engine`, `AsyncSession`, `asyncpg`, async routes, async background jobs, and streaming export
+- [x] Add the HTTPX fan-out endpoint with per-target timeouts, a semaphore, and partial failures
+- [x] Add migration `5a1c9e7d2b30` for timezone-aware core timestamps
+- [x] Verify 41 pytest tests, ruff, mypy, Alembic head, and live Uvicorn health through asyncpg
+- [x] User review/sign-off for `09` (D16 waiver: PowerShell blocked; 25-card deck and compressed part recall accepted)
+- [x] Keep `08`/`09`/`10` cross-links and trackers in sync
