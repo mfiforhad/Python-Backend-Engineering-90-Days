@@ -1,6 +1,6 @@
 # 08 — Auth, Authorization & Security
 
-> **You are here:** Phase 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → [07 Professional FastAPI](07-professional-fastapi.md) → **08 Auth, Authorization & Security** → 09 Async Python & Concurrency
+> **You are here:** Stage 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → [07 Professional FastAPI](07-professional-fastapi.md) → **08 Auth, Authorization & Security** → 09 Async Python & Concurrency
 >
 > **Roadmap reference:** [Part 8 — Authentication, Authorization, and Security](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security)
 >
@@ -17,6 +17,8 @@ task-api/
 │   │   ├── deps.py                  # current user, admin gate, ownership-aware task lookup
 │   │   └── v1/
 │   │       ├── auth.py              # register, verify, login, refresh, logout, reset
+│   │       ├── mfa.py               # TOTP setup, enable, verify, recovery codes
+│   │       ├── oauth.py             # OAuth2/OIDC client callback
 │   │       ├── tasks.py             # every task route now requires a token
 │   │       └── users.py             # admin-only user management
 │   ├── core/
@@ -33,7 +35,8 @@ task-api/
 │   ├── schemas/
 │   │   └── auth.py
 │   └── services/
-│       └── audit.py
+│       ├── audit.py
+│       └── totp.py                  # secret, provisioning URI, code verification
 ├── migrations/versions/
 │   └── b7f1e2a9c4d0_add_auth_and_audit_tables.py
 └── tests/
@@ -54,6 +57,11 @@ The finished API exposes these new routes:
 | `GET` | `/api/v1/auth/me` | Read the current user | `200` |
 | `POST` | `/api/v1/auth/forgot-password` | Start a reset without revealing accounts | `202` |
 | `POST` | `/api/v1/auth/reset-password` | Consume a reset token and revoke sessions | `200` |
+| `POST` | `/api/v1/auth/mfa/setup` | Start TOTP enrollment | `200` |
+| `POST` | `/api/v1/auth/mfa/enable` | Verify a TOTP code and enable MFA | `200` |
+| `POST` | `/api/v1/auth/mfa/verify` | Complete login with a TOTP or recovery code | `200` |
+| `GET` | `/api/v1/auth/oauth/login` | Redirect to the OIDC provider | `302` |
+| `GET` | `/api/v1/auth/oauth/callback` | Exchange the code and link the user | `302` |
 | `GET` | `/api/v1/users` | List users (admin only) | `200` |
 | `POST` | `/api/v1/users` | Create a pre-verified user (admin only) | `201` |
 
@@ -65,6 +73,7 @@ By the end you will:
 - Register, verify email, log in, refresh, rotate, revoke, and reset.
 - Explain access tokens vs refresh tokens and why rotation detects theft.
 - Implement RBAC, permission checks, and object-level authorization.
+- Add TOTP MFA with recovery codes, and integrate an OAuth2/OIDC client.
 - Map the OWASP Top 10 onto a FastAPI codebase.
 - Add security headers, secure cookies, rate limiting, and brute-force lockout.
 - Separate encoding, hashing, and encryption, and manage secrets safely.
@@ -109,6 +118,10 @@ The three are different, and confusing them causes real breaches:
 | **Reuse detection** | Revoking a token family when an old refresh token returns | stolen-token alarm |
 | **Session** | Server-side state keyed by a cookie | classic web login |
 | **API key** | A long-lived secret for machine clients | `X-API-Key` |
+| **TOTP** | Time-based one-time password from a shared secret | six digits every 30 seconds |
+| **MFA** | Two or more independent authentication factors | password + authenticator app |
+| **OIDC** | Identity layer on OAuth2 that returns an ID token | “Sign in with Google” |
+| **PKCE** | Proof Key for Code Exchange; protects public OAuth clients | code verifier + challenge |
 | **RBAC** | Role-based access control | `admin`, `member` |
 | **ABAC** | Attribute-based access control | owner, tenant, time, region |
 | **Permission** | A named action a role may perform | `users:read` |
@@ -208,7 +221,7 @@ EMAIL_LINKS_BASE_URL=http://localhost:8000
 
 `SECRET_KEY` must be at least 32 characters. The production validator rejects the development default, `DEBUG=true`, and `SECURE_COOKIES=false`.
 
-Chapter 08 adds one dependency, `pyjwt`. Password hashing already uses `pwdlib[argon2]` from Chapter 06.
+Chapter 08 adds `pyjwt`, `pyotp`, and `authlib`. Password hashing already uses `pwdlib[argon2]` from Chapter 06.
 
 ### Shell audit
 
@@ -224,7 +237,7 @@ Chapter 08 adds one dependency, `pyjwt`. Password hashing already uses `pwdlib[a
 
 **Command convention:** every command block in this chapter is `RUN IN: Git Bash` unless it is labeled otherwise or shown in the shell-audit table.
 
-> **Version baseline:** the same as Chapter 07 — Python 3.12+, FastAPI 0.165.0, Pydantic 2.14.4, SQLAlchemy 2.1.9, Alembic 1.20.1, PostgreSQL 19. This chapter adds `pyjwt` (and optionally `pwdlib[bcrypt]` if you need legacy bcrypt verification).
+> **Version baseline:** the same as Chapter 07 — Python 3.12+, FastAPI 0.165.0, Pydantic 2.14.4, SQLAlchemy 2.1.9, Alembic 1.20.1, PostgreSQL 19. This chapter adds `pyjwt`, `pyotp`, and `authlib` (and optionally `pwdlib[bcrypt]` if you need legacy bcrypt verification).
 
 ## Part A — Authentication
 
@@ -1463,6 +1476,231 @@ There is no single “best” authentication. Pick by client and threat model:
 
 **API keys** are covered as an exercise. The pattern is: store only a hash, prefix the key so it can be found (`tk_live_...`), allow per-key scopes and expiry, show the raw key once, and rotate it.
 
+### A.9 TOTP MFA lab
+
+A second factor must be something the user has, not another password. TOTP is the simplest interoperable option: an authenticator app stores a shared secret and derives a six-digit code every 30 seconds.
+
+Add the library:
+
+RUN IN: Git Bash (from `task-api`)
+
+```bash
+uv add pyotp
+```
+
+`EXPECTED:` `pyotp` in `pyproject.toml` and `uv.lock`.
+
+Add the schema with a migration:
+
+`FILE: alembic/versions/<new>_add_totp_mfa.py`
+
+```python
+def upgrade() -> None:
+    op.add_column("users", sa.Column("totp_secret", sa.Text(), nullable=True))
+    op.add_column(
+        "users",
+        sa.Column("totp_enabled", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
+    op.add_column(
+        "users",
+        sa.Column("totp_last_used_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.create_table(
+        "mfa_recovery_codes",
+        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("code_hash", sa.Text(), nullable=False),
+        sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.create_index("ix_mfa_recovery_codes_user_id", "mfa_recovery_codes", ["user_id"])
+
+
+def downgrade() -> None:
+    op.drop_index("ix_mfa_recovery_codes_user_id", table_name="mfa_recovery_codes")
+    op.drop_table("mfa_recovery_codes")
+    op.drop_column("users", "totp_last_used_at")
+    op.drop_column("users", "totp_enabled")
+    op.drop_column("users", "totp_secret")
+```
+
+Add the matching mapped attributes to `User` (`totp_secret`, `totp_enabled`, `totp_last_used_at`) and an `MfaRecoveryCode` model for the new table.
+
+The secret is stored encrypted in production, not as plaintext. For this lab, use a `SecretStr` setting or a KMS-backed field; never log it.
+
+`FILE: app/services/totp.py`
+
+```python
+import secrets
+from datetime import datetime, timezone
+
+import pyotp
+
+from app.models.user import User
+
+
+def new_secret() -> str:
+    return pyotp.random_base32()
+
+
+def provisioning_uri(user: User, secret: str, issuer: str = "Task API") -> str:
+    return pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name=issuer)
+
+
+def verify_code(secret: str, code: str, last_used_at=None) -> bool:
+    totp = pyotp.TOTP(secret)
+    if not totp.verify(code, valid_window=1):
+        return False
+    if last_used_at is not None and totp.timecode(datetime.now(timezone.utc)) <= int(last_used_at.timestamp() // 30):
+        return False
+    return True
+
+
+def new_recovery_codes(count: int = 10) -> list[str]:
+    return [secrets.token_urlsafe(8) for _ in range(count)]
+```
+
+The replay check compares the current time step with the last accepted step. Store the accepted step or timestamp and reject reuse of the same code.
+
+Minimal endpoints:
+
+`FILE: app/api/routes/mfa.py`
+
+```python
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.api.deps import current_user
+from app.models.user import User
+from app.services.totp import new_recovery_codes, new_secret, provisioning_uri, verify_code
+
+router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
+
+
+@router.post("/setup")
+def setup(user: User = Depends(current_user)):
+    secret = new_secret()
+    user.totp_secret = secret
+    user.totp_enabled = False
+    # db.commit() in the real route
+    return {"secret": secret, "otpauth_url": provisioning_uri(user, secret)}
+
+
+@router.post("/enable")
+def enable(code: str, user: User = Depends(current_user)):
+    if not user.totp_secret or not verify_code(user.totp_secret, code):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
+    user.totp_enabled = True
+    recovery = new_recovery_codes()
+    # Hash and store recovery, return the raw codes exactly once.
+    return {"enabled": True, "recovery_codes": recovery}
+
+
+@router.post("/verify")
+def verify(code: str, user: User = Depends(current_user)):
+    if not user.totp_enabled or not user.totp_secret:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="MFA not enabled")
+    if not verify_code(user.totp_secret, code, user.totp_last_used_at):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
+    # Persist the accepted time step, then return tokens.
+    return {"verified": True}
+```
+
+Login flow:
+
+1. Verify the password.
+2. If `totp_enabled`, return `{"mfa_required": true, "mfa_token": "..."}` instead of access tokens.
+3. The client posts the TOTP code and the short-lived `mfa_token` to `/api/v1/auth/mfa/verify`.
+4. Only then issue access and refresh tokens.
+
+Recovery codes:
+
+- Generate at least 10, show them once, store only a hash.
+- Mark a code used in the same transaction that accepts it.
+- Invalidate all recovery codes when MFA is disabled or the secret is rotated.
+- Rate-limit verification attempts per user and per IP.
+
+Tests to add:
+
+- A valid current code enables MFA.
+- A code from two windows ago is rejected.
+- Reusing the same code is rejected.
+- A recovery code works once and then fails.
+- A user without MFA cannot call `/api/v1/auth/mfa/verify` successfully.
+
+> **If you cannot run an authenticator app:** use `pyotp.TOTP(secret).now()` in a test to generate the current code. Do not weaken the verification window to make a test pass.
+
+### A.10 OAuth2/OIDC client integration (guided)
+
+Use a library; do not implement the provider. This lab adds a client for a provider such as GitHub or Google. If you have no provider credentials, complete the mocked test path and record the live run as waived.
+
+Add the client:
+
+RUN IN: Git Bash (from `task-api`)
+
+```bash
+uv add authlib
+```
+
+Add these fields to `Settings`, then configure:
+
+```dotenv
+OAUTH_CLIENT_ID=
+OAUTH_CLIENT_SECRET=
+OAUTH_REDIRECT_URI=http://localhost:8000/api/v1/auth/oauth/callback
+OAUTH_DISCOVERY_URL=https://provider.example.com/.well-known/openid-configuration
+OAUTH_AUTHORIZE_URL=https://provider.example.com/authorize
+OAUTH_TOKEN_URL=https://provider.example.com/token
+OAUTH_USERINFO_URL=https://provider.example.com/userinfo
+```
+
+Routes:
+
+```python
+from authlib.integrations.starlette_client import OAuth
+
+oauth = OAuth()
+oauth.register(
+    name="provider",
+    client_id=settings.oauth_client_id,
+    client_secret=settings.oauth_client_secret,
+    server_metadata_url=settings.oauth_discovery_url,
+    client_kwargs={"scope": "openid email profile"},
+)
+
+
+@router.get("/api/v1/auth/oauth/login")
+async def oauth_login(request: Request):
+    redirect_uri = settings.oauth_redirect_uri
+    return await oauth.provider.authorize_redirect(request, redirect_uri)
+
+
+@router.get("/api/v1/auth/oauth/callback")
+async def oauth_callback(request: Request):
+    token = await oauth.provider.authorize_access_token(request)
+    userinfo = token["userinfo"]
+    # Validate issuer, audience, nonce, and email_verified before linking.
+    return await link_or_create_user(userinfo)
+```
+
+Rules:
+
+- Validate `state` and `nonce`; the library does this when configured correctly.
+- Use PKCE for public clients. The authorization-code flow without PKCE is not enough for SPAs and mobile apps.
+- Validate the ID token signature, issuer, audience, expiry, and `email_verified`.
+- Link accounts by a verified provider subject (`sub`), not by email alone.
+- Store provider tokens only if you need them; encrypt them at rest and scope them minimally.
+- Never accept a redirect URI from the request. Allowlist it in configuration.
+
+Mocked test path:
+
+```python
+def test_oauth_callback_links_user(client, monkeypatch):
+    monkeypatch.setattr(oauth.provider, "authorize_access_token", fake_token)
+    response = client.get("/api/v1/auth/oauth/callback", follow_redirects=False)
+    assert response.status_code in (302, 200)
+```
+
+Record the live provider run separately. If credentials are unavailable, write: “OAuth2/OIDC live provider run waived; mocked callback test passed.”
+
 ### Checkpoint A
 
 - [ ] `POST /auth/register` creates an unverified user and logs a verification link.
@@ -1472,6 +1710,9 @@ There is no single “best” authentication. Pick by client and threat model:
 - [ ] `GET /auth/me` works with `Authorization: Bearer ...`.
 - [ ] Refreshing rotates the cookie; reusing the old token returns `401` and revokes the family.
 - [ ] Five bad passwords lock the account; a sixth attempt returns `423`.
+- [ ] MFA setup returns a provisioning URI; enabling requires a valid TOTP code.
+- [ ] A reused TOTP code is rejected, and recovery codes work once.
+- [ ] The OAuth2/OIDC callback validates `state` and `nonce`; the mocked callback test passes, or the live run is explicitly waived.
 
 ### Active recall — Part A
 
@@ -2319,7 +2560,7 @@ Do **not**:
 
 ## Project P2 — Secure E-commerce Backend (milestones)
 
-Chapter 08 introduces the security foundation for Project P2. You do not need to finish the whole commerce domain in this chapter; the later chapters extend it.
+Chapter 08 introduces the security foundation for [Project P2 — Secure E-commerce Backend](projects/P2-secure-ecommerce.md). You do not need to finish the whole commerce domain in this chapter; the later chapters extend it.
 
 Milestones:
 
@@ -2906,6 +3147,9 @@ uv run uvicorn app.main:app --reload
 | `/`, `/version`, `/api/v1/health` | public | no PII |
 | `/auth/register`, `/auth/verify-email`, `/auth/login`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` | public | rate limit login; no account enumeration |
 | `/auth/me`, `/auth/sessions` | access token | own data only |
+| `/auth/mfa/setup`, `/auth/mfa/enable` | access token | own account only; rate limit |
+| `/auth/mfa/verify` | short-lived MFA token | verify TOTP or recovery code; rate limit |
+| `/auth/oauth/login`, `/auth/oauth/callback` | public | validate state/nonce; allowlisted redirect |
 | `/auth/logout` | refresh cookie | idempotent |
 | `/users` | admin | list/create |
 | `/tasks*` | access token | members own-only; admins any |
@@ -2942,6 +3186,10 @@ uv run uvicorn app.main:app --reload
 | `SECURE_COOKIES` | `false` | must be true in production |
 | `SMTP_HOST` | empty | empty means console outbox |
 | `EMAIL_LINKS_BASE_URL` | `http://localhost:8000` | link prefix |
+| `OAUTH_CLIENT_ID` | empty | OIDC client id |
+| `OAUTH_CLIENT_SECRET` | empty | OIDC client secret |
+| `OAUTH_REDIRECT_URI` | `http://localhost:8000/api/v1/auth/oauth/callback` | allowlisted callback |
+| `OAUTH_DISCOVERY_URL` | empty | provider OIDC metadata |
 
 ## What just happened
 
@@ -2951,6 +3199,8 @@ You added the front desk to the Task API:
 - Login verifies Argon2, tracks failures, locks abusive accounts, and issues a short access token plus a rotating refresh cookie.
 - Refresh rotation detects theft and revokes the token family.
 - Reset and verification tokens are hashed, expiring, and single-use.
+- TOTP MFA adds a second factor, replay protection, and single-use recovery codes.
+- An OAuth2/OIDC client validates state, nonce, and the ID token before linking an account.
 - RBAC gates the admin area; ownership checks gate tasks; list filters cannot be widened.
 - Security headers, rate limits, secure cookies, and `no-store` reduce browser and credential attacks.
 - Audit rows record the security story; the threat model names what could go wrong next.

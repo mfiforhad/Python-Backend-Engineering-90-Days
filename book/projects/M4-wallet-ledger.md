@@ -8,7 +8,7 @@
 | Status | **Specification published** — reference solution deferred |
 | Estimated time | 12–18 hours |
 
-> **Read this first.** This is a project *specification*, not a tutorial. The ledger teaching lab stays in chapter `04/03` and is linked in [Chapter lessons](#chapter-lessons). Build the project and use the lab when you get stuck; do not duplicate the lab's explanations.
+> **Read this first.** This is a project *specification*, not a tutorial. The ledger teaching lab stays in chapter `04/03` and is linked in [Chapter lessons](#18-chapter-lessons). Build the project and use the lab when you get stuck; do not duplicate the lab's explanations.
 
 ## 1. Problem statement
 

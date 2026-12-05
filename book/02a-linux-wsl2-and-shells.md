@@ -1,8 +1,8 @@
 # 02a — Linux, WSL2, and Shells
 
-> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → **02a Linux, WSL2, and Shells** → [03 SQL & Database Design](03-sql-and-database-design.md)
+> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → **02a Linux, WSL2, and Shells** → [03 SQL & Database Design](03-sql-and-database-design.md)
 >
-> **Roadmap reference:** [Part 2a — Linux, WSL2, and Shells](../Python-Backend-Engineering-90-Days.md#part-2a-linux-wsl2-and-shells)
+> **Roadmap reference:** supporting chapter for [Part 2 — Git, GitHub, and Your First Deployment](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment); no separate roadmap part exists.
 
 ## What you will build
 

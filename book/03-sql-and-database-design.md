@@ -1,6 +1,6 @@
 # 03 — SQL and Relational Database Design
 
-> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → **03 SQL & Database Design** → 04 PostgreSQL Engineering
+> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → **03 SQL & Database Design** → 04 PostgreSQL Engineering
 >
 > **Roadmap reference:** [Part 3 — SQL and Relational Database Design](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design)
 
@@ -18,6 +18,16 @@ taskapi
 └── comments
 ```
 
+Part I adds a second `shop` database for Project P2:
+
+```text
+shop
+├── customers / addresses
+├── products / inventory
+├── orders / order_items
+└── payments
+```
+
 You will:
 
 - Draw the ERD before writing SQL.
@@ -26,6 +36,7 @@ You will:
 - Run CRUD queries, joins, aggregates, and anti-joins.
 - Prove the constraints reject bad data.
 - Practice a transaction and a soft delete.
+- Design an e-commerce schema with customers, products, inventory, orders, and payments.
 - Design the schema from requirements, not from an ORM.
 
 ## Why it matters
@@ -1880,6 +1891,337 @@ Answer with the book closed.
 
 ---
 
+## Part I — Design an e-commerce schema
+
+The Task API taught you relationships, constraints, and queries. This part applies the same method to a domain with money, inventory, and audit pressure. You will design the schema that Project P2 uses. The full spec is [P2 — Secure E-commerce Backend](projects/P2-secure-ecommerce.md).
+
+### I.1 Requirements
+
+A small store needs:
+
+- Customers with one or more addresses.
+- Products with a unique SKU and a price in integer cents.
+- Inventory per product, never negative.
+- Orders with one or more line items.
+- A line item stores the price at purchase time, not today's price.
+- Payments recorded separately from orders.
+- An order total that matches its line items.
+- A history that can answer: what did this customer buy, what did we sell, and what is low on stock?
+
+Write these requirements down before typing SQL. A schema is a set of invariants, not a pile of tables.
+
+### I.2 ERD
+
+```text
+customers 1---* addresses
+customers 1---* orders 1---* order_items *---1 products
+orders    1---* payments
+products  1---1 inventory
+```
+
+`order_items` is the join table with payload: quantity and the unit price captured at purchase time. Do not read the current product price when displaying an old order.
+
+### I.3 Create the database
+
+RUN IN: PowerShell
+
+```powershell
+psql -h localhost -p 5433 -U app -d postgres -c "CREATE DATABASE shop;"
+psql -h localhost -p 5433 -U app -d shop
+```
+
+| Shell | Command |
+|---|---|
+| PowerShell | `psql -h localhost -p 5433 -U app -d shop` |
+| CMD | `psql -h localhost -p 5433 -U app -d shop` |
+| Git Bash | `psql -h localhost -p 5433 -U app -d shop` |
+
+`EXPECTED:` the `shop=#` prompt.
+
+### I.4 Types and enums
+
+RUN IN: psql
+
+```sql
+CREATE TYPE order_status AS ENUM ('pending', 'paid', 'shipped', 'cancelled', 'refunded');
+CREATE TYPE payment_status AS ENUM ('authorized', 'captured', 'failed', 'refunded');
+```
+
+Enums are good for small, stable state machines. If the business adds states often, use a lookup table instead.
+
+### I.5 Customers and addresses
+
+RUN IN: psql
+
+```sql
+CREATE TABLE customers (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email       text NOT NULL UNIQUE,
+  full_name   text NOT NULL CHECK (length(trim(full_name)) > 0),
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE addresses (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id  uuid NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  line1        text NOT NULL,
+  line2        text,
+  city         text NOT NULL,
+  postal_code  text NOT NULL,
+  country      char(2) NOT NULL,
+  is_default   boolean NOT NULL DEFAULT false,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX one_default_address_per_customer
+ON addresses (customer_id)
+WHERE is_default;
+```
+
+The partial unique index enforces “at most one default address per customer” without a trigger. Email uniqueness is case-sensitive here; production often uses `citext` or a normalized lower-case column.
+
+### I.6 Products and inventory
+
+RUN IN: psql
+
+```sql
+CREATE TABLE products (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sku          text NOT NULL UNIQUE,
+  name         text NOT NULL CHECK (length(trim(name)) > 0),
+  price_cents  integer NOT NULL CHECK (price_cents > 0),
+  currency     char(3) NOT NULL DEFAULT 'USD',
+  active       boolean NOT NULL DEFAULT true,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE inventory (
+  product_id  uuid PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+  quantity    integer NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+```
+
+Money is stored in integer cents. Floating point is not a currency type. The `CHECK (quantity >= 0)` is the last line of defense; the application still needs a conditional update so two buyers cannot both take the last unit.
+
+### I.7 Orders and line items
+
+RUN IN: psql
+
+```sql
+CREATE TABLE orders (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id          uuid NOT NULL REFERENCES customers(id),
+  shipping_address_id  uuid NOT NULL REFERENCES addresses(id),
+  status               order_status NOT NULL DEFAULT 'pending',
+  currency             char(3) NOT NULL DEFAULT 'USD',
+  placed_at            timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE order_items (
+  order_id          uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id        uuid NOT NULL REFERENCES products(id),
+  quantity          integer NOT NULL CHECK (quantity > 0),
+  unit_price_cents  integer NOT NULL CHECK (unit_price_cents > 0),
+  PRIMARY KEY (order_id, product_id)
+);
+
+CREATE TABLE payments (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id       uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  provider       text NOT NULL,
+  provider_ref   text NOT NULL,
+  amount_cents   integer NOT NULL CHECK (amount_cents > 0),
+  status         payment_status NOT NULL DEFAULT 'authorized',
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (provider, provider_ref)
+);
+```
+
+`order_items` uses a composite primary key because a product appears at most once per order. If the business allows the same product with different options, add an `options` column to the key or introduce a line-item id.
+
+The `shipping_address_id` foreign key does not prove the address belongs to the order's customer. Enforce that in the checkout service, or add a unique constraint on `addresses (customer_id, id)` plus a composite foreign key `(customer_id, shipping_address_id)` to `addresses(customer_id, id)`.
+
+### I.8 Indexes for the real queries
+
+RUN IN: psql
+
+```sql
+CREATE INDEX orders_customer_placed_idx
+ON orders (customer_id, placed_at DESC);
+
+CREATE INDEX orders_status_placed_idx
+ON orders (status, placed_at DESC);
+
+CREATE INDEX order_items_product_idx
+ON order_items (product_id);
+
+CREATE INDEX payments_order_idx
+ON payments (order_id);
+```
+
+Index for the queries you actually run:
+
+- Customer order history: `(customer_id, placed_at DESC)`.
+- Operations queue: `(status, placed_at DESC)`.
+- Product sales report: `(product_id)` on `order_items`.
+- Payment reconciliation: `(order_id)` on `payments`.
+
+Do not index every column. Every index costs writes and disk.
+
+### I.9 Place an order atomically
+
+The critical invariant is: stock is decremented and the order is created, or neither happens.
+
+RUN IN: psql
+
+```sql
+INSERT INTO customers (id, email, full_name)
+VALUES ('00000000-0000-0000-0000-000000000001', 'ada@example.com', 'Ada Lovelace')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO addresses (id, customer_id, line1, city, postal_code, country, is_default)
+VALUES ('00000000-0000-0000-0000-000000000101',
+        '00000000-0000-0000-0000-000000000001',
+        '1 Analytical Engine Way', 'London', 'N1 1AA', 'GB', true)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO products (id, sku, name, price_cents)
+VALUES ('00000000-0000-0000-0000-000000000301', 'NOTEBOOK-001', 'Notebook', 1999)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO inventory (product_id, quantity)
+VALUES ('00000000-0000-0000-0000-000000000301', 10)
+ON CONFLICT (product_id) DO UPDATE SET quantity = 10;
+
+BEGIN;
+
+INSERT INTO orders (id, customer_id, shipping_address_id)
+VALUES ('00000000-0000-0000-0000-000000000201',
+        '00000000-0000-0000-0000-000000000001',
+        '00000000-0000-0000-0000-000000000101');
+
+INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
+VALUES ('00000000-0000-0000-0000-000000000201',
+        '00000000-0000-0000-0000-000000000301', 2, 1999);
+
+UPDATE inventory
+SET quantity = quantity - 2, updated_at = now()
+WHERE product_id = '00000000-0000-0000-0000-000000000301'
+  AND quantity >= 2;
+
+-- If the UPDATE reports 0 rows, ROLLBACK; the item is out of stock.
+COMMIT;
+```
+
+In application code, check the `UPDATE` row count and roll back when it is zero. Do not read quantity, subtract in Python, and write it back; two concurrent buyers can both pass the check.
+
+### I.10 Report queries
+
+RUN IN: psql
+
+Revenue by day:
+
+```sql
+SELECT date_trunc('day', o.placed_at) AS day,
+       sum(oi.quantity * oi.unit_price_cents) AS revenue_cents
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.id
+WHERE o.status IN ('paid', 'shipped')
+GROUP BY day
+ORDER BY day;
+```
+
+Top products by units sold:
+
+```sql
+SELECT p.sku, p.name, sum(oi.quantity) AS units
+FROM order_items oi
+JOIN products p ON p.id = oi.product_id
+JOIN orders o ON o.id = oi.order_id
+WHERE o.status IN ('paid', 'shipped')
+GROUP BY p.id, p.sku, p.name
+ORDER BY units DESC
+LIMIT 10;
+```
+
+Low stock:
+
+```sql
+SELECT p.sku, p.name, i.quantity
+FROM inventory i
+JOIN products p ON p.id = i.product_id
+WHERE i.quantity < 10
+ORDER BY i.quantity, p.sku;
+```
+
+### I.11 Write the schema document
+
+Create `docs/ecommerce-schema.md` with:
+
+- The ERD and the meaning of each relationship.
+- The invariants: non-negative stock, one default address, unique SKU, captured unit price.
+- The index rationale for each index.
+- The transaction boundary for placing an order.
+- The reporting queries and their expected filters.
+
+`EXPECTED:` a document a new engineer can read before changing the schema. If an invariant is not written down, it will be broken.
+
+### Checkpoint I
+
+You can explain why `order_items` stores `unit_price_cents`, why inventory needs a conditional update, why money is not a float, and which index serves customer order history.
+
+## Active recall — Part I
+
+Answer with the book closed.
+
+**Basic (5)**
+1. Why store money in integer cents?
+2. What does the composite primary key on `order_items` prevent?
+3. Which table holds current stock?
+4. What does the partial unique index on `addresses` enforce?
+5. Why is `payments` separate from `orders`?
+
+**Conceptual (5)**
+6. Why capture `unit_price_cents` at purchase time?
+7. Why is `CHECK (quantity >= 0)` not enough by itself?
+8. When would you use a lookup table instead of an enum for order status?
+9. Why index `(customer_id, placed_at DESC)` instead of `customer_id` alone?
+10. What transaction boundary protects order creation and stock decrement?
+
+**Coding (3)**
+11. Write the conditional `UPDATE` that decrements stock safely.
+12. Write a query for revenue by day for paid and shipped orders.
+13. Write a query for the top 10 products by units sold.
+
+**Real-world scenario (2)**
+14. Two customers buy the last unit at the same time. Walk through what your transaction does.
+15. A refund is issued. Which rows change, and which rows must not be deleted?
+
+**Explain it to a child (1)**
+16. How would you explain why an old receipt must keep its old price?
+
+<details>
+<summary>Show answers</summary>
+
+1. Integer cents avoid floating-point rounding errors and make totals exact.
+2. The same product appearing twice in one order, which would make quantity ambiguous.
+3. `inventory`.
+4. At most one default address per customer.
+5. An order can have multiple payment attempts, and payment state changes independently of order state.
+6. The product price can change later; the order must preserve what the customer agreed to pay.
+7. Two concurrent transactions can both pass a check and then write; the conditional update and row lock make the check atomic.
+8. When states change frequently, need metadata, or are managed by business users rather than code.
+9. The composite index supports both the customer filter and the newest-first order without a sort.
+10. A single transaction that inserts the order and items and conditionally decrements inventory, with rollback on a zero-row update.
+11. `UPDATE inventory SET quantity = quantity - :qty WHERE product_id = :id AND quantity >= :qty;`
+12. `SELECT date_trunc('day', o.placed_at) AS day, sum(oi.quantity * oi.unit_price_cents) AS revenue_cents FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status IN ('paid','shipped') GROUP BY day ORDER BY day;`
+13. `SELECT p.sku, p.name, sum(oi.quantity) AS units FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN orders o ON o.id = oi.order_id WHERE o.status IN ('paid','shipped') GROUP BY p.id, p.sku, p.name ORDER BY units DESC LIMIT 10;`
+14. Both transactions try the conditional update. The first locks the row and decrements; the second waits, then rechecks `quantity >= :qty` and updates zero rows, so the application rolls back its order.
+15. Insert a refund payment or update the payment status; update the order status to `refunded` when appropriate. Do not delete the order, items, or captured payment history.
+
+</details>
+
 ## When to use / when not to
 
 | Decision | Use it when | Avoid it when |
@@ -2629,6 +2971,7 @@ You designed and queried a real relational database:
 - Proved the database rejects bad data.
 - Practiced transactions and soft deletes.
 - Planned schema evolution.
+- Designed an e-commerce schema with money, inventory, orders, and payments.
 
 The key lesson: **the schema is part of the application contract**. The ORM in Part 5 will map to this design; it will not rescue a bad one.
 

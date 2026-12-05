@@ -8,6 +8,7 @@ Correct and fast is not enough. A production database must also stay healthy, su
 
 - Operational queries for sessions, slow statements, table activity, cache hit ratio, and transaction ID age.
 - A backup and a tested restore.
+- Online bloat removal with PostgreSQL 19 `REPACK (CONCURRENTLY)`.
 - Least-privilege roles and a row-level security policy.
 - The rules for pooling, timeouts, TLS, and SQL injection defense.
 
@@ -304,6 +305,16 @@ Expected output:
 ```text
 REINDEX
 ```
+
+PostgreSQL 19 adds `REPACK`, which replaces `VACUUM FULL` and `CLUSTER` for reclaiming space. The concurrent form keeps the table readable and writable for most of the rewrite:
+
+**RUN IN: psql**
+
+```sql
+REPACK (CONCURRENTLY) tasks;
+```
+
+`EXPECTED:` `REPACK`. The table needs a primary key or an index-based replica identity, and the command cannot run inside a transaction block. It also needs free disk for a second copy of the table and its indexes. The final file swap takes a brief `ACCESS EXCLUSIVE` lock, and the operation is not MVCC-safe for snapshots taken before it started. On PostgreSQL 18 and earlier, use the `pg_repack` extension instead.
 
 Autovacuum runs automatically. For a large table, tune it per table.
 
@@ -882,6 +893,18 @@ ERROR:  canceling statement due to user request
 
 **Fix:** This is expected when cancelling a runaway query. Investigate why the query was cancelled.
 
+### More errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `canceling statement due to statement timeout` | Query exceeded `statement_timeout` | Optimize query, add index, or raise timeout for specific role |
+| `canceling statement due to lock timeout` | Waited longer than `lock_timeout` | Find blocker with `pg_blocking_pids`; shorten transaction |
+| `canceling statement due to idle_in_transaction_session_timeout` | Session idle in transaction too long | Fix application to not leave transactions open; set timeout |
+| `ERROR:  deadlock detected` on DDL | Migration blocked by long query | Use `CREATE INDEX CONCURRENTLY`; set `lock_timeout`; use `pg_repack` |
+| `could not obtain lock` on DDL | `ACCESS EXCLUSIVE` blocked by readers/writers | Use `SET lock_timeout = '2s'`; schedule maintenance window |
+| Backup restore fails with missing roles/extensions | `pg_dump` does not include globals by default | Use `pg_dumpall --globals-only` and restore globals first |
+| `SSL connection has been closed unexpectedly` | TLS misconfiguration or cert mismatch | Verify `sslmode`, server cert, CA; check `pg_hba.conf` |
+
 ## Practice
 
 Do the exercises before opening any hint. Use the lab database.
@@ -1327,7 +1350,8 @@ LIMIT 5;
 | `pg_stat_activity` monitoring | Every production deployment | As a replacement for distributed tracing |
 | `pg_stat_statements` | Finding top time consumers | Low-traffic dev where overhead is not justified |
 | `VACUUM (ANALYZE)` | Manual reclaim after bulk delete/update | Routine; autovacuum handles it |
-| `VACUUM FULL` | Table shrink is necessary; downtime acceptable | Busy production tables; use `pg_repack` instead |
+| `VACUUM FULL` | Table shrink is necessary; downtime acceptable | Busy production tables; use `REPACK (CONCURRENTLY)` instead |
+| `REPACK (CONCURRENTLY)` | Reclaim bloat without a long write lock (PostgreSQL 19+) | The table has no primary key/replica identity, or you are on PG18 or earlier |
 | `REINDEX CONCURRENTLY` | Index rebuild without blocking writes | When downtime is acceptable; regular `REINDEX` is faster |
 | Autovacuum tuning per table | Large tables with specific patterns | Default is fine for most tables |
 | Connection pool (app-level) | Every web application | Tiny scripts; serverless with low concurrency |
@@ -1341,24 +1365,6 @@ LIMIT 5;
 | TLS + `sslmode=verify-full` | Production and staging | Local development only |
 | `pgaudit` / `log_statement` | Compliance or incident investigation | High-volume dev where logs are noise |
 | `statement_timeout` / `idle_in_transaction_session_timeout` | All app roles | Long-running analytics (use replica) |
-
-## Common errors and fixes
-
-| Error | Likely cause | Fix |
-|---|---|---|
-| `permission denied for table tasks` | Role lacks required privilege | `GRANT SELECT, INSERT, UPDATE, DELETE ON tasks TO app_rw;` check `\dp tasks` |
-| `new row violates row-level security policy` | Row fails RLS `WITH CHECK` | Set tenant with `SET LOCAL app.tenant_id = ...` inside transaction |
-| `VACUUM cannot run inside a transaction block` | Ran `VACUUM` inside `BEGIN` | Run `VACUUM` as standalone command |
-| `too many connections` / `sorry, too many clients already` | Exceeded `max_connections` | Use connection pool; reduce per-instance pool; add PgBouncer |
-| `pg_stat_statements must be loaded via shared_preload_libraries` | Extension created but not preloaded | Add `shared_preload_libraries=pg_stat_statements`, restart, then `CREATE EXTENSION` |
-| `canceling statement due to user request` | Someone ran `pg_cancel_backend(pid)` | Expected when cancelling runaway query; investigate root cause |
-| `canceling statement due to statement timeout` | Query exceeded `statement_timeout` | Optimize query, add index, or raise timeout for specific role |
-| `canceling statement due to lock timeout` | Waited longer than `lock_timeout` | Find blocker with `pg_blocking_pids`; shorten transaction |
-| `canceling statement due to idle_in_transaction_session_timeout` | Session idle in transaction too long | Fix application to not leave transactions open; set timeout |
-| `ERROR:  deadlock detected` on DDL | Migration blocked by long query | Use `CREATE INDEX CONCURRENTLY`; set `lock_timeout`; use `pg_repack` |
-| `could not obtain lock` on DDL | `ACCESS EXCLUSIVE` blocked by readers/writers | Use `SET lock_timeout = '2s'`; schedule maintenance window |
-| Backup restore fails with missing roles/extensions | `pg_dump` does not include globals by default | Use `pg_dumpall --globals-only` and restore globals first |
-| `SSL connection has been closed unexpectedly` | TLS misconfiguration or cert mismatch | Verify `sslmode`, server cert, CA; check `pg_hba.conf` |
 
 ## Spaced repetition
 
@@ -1458,4 +1464,4 @@ LIMIT 5;
 
 ## Next
 
-Next chapter: `05-python-sqlalchemy-alembic.md` (planned). You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely.
+Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic.md). You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely.

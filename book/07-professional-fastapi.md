@@ -1,6 +1,6 @@
 # 07 — Professional FastAPI
 
-> **You are here:** Phase 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → **07 Professional FastAPI** → [08 Auth, Authorization & Security](08-auth-authorization-security.md)
+> **You are here:** Stage 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → **07 Professional FastAPI** → [08 Auth, Authorization & Security](08-auth-authorization-security.md)
 >
 > **Roadmap reference:** [Part 7 — Professional FastAPI](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi)
 >
@@ -2461,6 +2461,8 @@ Test the headers, not just the body.
 | Day +60 | Re-run the full API suite and inspect the OpenAPI diff. |
 
 ## Flashcards
+
+Deck export: [`book/revision/07-professional-fastapi.tsv`](revision/07-professional-fastapi.tsv), cards `07-001` to `07-014`.
 
 | ID | Front | Back |
 |---|---|---|

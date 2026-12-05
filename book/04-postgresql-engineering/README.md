@@ -1,6 +1,6 @@
 # 04 — PostgreSQL Engineering: Speed, Correctness, and Operations
 
-> **You are here:** Part 2 → [03 SQL and Database Design](../03-sql-and-database-design.md) → **04 PostgreSQL Engineering** → [05 Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic.md)
+> **You are here:** Stage 2 → [00 Setup](../00-setup.md) → [01 Web Fundamentals](../01-web-fundamentals.md) → [02 Git & First Deployment](../02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](../02a-linux-wsl2-and-shells.md) → [03 SQL and Database Design](../03-sql-and-database-design.md) → **04 PostgreSQL Engineering** → [05 Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic.md)
 
 In chapter 03 you designed the schema. In this chapter you will make that schema **fast under load**, **correct under concurrency**, and **safe to operate**.
 
@@ -15,11 +15,11 @@ You will build a lab on top of the `taskapi` database from chapter 03:
 - Add lab-only columns and tables.
 - Load about 100,000 task rows.
 - Measure a slow query with `EXPLAIN`.
-- Add several index types (B-tree, partial, composite, covering, expression, GIN, BRIN) and watch the plan change.
-- Reproduce a lost update, a serialization failure, and a deadlock.
+- Add several index types (B-tree, partial, composite, covering, expression, GIN, BRIN) and full-text search, then watch the plan change.
+- Reproduce a lost update, write skew, a serialization failure, and a deadlock.
 - Fix each concurrency problem.
 - Create a read-only role and a row-level security policy.
-- Run the operational queries you will use when something is slow.
+- Write functions and procedures, run the operational queries you will use when something is slow, and reclaim bloat with `REPACK (CONCURRENTLY)`.
 - Back up and restore the database.
 
 You will keep the `taskapi` lab database. Chapter 05 connects SQLAlchemy to the separate `app` database.
@@ -66,10 +66,10 @@ The good news: PostgreSQL gives you excellent tools. You do not need to guess.
 | File | What it covers | Read when |
 |---|---|---|
 | [00-mental-model-and-lab.md](00-mental-model-and-lab.md) | ACID, MVCC, WAL, the planner, autovacuum, and the lab setup | Start here |
-| [01-data-types-and-advanced-sql.md](01-data-types-and-advanced-sql.md) | Data types; CTEs, windows, `LATERAL`, `FILTER`, `GROUPING SETS`; views, materialized views, triggers, upsert, exclusion constraints | After the lab exists |
-| [02-indexes-and-query-plans.md](02-indexes-and-query-plans.md) | B-tree, partial, composite, covering, expression, GIN, BRIN; reading `EXPLAIN (ANALYZE, BUFFERS)` | After you can write the queries |
-| [03-transactions-and-concurrency.md](03-transactions-and-concurrency.md) | Transactions, savepoints, isolation, lost updates, row locks, `SKIP LOCKED`, advisory locks, deadlocks, double-booking, ledger invariants | After you understand indexes |
-| [04-operations-and-security.md](04-operations-and-security.md) | Vacuum, bloat, wraparound, backups, restores, PITR, pooling, roles, least privilege, RLS, SQL injection | Before you operate the database |
+| [01-data-types-and-advanced-sql.md](01-data-types-and-advanced-sql.md) | Data types; CTEs, windows, `LATERAL`, `FILTER`, `GROUPING SETS`; views, materialized views, triggers, functions and procedures, upsert, exclusion constraints | After the lab exists |
+| [02-indexes-and-query-plans.md](02-indexes-and-query-plans.md) | B-tree, partial, composite, covering, expression, GIN, BRIN, full-text search; reading `EXPLAIN (ANALYZE, BUFFERS)` | After you can write the queries |
+| [03-transactions-and-concurrency.md](03-transactions-and-concurrency.md) | Transactions, savepoints, isolation, lost updates, write skew, row locks, `SKIP LOCKED`, advisory locks, deadlocks, double-booking, ledger invariants | After you understand indexes |
+| [04-operations-and-security.md](04-operations-and-security.md) | Vacuum, bloat, `REPACK (CONCURRENTLY)`, wraparound, backups, restores, PITR, pooling, roles, least privilege, RLS, SQL injection | Before you operate the database |
 
 A text map of the same order:
 
@@ -153,20 +153,6 @@ Unless a step says otherwise:
 - SQL blocks are typed at the `psql` prompt (**RUN IN: psql**).
 - `docker compose` blocks run in any shell (**RUN IN: Any shell**), unless a step names a specific shell.
 - `psql -h localhost ...` blocks run from any shell where `psql` is on `PATH`.
-
-## Spaced repetition
-
-Use this schedule across all five files.
-
-| Day | Review task |
-|---|---|
-| **Day 1** | Re-run the status query before/after `tasks_status_created_idx`. Explain why the sort disappeared. |
-| **Day 3** | Reproduce the lost update and fix it with `FOR UPDATE`. Explain the difference from optimistic locking. |
-| **Day 7** | Reproduce the deadlock. Fix it with consistent lock ordering. Read the PostgreSQL locking docs. |
-| **Day 14** | Enable RLS, test as a non-superuser, and explain why `app` (superuser) bypasses it. |
-| **Day 21** | Run `pg_stat_statements` and `pg_stat_activity` on the lab. Find one query to improve. |
-| **Day 30** | Take a backup, restore it into a scratch database, and verify row counts. |
-| **Day 60** | Design indexes for a new query. Predict the plan before running `EXPLAIN`. |
 
 ## Production considerations
 
@@ -263,14 +249,15 @@ You turned the `taskapi` schema into an engineered database:
 - You added lab columns, 100,000 rows, an audit table, a category tree, and a job queue.
 - You measured a query with `EXPLAIN` and watched a partial index remove a 40,000-row sort.
 - You added composite, covering, expression, GIN, and BRIN indexes and learned when each is appropriate.
-- You reproduced a lost update, a serialization failure, and a deadlock.
+- You added full-text search with `tsvector`, `ts_rank`, and `pg_trgm`.
+- You reproduced a lost update, write skew, a serialization failure, and a deadlock.
 - You fixed them with `FOR UPDATE`, retry logic, and consistent lock ordering.
 - You used `SKIP LOCKED` for a worker queue.
 - You prevented double bookings with an exclusion constraint.
 - You enforced a balanced ledger with a deferred constraint trigger.
 - You created least-privilege roles and an RLS policy.
 - You ran the operational queries that answer "what is slow?" and "what is blocked?"
-- You backed up and restored the database.
+- You wrote functions and procedures, backed up and restored the database, and reclaimed bloat with `REPACK (CONCURRENTLY)`.
 
 This is the difference between "it works on my machine" and "it works when 100 users hit it at once."
 
@@ -351,6 +338,20 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | 23 | What does `ANALYZE` do? | Refreshes planner statistics; run after bulk load. |
 | 24 | What does `REINDEX CONCURRENTLY` do? | Rebuilds an index without blocking writes. |
 
+## Spaced repetition
+
+Use this schedule across all five files.
+
+| Day | Review task |
+|---|---|
+| **Day 1** | Re-run the status query before/after `tasks_status_created_idx`. Explain why the sort disappeared. |
+| **Day 3** | Reproduce the lost update and fix it with `FOR UPDATE`. Explain the difference from optimistic locking. |
+| **Day 7** | Reproduce the deadlock. Fix it with consistent lock ordering. Read the PostgreSQL locking docs. |
+| **Day 14** | Enable RLS, test as a non-superuser, and explain why `app` (superuser) bypasses it. |
+| **Day 21** | Run `pg_stat_statements` and `pg_stat_activity` on the lab. Find one query to improve. |
+| **Day 30** | Take a backup, restore it into a scratch database, and verify row counts. |
+| **Day 60** | Design indexes for a new query. Predict the plan before running `EXPLAIN`. |
+
 ## Quick reference
 
 ### Chapter map
@@ -358,10 +359,10 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | File | Focus | Key skill |
 |---|---|---|
 | 00 | Mental model, ACID, MVCC, WAL, lab setup | Run the lab |
-| 01 | Types, CTEs, windows, LATERAL, views, triggers, upsert | Choose types; write set-based SQL |
-| 02 | B-tree, partial, composite, covering, expression, GIN, BRIN; EXPLAIN | Measure, index, read plans |
-| 03 | Transactions, isolation, lost update, FOR UPDATE, SKIP LOCKED, deadlocks | Make concurrent writes correct |
-| 04 | VACUUM, bloat, wraparound, backups, roles, RLS, SQL injection, TLS | Operate and secure the database |
+| 01 | Types, CTEs, windows, LATERAL, views, triggers, functions/procedures, upsert | Choose types; write set-based SQL |
+| 02 | B-tree, partial, composite, covering, expression, GIN, BRIN, full-text; EXPLAIN | Measure, index, read plans |
+| 03 | Transactions, isolation, lost update, write skew, FOR UPDATE, SKIP LOCKED, deadlocks | Make concurrent writes correct |
+| 04 | VACUUM, REPACK, wraparound, backups, roles, RLS, SQL injection, TLS | Operate and secure the database |
 
 ### One-liners you will reuse
 
@@ -371,6 +372,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | Explain with timing | `EXPLAIN (ANALYZE, BUFFERS) SELECT ...` |
 | Index build online | `CREATE INDEX CONCURRENTLY ...` |
 | Reindex online | `REINDEX INDEX CONCURRENTLY index_name` |
+| Reclaim bloat online (PG19) | `REPACK (CONCURRENTLY) table_name` |
 | Vacuum and analyze | `VACUUM (ANALYZE) tasks` |
 | Top queries | `SELECT ... FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10` |
 | Active sessions | `SELECT ... FROM pg_stat_activity ORDER BY query_age DESC` |

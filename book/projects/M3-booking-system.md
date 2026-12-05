@@ -8,7 +8,7 @@
 | Status | **Specification published** — reference solution deferred |
 | Estimated time | 10–16 hours |
 
-> **Read this first.** This is a project *specification*, not a tutorial. The teaching labs stay in the chapters and are linked in [Chapter lessons](#chapter-lessons). Do not duplicate those explanations here; build the project and use the labs when you get stuck.
+> **Read this first.** This is a project *specification*, not a tutorial. The teaching labs stay in the chapters and are linked in [Chapter lessons](#18-chapter-lessons). Do not duplicate those explanations here; build the project and use the labs when you get stuck.
 
 ## 1. Problem statement
 

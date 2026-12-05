@@ -10,6 +10,14 @@ This folder holds project specifications. Chapter lessons teach the concepts; th
 | **M** | Short, single-chapter spec | M1 URL shortener, M3 booking system |
 | **X** | Special lab | X1 game day, X2 pgvector Q&A |
 
+## P-series projects
+
+| ID | Project | Chapter(s) | Status |
+|---|---|---|---|
+| P0 | [Hello API](P0-hello-api.md) | `02`, `06`, `07` | **Spec published** |
+| P1 | [Task management API](P1-task-management-api.md) | `03`–`09` | **Spec published** |
+| P2 | [Secure e-commerce backend](P2-secure-ecommerce.md) | `03` Part I, `04`–`11` | **Spec published**; payments stubbed |
+
 ## Mini-projects
 
 | ID | Project | Chapter(s) | Status |

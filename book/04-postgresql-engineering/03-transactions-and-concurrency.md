@@ -8,6 +8,7 @@ Indexes make a query fast. Transactions make the answer correct when two request
 
 - Transactions, savepoints, and isolation-level experiments.
 - A reproducible lost update and its fix.
+- A write-skew anomaly and the fixes that actually prevent it.
 - A deadlock and its fix.
 - A `SKIP LOCKED` job queue.
 - Optimistic locking with a version column.
@@ -322,6 +323,58 @@ Expected final value:
 ```
 
 `FOR UPDATE` is **pessimistic locking**: you assume a conflict and block early. Keep the locked section short. Do not hold a row lock while waiting for a user or calling a slow API.
+
+### G5a. Write skew
+
+Write skew is a lost update across rows. Two transactions read overlapping data, each writes a different row, and both commit even though the combined result breaks an invariant.
+
+Example: a clinic requires at least two doctors on call. Two doctors are on call. Two transactions each see “two on call,” each sets a different doctor off call, and both commit. The invariant is now broken.
+
+**RUN IN: psql**
+
+```sql
+CREATE TABLE IF NOT EXISTS on_call (
+  doctor_id integer PRIMARY KEY,
+  is_on_call boolean NOT NULL
+);
+
+TRUNCATE on_call;
+INSERT INTO on_call VALUES (1, true), (2, true);
+
+-- Session A
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT count(*) FROM on_call WHERE is_on_call;
+UPDATE on_call SET is_on_call = false WHERE doctor_id = 1;
+
+-- Session B, before A commits
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT count(*) FROM on_call WHERE is_on_call;
+UPDATE on_call SET is_on_call = false WHERE doctor_id = 2;
+
+-- Commit both.
+COMMIT;  -- A
+COMMIT;  -- B
+SELECT * FROM on_call;
+```
+
+`EXPECTED:` both rows are `false`. Each transaction updated a different row, so Repeatable Read did not detect a conflict.
+
+Fixes:
+
+1. Use `SERIALIZABLE`. PostgreSQL tracks read/write dependencies and aborts one transaction with SQLSTATE `40001`.
+2. Lock the rows you read with `SELECT ... FOR UPDATE` before checking the invariant.
+3. Materialize the conflict: maintain a single counter row or a constraint that both transactions must update.
+
+```sql
+BEGIN ISOLATION LEVEL SERIALIZABLE;
+SELECT count(*) FROM on_call WHERE is_on_call;
+UPDATE on_call SET is_on_call = false WHERE doctor_id = 1;
+COMMIT;
+```
+
+Retry the aborted transaction. Do not catch `40001` and continue with stale reads.
+
+Write skew is why “Repeatable Read is enough” is incomplete. It prevents non-repeatable reads, not every invariant violation.
 
 ### G6. Optimistic locking
 
@@ -997,6 +1050,17 @@ ERROR:  canceling statement due to statement timeout
 
 **Fix:** Optimize the query, add an index, or raise the timeout for the specific role. Do not raise it globally without investigating.
 
+### More errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `canceling statement due to idle_in_transaction_session_timeout` | Session idle in transaction too long | Fix application to not leave transactions open; set timeout |
+| `ERROR:  deadlock detected` on DDL | Migration blocked by long query | Use `CREATE INDEX CONCURRENTLY`; set `lock_timeout`; use `pg_repack` |
+| `could not obtain lock` on DDL | `ACCESS EXCLUSIVE` blocked by readers/writers | Use `SET lock_timeout = '2s'`; schedule maintenance window |
+| `SELECT ... FOR UPDATE` hangs | Another transaction holds conflicting lock | Find blocker; keep lock section short; do not call APIs while holding locks |
+| `UPDATE 0` with optimistic locking | Stale version; another client updated first | Reload row, merge changes, retry with new version |
+| `ERROR:  savepoint "sp1" does not exist` | Savepoint name typo or already released | Check spelling; savepoints disappear at commit/rollback |
+
 ## Practice
 
 Do the exercises before opening any hint. Use two terminals and the lab database.
@@ -1401,21 +1465,6 @@ SET idle_in_transaction_session_timeout = '30s';
 | `statement_timeout` | Every session; prevent runaway queries | Long-running analytics (use replica or larger timeout) |
 | `lock_timeout` | DDL and short transactions | You must wait for a lock |
 | `idle_in_transaction_session_timeout` | All app roles; catch leaked transactions | Connection poolers that manage this |
-
-## Common errors and fixes
-
-| Error | Likely cause | Fix |
-|---|---|---|
-| `deadlock detected` | Two transactions hold locks the other needs | Use consistent lock order, keep transactions short, retry aborted transaction (SQLSTATE `40P01`) |
-| `could not serialize access due to concurrent update` | REPEATABLE READ/SERIALIZABLE transaction conflicts | Roll back and retry whole transaction (SQLSTATE `40001`); add jitter |
-| `canceling statement due to lock timeout` | Waited longer than `lock_timeout` for a lock | Find blocker with `pg_blocking_pids`; shorten transaction; retry later |
-| `canceling statement due to statement timeout` | Statement exceeded `statement_timeout` | Optimize query, add index, or raise timeout for specific role |
-| `canceling statement due to idle_in_transaction_session_timeout` | Session idle in transaction too long | Fix application to not leave transactions open; set timeout |
-| `ERROR:  deadlock detected` on DDL | Migration blocked by long query | Use `CREATE INDEX CONCURRENTLY`; set `lock_timeout`; use `pg_repack` |
-| `could not obtain lock` on DDL | `ACCESS EXCLUSIVE` blocked by readers/writers | Use `SET lock_timeout = '2s'`; schedule maintenance window |
-| `SELECT ... FOR UPDATE` hangs | Another transaction holds conflicting lock | Find blocker; keep lock section short; do not call APIs while holding locks |
-| `UPDATE 0` with optimistic locking | Stale version; another client updated first | Reload row, merge changes, retry with new version |
-| `ERROR:  savepoint "sp1" does not exist` | Savepoint name typo or already released | Check spelling; savepoints disappear at commit/rollback |
 
 ## Spaced repetition
 

@@ -676,14 +676,21 @@ Answer with the book closed:
 4. Why is planner cost not measured in milliseconds?
 
 <details>
-<summary>Hint</summary>
+<summary>Hint 1 — direction</summary>
 
 Say each answer aloud before checking. If you can explain it without the terms, you understand it.
 
 </details>
 
 <details>
-<summary>Answers</summary>
+<summary>Hint 2 — specific approach</summary>
+
+For each question, name the mechanism first (MVCC, dead tuples, autovacuum, planner cost), then give one consequence for readers, disk space, correctness, or plan choice.
+
+</details>
+
+<details>
+<summary>Full solution</summary>
 
 1. Readers see a consistent snapshot and do not block writers. Writers create new row versions instead of overwriting rows in place.
 2. It marks row versions dead. `VACUUM` reclaims the space for reuse, but the file does not shrink. `VACUUM FULL` rewrites the table and can shrink it, but it locks the table.
@@ -874,17 +881,6 @@ Imagine a library where every reader gets a photocopy of the page as it looked w
 
 </details>
 
-## Spaced repetition
-
-| Review | Prompt |
-|---|---|
-| Day 1 | Explain ACID, MVCC, WAL, planner, and autovacuum in one sentence each. |
-| Day 3 | Re-run the lab setup script. Verify `tasks` has ~100k rows and `ANALYZE` ran. |
-| Day 7 | Query `pg_stat_user_tables` for `tasks`. Explain `n_dead_tup` and `last_autovacuum`. |
-| Day 14 | Run `EXPLAIN` on a simple filter. Identify the scan type without running `ANALYZE`. |
-| Day 30 | Teach the mental model to someone else without looking at the book. |
-| Day 60 | Explain how MVCC, WAL, and autovacuum interact when a row is updated, and what a long transaction changes. |
-
 ## Flashcards
 
 Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-00-001` to `04-00-012`.
@@ -903,6 +899,17 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | 10 | What is the difference between `EXPLAIN` and `EXPLAIN ANALYZE`? | `EXPLAIN` shows the estimated plan; `EXPLAIN ANALYZE` executes the query and shows actual times and rows. |
 | 11 | What does `pg_stat_activity` show? | Current sessions, their state, waits, and running queries. |
 | 12 | Why should lab SQL be idempotent? | It can be re-run safely without duplicate rows or errors. |
+
+## Spaced repetition
+
+| Review | Prompt |
+|---|---|
+| Day 1 | Explain ACID, MVCC, WAL, planner, and autovacuum in one sentence each. |
+| Day 3 | Re-run the lab setup script. Verify `tasks` has ~100k rows and `ANALYZE` ran. |
+| Day 7 | Query `pg_stat_user_tables` for `tasks`. Explain `n_dead_tup` and `last_autovacuum`. |
+| Day 14 | Run `EXPLAIN` on a simple filter. Identify the scan type without running `ANALYZE`. |
+| Day 30 | Teach the mental model to someone else without looking at the book. |
+| Day 60 | Explain how MVCC, WAL, and autovacuum interact when a row is updated, and what a long transaction changes. |
 
 ## Quick reference
 

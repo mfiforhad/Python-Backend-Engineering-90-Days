@@ -8,7 +8,7 @@ The lab exists. Now you choose types deliberately and replace application loops 
 
 - Correct type choices for IDs, text, time, money, JSON, arrays, ranges, and enums.
 - Queries that use CTEs, recursive CTEs, window functions, `LATERAL`, `FILTER`, and `GROUPING SETS`.
-- A view, a materialized view, two triggers, and an idempotent upsert.
+- A view, a materialized view, two triggers, an idempotent upsert, and functions/procedures.
 
 ## Why it matters
 
@@ -784,6 +784,59 @@ Trigger rules:
 - Keep triggers small. Heavy work in a trigger slows every write.
 - Do not hide core business logic in triggers. Future developers will not see it in the application code.
 
+### D7a. Functions and procedures
+
+A function returns a value and runs inside the caller's statement. A procedure is invoked with `CALL` and can manage its own transaction boundaries.
+
+**RUN IN: psql**
+
+```sql
+CREATE OR REPLACE FUNCTION open_task_count(p_project_id uuid)
+RETURNS integer
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT count(*)
+  FROM tasks
+  WHERE project_id = p_project_id
+    AND status <> 'done';
+$$;
+
+SELECT open_task_count('00000000-0000-0000-0000-000000000001');
+```
+
+A procedure for a maintenance task:
+
+```sql
+CREATE TABLE IF NOT EXISTS tasks_archive (LIKE tasks INCLUDING ALL);
+
+CREATE OR REPLACE PROCEDURE archive_done_tasks(p_before timestamptz)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  INSERT INTO tasks_archive (id, title, status, completed_at)
+  SELECT id, title, status, updated_at
+  FROM tasks
+  WHERE status = 'done' AND updated_at < p_before;
+
+  DELETE FROM tasks
+  WHERE status = 'done' AND updated_at < p_before;
+
+  COMMIT;
+END;
+$$;
+
+CALL archive_done_tasks(now() - interval '90 days');
+```
+
+Rules:
+
+- Use `LANGUAGE sql` for a simple query; use `plpgsql` when you need control flow.
+- Mark a function `STABLE` when it reads but does not write; `VOLATILE` is the default.
+- Do not put `COMMIT` in a function. Use a procedure when you need transaction control.
+- Set `search_path` explicitly in `SECURITY DEFINER` functions, and grant execute narrowly.
+- A function called per row can hide an N+1 pattern. Prefer set-based SQL.
+
 ### D8. Upsert and RETURNING
 
 `INSERT ... ON CONFLICT` is an atomic upsert.
@@ -915,6 +968,16 @@ ERROR:  there is no unique or exclusion constraint matching the ON CONFLICT spec
 **Cause:** `ON CONFLICT (email)` has no matching unique constraint or index.
 
 **Fix:** Add the unique constraint or index, or use the correct conflict target.
+
+### More errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `column "..." does not exist` | Typo or migration not applied | Check `\d table_name`, apply migrations, verify database |
+| `operator does not exist: uuid = text` | Comparing UUID to text literal | Cast the literal: `'...'::uuid` or use a parameter |
+| `value too long for type character varying(n)` | Input exceeds `VARCHAR(n)` limit | Use `TEXT` with a `CHECK` constraint instead |
+| `ERROR: recursive query ... infinite loop` | Cycle in hierarchy data | Add a cycle detection column or `LIMIT` in the recursive CTE |
+| `trigger for relation ... already exists` | Re-running trigger creation without `OR REPLACE` | Use `CREATE OR REPLACE FUNCTION` and `DROP TRIGGER IF EXISTS` before create |
 
 ## Practice
 
@@ -1271,21 +1334,6 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | Materialized view | Expensive dashboard/report queries | Data that must be real-time; refresh latency is unacceptable |
 | Trigger | `updated_at`, audit log, simple invariants | Heavy business logic, external calls, long-running work |
 | `ON CONFLICT` | Idempotent writes, webhooks, retries | When you want an error on duplicate instead of an update |
-
-## Common errors and fixes
-
-| Error | Likely cause | Fix |
-|---|---|---|
-| `could not create unique index ... is duplicated` | Duplicate data violates uniqueness | Find and resolve duplicates before creating the index |
-| `refresh materialized view ... concurrently requires a unique index` | No unique index on the materialized view | Create a unique index on a column set that uniquely identifies each row |
-| `invalid input syntax for type uuid` | Value is not a valid UUID | Use a valid UUID and let the driver bind it as a parameter |
-| `duplicate key value violates unique constraint` | Row already exists | Use `ON CONFLICT` for idempotent write, or check first |
-| `there is no unique or exclusion constraint matching the ON CONFLICT specification` | `ON CONFLICT (col)` has no matching unique constraint/index | Add the unique constraint/index, or use the correct conflict target |
-| `column "..." does not exist` | Typo or migration not applied | Check `\d table_name`, apply migrations, verify database |
-| `operator does not exist: uuid = text` | Comparing UUID to text literal | Cast the literal: `'...'::uuid` or use a parameter |
-| `value too long for type character varying(n)` | Input exceeds `VARCHAR(n)` limit | Use `TEXT` with a `CHECK` constraint instead |
-| `ERROR: recursive query ... infinite loop` | Cycle in hierarchy data | Add a cycle detection column or `LIMIT` in the recursive CTE |
-| `trigger for relation ... already exists` | Re-running trigger creation without `OR REPLACE` | Use `CREATE OR REPLACE FUNCTION` and `DROP TRIGGER IF EXISTS` before create |
 
 ## Spaced repetition
 

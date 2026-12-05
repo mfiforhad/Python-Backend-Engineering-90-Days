@@ -1,6 +1,6 @@
 # 02 — Git, GitHub, and Your First Deployment
 
-> **You are here:** Phase 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → **02 Git & First Deployment** → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md)
+> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → **02 Git & First Deployment** → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md)
 >
 > **Roadmap reference:** [Part 2 — Git, GitHub, and Your First Deployment](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment)
 
@@ -3187,7 +3187,7 @@ Answer with the book closed.
 
 ## Flashcards
 
-Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-024`.
+Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-020`.
 
 | # | Front | Back |
 |---|---|---|
@@ -3200,21 +3200,17 @@ Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.
 | 7 | What is a pull request? | A request to review, discuss, and merge a branch into another. |
 | 8 | Tag vs release? | A tag is a label on a commit; a release adds notes and artifacts to that tag. |
 | 9 | What is semantic versioning? | Version numbers in `MAJOR.MINOR.PATCH` form, where each part signals compatibility. |
-| 10 | Revert vs reset? | Revert creates a new commit that undoes an old one; reset moves history and is dangerous on shared branches. |
-| 11 | What is a merge conflict? | Git cannot combine overlapping changes automatically; you resolve the markers and commit the result. |
-| 12 | What is a health check? | An endpoint the platform probes to decide whether the app is alive and ready. |
-| 13 | What does `git push -u origin main` do? | Pushes `main` to `origin` and sets `origin/main` as the upstream tracking branch. |
-| 14 | What does `--frozen` do in `uv sync`? | Fails if the lockfile is out of date; guarantees reproducible installs. |
-| 15 | Why bind `0.0.0.0` on PaaS? | Accepts connections from outside the container. |
-| 16 | What is RTO? | Recovery Time Objective — time to restore service after an incident. |
-| 17 | Why is `git revert` safer than `git reset --hard`? | Revert preserves history; reset rewrites it and can destroy teammates' work. |
-| 18 | What belongs in `.env.example`? | Variable names and safe placeholders. Never real secrets. |
-| 19 | What does `--reload` do? | Watches files and restarts workers. Dangerous in production. |
-| 20 | What is a squash merge? | Combines all PR commits into one commit on the target branch. |
-| 21 | What is a task runner? | A tool that names and runs multi-step project commands from one file. |
-| 22 | Taskfile vs Makefile? | A Taskfile is YAML with space indentation; a Makefile uses tab-indented recipes and needs `make` plus `sh`. |
-| 23 | Why does `task test` exit with code 5 before you add tests? | pytest exits 5 when it collects no tests; add a test or point it at a test path. |
-| 24 | Why does `make` say "missing separator"? | Makefile recipe lines must start with a tab; spaces cause this error. |
+| 10 | What is a merge conflict? | Git cannot combine overlapping changes automatically; you resolve the markers and commit the result. |
+| 11 | What is a health check? | An endpoint the platform probes to decide whether the app is alive and ready. |
+| 12 | What does `--frozen` do in `uv sync`? | Fails if the lockfile is out of date; guarantees reproducible installs. |
+| 13 | What is RTO? | Recovery Time Objective — time to restore service after an incident. |
+| 14 | Why is `git revert` safer than `git reset --hard`? | Revert preserves history; reset rewrites it and can destroy teammates' work. |
+| 15 | What belongs in `.env.example`? | Variable names and safe placeholders. Never real secrets. |
+| 16 | What is a squash merge? | Combines all PR commits into one commit on the target branch. |
+| 17 | What is a task runner? | A tool that names and runs multi-step project commands from one file. |
+| 18 | Taskfile vs Makefile? | A Taskfile is YAML with space indentation; a Makefile uses tab-indented recipes and needs `make` plus `sh`. |
+| 19 | Why does `task test` exit with code 5 before you add tests? | pytest exits 5 when it collects no tests; add a test or point it at a test path. |
+| 20 | Why does `make` say "missing separator"? | Makefile recipe lines must start with a tab; spaces cause this error. |
 
 ## Quick reference
 

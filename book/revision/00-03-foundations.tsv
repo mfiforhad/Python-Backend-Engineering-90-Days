@@ -32,9 +32,8 @@ id	source	front	back
 02-007	02-git-and-first-deployment.md	What is a pull request?	A request to review, discuss, and merge a branch into another.
 02-008	02-git-and-first-deployment.md	Tag vs release?	A tag is a label on a commit; a release adds notes and artifacts to that tag.
 02-009	02-git-and-first-deployment.md	What is semantic versioning?	Version numbers in MAJOR.MINOR.PATCH form, where each part signals compatibility.
-02-010	02-git-and-first-deployment.md	Revert vs reset?	Revert creates a new commit that undoes an old one; reset moves history and is dangerous on shared branches.
-02-011	02-git-and-first-deployment.md	What is a merge conflict?	Git cannot combine overlapping changes automatically; you resolve the markers and commit the result.
-02-012	02-git-and-first-deployment.md	What is a health check?	An endpoint the platform probes to decide whether the app is alive and ready.
+02-010	02-git-and-first-deployment.md	What is a merge conflict?	Git cannot combine overlapping changes automatically; you resolve the markers and commit the result.
+02-011	02-git-and-first-deployment.md	What is a health check?	An endpoint the platform probes to decide whether the app is alive and ready.
 03-001	03-sql-and-database-design.md	Database server, database, schema, table?	The server hosts databases; a database contains schemas; a schema contains objects such as tables.
 03-002	03-sql-and-database-design.md	Primary key vs foreign key?	A primary key uniquely identifies a row; a foreign key references another table's key.
 03-003	03-sql-and-database-design.md	Surrogate vs natural key?	A surrogate key is generated with no business meaning; a natural key is a real-world unique value.
@@ -47,15 +46,12 @@ id	source	front	back
 03-010	03-sql-and-database-design.md	What does a transaction guarantee?	Its statements succeed together or fail together, with ACID properties.
 03-011	03-sql-and-database-design.md	What is a soft delete?	Marking a row as deleted, usually with deleted_at, instead of removing it.
 03-012	03-sql-and-database-design.md	What does an index cost?	It speeds reads but adds write and storage cost and must be maintained.
-02-013	02-git-and-first-deployment.md	What does `git push -u origin main` do?	Pushes `main` to `origin` and sets `origin/main` as the upstream tracking branch.
-02-014	02-git-and-first-deployment.md	What does `--frozen` do in `uv sync`?	Fails if the lockfile is out of date; guarantees reproducible installs.
-02-015	02-git-and-first-deployment.md	Why bind `0.0.0.0` on PaaS?	Accepts connections from outside the container.
-02-016	02-git-and-first-deployment.md	What is RTO?	Recovery Time Objective — time to restore service after an incident.
-02-017	02-git-and-first-deployment.md	Why is `git revert` safer than `git reset --hard`?	Revert preserves history; reset rewrites it and can destroy teammates' work.
-02-018	02-git-and-first-deployment.md	What belongs in `.env.example`?	Variable names and safe placeholders. Never real secrets.
-02-019	02-git-and-first-deployment.md	What does `--reload` do?	Watches files and restarts workers. Dangerous in production.
-02-020	02-git-and-first-deployment.md	What is a squash merge?	Combines all PR commits into one commit on the target branch.
-02-021	02-git-and-first-deployment.md	What is a task runner?	A tool that names and runs multi-step project commands from one file.
-02-022	02-git-and-first-deployment.md	Taskfile vs Makefile?	A Taskfile is YAML with space indentation; a Makefile uses tab-indented recipes and needs `make` plus `sh`.
-02-023	02-git-and-first-deployment.md	Why does `task test` exit with code 5 before you add tests?	pytest exits 5 when it collects no tests; add a test or point it at a test path.
-02-024	02-git-and-first-deployment.md	Why does `make` say "missing separator"?	Makefile recipe lines must start with a tab; spaces cause this error.
+02-012	02-git-and-first-deployment.md	What does `--frozen` do in `uv sync`?	Fails if the lockfile is out of date; guarantees reproducible installs.
+02-013	02-git-and-first-deployment.md	What is RTO?	Recovery Time Objective — time to restore service after an incident.
+02-014	02-git-and-first-deployment.md	Why is `git revert` safer than `git reset --hard`?	Revert preserves history; reset rewrites it and can destroy teammates' work.
+02-015	02-git-and-first-deployment.md	What belongs in `.env.example`?	Variable names and safe placeholders. Never real secrets.
+02-016	02-git-and-first-deployment.md	What is a squash merge?	Combines all PR commits into one commit on the target branch.
+02-017	02-git-and-first-deployment.md	What is a task runner?	A tool that names and runs multi-step project commands from one file.
+02-018	02-git-and-first-deployment.md	Taskfile vs Makefile?	A Taskfile is YAML with space indentation; a Makefile uses tab-indented recipes and needs `make` plus `sh`.
+02-019	02-git-and-first-deployment.md	Why does `task test` exit with code 5 before you add tests?	pytest exits 5 when it collects no tests; add a test or point it at a test path.
+02-020	02-git-and-first-deployment.md	Why does `make` say "missing separator"?	Makefile recipe lines must start with a tab; spaces cause this error.

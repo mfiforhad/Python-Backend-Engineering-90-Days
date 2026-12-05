@@ -200,9 +200,9 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 
 | ID | Project | Where | Tier |
 |---|---|---|---|
-| P0 | Hello API deployed | 02 | 🟢 |
-| P1 | Task Management API | 05–07, deployed in 13 | 🟢 |
-| P2 | Secure E-commerce Backend | 08, extended in 10–11 | 🟢 → 🟡 |
+| P0 | [Hello API deployed](projects/P0-hello-api.md) | 02 | 🟢 |
+| P1 | [Task Management API](projects/P1-task-management-api.md) | 05–07, deployed in 13 | 🟢 |
+| P2 | [Secure E-commerce Backend](projects/P2-secure-ecommerce.md) | 03 Part I, 08, extended in 10–11 | 🟢 → 🟡 |
 | P3 | Real-time chat | 10a | 🟡 |
 | P4 | Scalable multi-tenant SaaS backend | 15, 16, 20 | 🟡 |
 | P5 | Order processing: modular monolith plus two extracted services | 18, 19, 20 | 🟡 |

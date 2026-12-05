@@ -1,7 +1,7 @@
-# TODO — Audit remediation for chapters 00–04 + 02a
+# TODO — Audit remediation for chapters 00–09 + 02a
 
 Source of truth: `PLAN.md` (structure/template), `PROMPT.md` (topic inclusion), `PROGRESS.md` (status).
-Scope: hard Template v2/DoD failures plus consistency polish.
+Scope: full-course hard Template v2/DoD failures plus consistency polish across `00`–`09` and `02a`.
 Status rule: chapters move to **Review** after fixes; **Done** only after user verification. `04` entered Review on 2026-11-27 for the PostgreSQL 19 re-baseline and full remediation below.
 
 ## Phase 0 — Preserve removed content
@@ -270,3 +270,42 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Verify 41 pytest tests, ruff, mypy, Alembic head, and live Uvicorn health through asyncpg
 - [x] User review/sign-off for `09` (D16 waiver: PowerShell blocked; 25-card deck and compressed part recall accepted)
 - [x] Keep `08`/`09`/`10` cross-links and trackers in sync
+
+## Phase 15 — Full-course audit remediation (2026-12-05)
+
+Scope: `00`–`09` plus `02a`. Decision D17: **Option A** — keep the Task API labs for continuity, add the required e-commerce schema project in `03`, and make Project P2 consume that schema. Chapters move to **Review** after fixes; **Done** only after user verification.
+
+### 15a — Planning and trackers
+- [x] Add D17 to `PROGRESS.md` (Option A, OAuth2/TOTP depth, status policy)
+- [x] Correct flashcard/TSV counts in `PROGRESS.md` and `TODO.md`
+- [x] Update chapter statuses to Review after fixes land
+
+### 15b — P0 contract gaps
+- [x] `01`: add a real `## Part C — REST design` section; teach versioning, content negotiation, pagination/filtering/sorting/searching, REST vs GraphQL/gRPC; add the `task-api-design.md` lab and checkpoint
+- [x] `01`: add hint ladders to the 12 Practice exercises
+- [x] `03`: add the required e-commerce database project (ERD, DDL, relationships, constraints, indexes, documentation) and link it to P2
+- [x] `04`: add stored procedures/functions, write skew, and full-text basics (`tsvector`, `ts_rank`, `pg_trgm`)
+- [x] `04`: document PostgreSQL 19 `REPACK (CONCURRENTLY)` and keep `pg_repack` as the pre-19 option
+- [x] `05`: fix the “same database” wording; add migration-conflict teaching (`multiple heads`, `alembic merge`, branch review)
+- [x] `08`: add a TOTP/MFA lab; deepen OAuth2/OIDC from awareness to a guided integration exercise or record an explicit waiver
+- [x] Add `book/projects/P0-hello-api.md`, `P1-task-management-api.md`, and `P2-secure-ecommerce.md`; link them from `book/README.md` and the chapters
+
+### 15c — Template and consistency
+- [x] `04`: merge duplicate “Common errors” sections; restore template order in `00` and `README`
+- [x] `04/00`: give Exercise 4 a second hint
+- [x] `02`: trim the deck to 20 cards and sync `book/revision/00-03-foundations.tsv`
+- [x] `07`/`09`: link TSV deck exports; add IDs to the `09` cards
+- [x] `00`: sync the Python version outputs; remove the duplicate Part B/C recall blocks
+- [x] Normalize navigation to include `02a` and use “Stage” instead of “Phase”/“Part 2”
+- [x] Fix stale `04/04` “(planned)” text, the `02a` roadmap anchor, and the M3/M4 `#chapter-lessons` anchors
+- [x] Update `PROGRESS.md` card counts and chapter statuses
+
+### 15d — Verification
+- [x] Markdown fences and `<details>` balanced
+- [x] Local links and anchors resolve
+- [x] Flashcards match TSV IDs/counts
+- [x] Required-topic greps pass (`GraphQL`, `gRPC`, content negotiation, e-commerce DDL, `CREATE PROCEDURE`, write skew, `tsvector`, `REPACK`, TOTP, `alembic merge`)
+- [ ] Re-run the command/evidence checks that do not require blocked PowerShell executables
+  - Structural/content validators passed on 2026-12-05: fences/details, local links/anchors, TSV counts, and required-topic greps. New SQL/Python snippets were not executed against a live database; PowerShell external `.exe` execution remains blocked.
+- [x] Update `PROGRESS.md` verification log; set `00`–`09` and `02a` to Review
+  - Done 2026-12-05: all chapters set to **Review**; D17 marked completed (Review); verification log updated.

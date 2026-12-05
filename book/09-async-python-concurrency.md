@@ -1,6 +1,6 @@
 # 09 — Async Python & Concurrency
 
-> **You are here:** Phase 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → [07 Professional FastAPI](07-professional-fastapi.md) → [08 Auth, Authorization & Security](08-auth-authorization-security.md) → **09 Async Python & Concurrency** → 10 Caching, Jobs & Messaging
+> **You are here:** Stage 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → [07 Professional FastAPI](07-professional-fastapi.md) → [08 Auth, Authorization & Security](08-auth-authorization-security.md) → **09 Async Python & Concurrency** → 10 Caching, Jobs & Messaging
 >
 > **Roadmap reference:** [Part 9 — Async Python and Concurrency](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency)
 >
@@ -1648,33 +1648,35 @@ The stronger design is an outbox: write the task and an outbox row in one transa
 
 ## Flashcards
 
-| Front | Back |
-|---|---|
-| Event loop | Single-threaded scheduler that runs ready coroutines |
-| Coroutine | Function defined with `async def`; calling returns an awaitable |
-| `await` | Pause this coroutine and let the loop run other work |
-| Task | A coroutine scheduled to run concurrently |
-| Concurrency | Overlapping waits on one or more workers |
-| Parallelism | Simultaneous execution on multiple cores |
-| I/O-bound | Work dominated by waiting |
-| CPU-bound | Work dominated by computation |
-| GIL | CPython lock allowing one thread of bytecode at a time |
-| Thread pool | Workers for blocking calls such as SMTP or Argon2 |
-| Process pool | Separate interpreters for CPU-heavy work |
-| `AsyncSession` | SQLAlchemy session with awaitable database methods |
-| `asyncpg` | Async PostgreSQL driver used by the app runtime |
-| HTTPX | HTTP client with async support and pooling |
-| `TaskGroup` | Structured concurrency: one failure cancels siblings |
-| `gather` | Start many awaitables and collect results |
-| Semaphore | Counter that bounds concurrent work |
-| Timeout | Deadline that cancels an operation |
-| Cancellation | Cooperative stop of a task |
-| Partial failure | One dependency fails while others succeed |
-| Fan-out / fan-in | Start many calls, then combine results |
-| Event-loop lag | Delay between scheduled and actual loop execution |
-| `NullPool` | No connection reuse; used for cross-loop tests |
-| Outbox | Transactional row that a worker later delivers |
-| Backpressure | Slowing producers when consumers are saturated |
+Deck export: [`book/revision/09-async-python-concurrency.tsv`](revision/09-async-python-concurrency.tsv), cards `09-001` to `09-025`.
+
+| ID | Front | Back |
+|---|---|---|
+| 09-001 | Event loop | Single-threaded scheduler that runs ready coroutines |
+| 09-002 | Coroutine | Function defined with `async def`; calling returns an awaitable |
+| 09-003 | `await` | Pause this coroutine and let the loop run other work |
+| 09-004 | Task | A coroutine scheduled to run concurrently |
+| 09-005 | Concurrency | Overlapping waits on one or more workers |
+| 09-006 | Parallelism | Simultaneous execution on multiple cores |
+| 09-007 | I/O-bound | Work dominated by waiting |
+| 09-008 | CPU-bound | Work dominated by computation |
+| 09-009 | GIL | CPython lock allowing one thread of bytecode at a time |
+| 09-010 | Thread pool | Workers for blocking calls such as SMTP or Argon2 |
+| 09-011 | Process pool | Separate interpreters for CPU-heavy work |
+| 09-012 | `AsyncSession` | SQLAlchemy session with awaitable database methods |
+| 09-013 | `asyncpg` | Async PostgreSQL driver used by the app runtime |
+| 09-014 | HTTPX | HTTP client with async support and pooling |
+| 09-015 | `TaskGroup` | Structured concurrency: one failure cancels siblings |
+| 09-016 | `gather` | Start many awaitables and collect results |
+| 09-017 | Semaphore | Counter that bounds concurrent work |
+| 09-018 | Timeout | Deadline that cancels an operation |
+| 09-019 | Cancellation | Cooperative stop of a task |
+| 09-020 | Partial failure | One dependency fails while others succeed |
+| 09-021 | Fan-out / fan-in | Start many calls, then combine results |
+| 09-022 | Event-loop lag | Delay between scheduled and actual loop execution |
+| 09-023 | `NullPool` | No connection reuse; used for cross-loop tests |
+| 09-024 | Outbox | Transactional row that a worker later delivers |
+| 09-025 | Backpressure | Slowing producers when consumers are saturated |
 
 ## Spaced repetition
 

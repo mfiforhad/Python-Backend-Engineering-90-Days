@@ -7,6 +7,7 @@ The queries work. Now you make them fast, and you learn to prove it with a plan 
 ## What you will build
 
 - B-tree, partial, composite, covering, expression, GIN, and BRIN indexes.
+- Full-text search with `tsvector`, `ts_rank`, and `pg_trgm`.
 - A before/after `EXPLAIN (ANALYZE, BUFFERS)` comparison for the same query.
 - A checklist for reading any plan and choosing the next fix.
 
@@ -396,6 +397,58 @@ CREATE INDEX IF NOT EXISTS tasks_created_brin_idx ON tasks USING BRIN (created_a
 ```
 
 A BRIN index stores min/max summaries for blocks. It is tiny compared with a B-tree. It works when values correlate with physical row order, such as `created_at` in an append-only table. It is a poor fit for random updates.
+
+### E7a. Full-text search
+
+`LIKE '%term%'` cannot use a normal B-tree index and does not rank results. PostgreSQL has built-in full-text search with `tsvector`, `tsquery`, and GIN.
+
+Add a generated search column:
+
+**RUN IN: psql**
+
+```sql
+ALTER TABLE tasks
+ADD COLUMN IF NOT EXISTS search tsvector
+GENERATED ALWAYS AS (
+  to_tsvector('english', coalesce(title, '') || ' ' || coalesce(notes, ''))
+) STORED;
+
+CREATE INDEX tasks_search_gin_idx ON tasks USING GIN (search);
+```
+
+Query with `websearch_to_tsquery`:
+
+```sql
+SELECT id, title,
+       ts_rank(search, query) AS rank
+FROM tasks,
+     websearch_to_tsquery('english', 'postgres index') AS query
+WHERE search @@ query
+ORDER BY rank DESC, id
+LIMIT 20;
+```
+
+`to_tsvector` normalizes words (stemming, stop words). `@@` tests a match. `ts_rank` scores relevance. `websearch_to_tsquery` accepts user-friendly input such as quoted phrases and `OR`.
+
+For typo-tolerant search, add `pg_trgm`:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX tasks_title_trgm_idx ON tasks USING GIN (title gin_trgm_ops);
+
+SELECT id, title
+FROM tasks
+WHERE title ILIKE '%postgre%'
+ORDER BY similarity(title, 'postgres') DESC
+LIMIT 20;
+```
+
+Rules:
+
+- Use full-text search for word matching and ranking; use `pg_trgm` for fuzzy or substring matching.
+- Keep the generated column expression immutable; `to_tsvector('english', ...)` with an explicit configuration is immutable.
+- Rebuild or reindex after changing the text configuration.
+- A GIN index speeds reads but slows writes; measure before adding it to a hot table.
 
 ### E8. Creating indexes safely
 
@@ -853,6 +906,21 @@ ERROR:  canceling statement due to statement timeout
 
 **Fix:** Optimize the query, add an index, or raise the timeout for the specific role. Do not raise it globally without investigating.
 
+### More errors and fixes
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| `operator does not exist: uuid = text` | Comparing UUID to text literal | Cast literal: `'...'::uuid` or use parameter |
+| `index "..." does not exist` | Typo or index not created | Check \d table_name, verify index name |
+| `plan shows Seq Scan on large table` | Missing or unusable index | Add index matching filter; check expression match |
+| `Rows Removed by Filter is huge` | Index not selective enough | Composite or partial index |
+| `Sort before LIMIT` | No index provides the order | Index sort columns in same order |
+| `Nested Loop with high loops` | Missing index on inner side | Add index on join key |
+| `external merge Disk` | work_mem too low for sort | Raise work_mem for query or add index |
+| `Heap Fetches high on index-only scan` | Visibility map stale | VACUUM the table |
+| `Estimated rows 100x actual` | Stale or insufficient statistics | ANALYZE; consider CREATE STATISTICS |
+| `Filter on indexed column` | Expression mismatch or wrong column order | Match index expression and leading columns |
+
 ## Practice
 
 Do the exercises before opening any hint. Use the lab database.
@@ -1188,25 +1256,6 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | ANALYZE table | Estimates far from actual; after bulk load | After every insert |
 | CREATE STATISTICS | Correlated columns cause misestimates | No evidence of misestimate |
 | work_mem increase | Sort spills to disk (external merge) | Global setting; use SET LOCAL |
-
-## Common errors and fixes
-
-| Error | Likely cause | Fix |
-|---|---|---|
-| `CREATE INDEX CONCURRENTLY cannot run inside a transaction block` | Ran inside BEGIN or migration transaction | Run outside transaction; check for invalid index with pg_index query |
-| `canceling statement due to lock timeout` | Waited longer than lock_timeout for a lock | Find blocking session with pg_blocking_pids; shorten transaction; retry later |
-| `canceling statement due to statement timeout` | Statement exceeded statement_timeout | Optimize query, add index, or raise timeout for specific role |
-| `could not create unique index ... is duplicated` | Duplicate data violates uniqueness | Find and resolve duplicates before creating index |
-| `operator does not exist: uuid = text` | Comparing UUID to text literal | Cast literal: `'...'::uuid` or use parameter |
-| `index "..." does not exist` | Typo or index not created | Check \d table_name, verify index name |
-| `plan shows Seq Scan on large table` | Missing or unusable index | Add index matching filter; check expression match |
-| `Rows Removed by Filter is huge` | Index not selective enough | Composite or partial index |
-| `Sort before LIMIT` | No index provides the order | Index sort columns in same order |
-| `Nested Loop with high loops` | Missing index on inner side | Add index on join key |
-| `external merge Disk` | work_mem too low for sort | Raise work_mem for query or add index |
-| `Heap Fetches high on index-only scan` | Visibility map stale | VACUUM the table |
-| `Estimated rows 100x actual` | Stale or insufficient statistics | ANALYZE; consider CREATE STATISTICS |
-| `Filter on indexed column` | Expression mismatch or wrong column order | Match index expression and leading columns |
 
 ## Spaced repetition
 

@@ -1,6 +1,6 @@
 # 05 — Python, SQLAlchemy, and Alembic
 
-> **You are here:** Phase 2 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → **05 Python, SQLAlchemy & Alembic** → 06 FastAPI Fundamentals
+> **You are here:** Stage 2 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → **05 Python, SQLAlchemy & Alembic** → 06 FastAPI Fundamentals
 >
 > **Roadmap reference:** [Part 5 — Python, SQLAlchemy and Alembic](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic)
 >
@@ -8,7 +8,7 @@
 
 ## What you will build
 
-A small Python project called `sqlalchemy-lab` that talks to the same PostgreSQL database you used in Chapter 03, but through **SQLAlchemy** (Python's most-used ORM) and **Alembic** (its migration tool):
+A small Python project called `sqlalchemy-lab` that talks to the same PostgreSQL server you used in Chapter 03, but uses a fresh `app` database so the Chapter 03 `taskapi` lab stays intact. It talks to PostgreSQL through **SQLAlchemy** (Python's most-used ORM) and **Alembic** (its migration tool):
 
 ```text
 sqlalchemy-lab/
@@ -38,7 +38,7 @@ By the end you will:
 - Define models with **SQLAlchemy 2.0 `Mapped` / `mapped_column`** syntax.
 - Configure an engine with **production-ready connection pool** settings.
 - Write **2.0-style queries** with `select()` and fix **N+1** problems using eager loading.
-- Generate, review, and roll back **Alembic migrations**.
+- Generate, review, and roll back **Alembic migrations**, and merge multiple heads safely.
 - Understand the **expand → migrate → contract** pattern for zero-downtime schema changes.
 
 ## Why it matters
@@ -791,6 +791,37 @@ uv run alembic heads       # latest revision(s)
 <base> -> 0b293180dcaf (head), create users tasks comments tables
 ```
 
+### C.7 Two developers, two heads
+
+A migration branch happens when two branches both create a migration from the same parent. Alembic now has two heads, and `alembic upgrade head` fails because “head” is ambiguous.
+
+Diagnose:
+
+RUN IN: PowerShell (from `task-api`)
+
+```powershell
+alembic heads
+alembic history --verbose
+```
+
+`EXPECTED:` two revision ids marked `(head)`. Compare them with `alembic history` and find their common ancestor.
+
+Merge the branches with a merge revision:
+
+```powershell
+alembic merge -m "merge task tags and priorities" <rev_a> <rev_b>
+```
+
+`EXPECTED:` a new revision whose `down_revision` is a tuple of both parents. Review the generated file; a merge revision normally has empty `upgrade()` and `downgrade()` because it only joins the graph.
+
+Rules:
+
+- Merge migrations in a dedicated commit before deploying either branch.
+- Run `alembic upgrade head` and `alembic downgrade -1` on a scratch database after the merge.
+- Never delete one branch's migration to make the error disappear; you will lose schema changes.
+- If both branches changed the same column, resolve the data conflict by hand and document it.
+- In CI, run `alembic heads` and fail if it prints more than one head.
+
 ### Checkpoint C
 
 - [ ] `alembic upgrade head` created the tables.
@@ -798,6 +829,7 @@ uv run alembic heads       # latest revision(s)
 - [ ] `alembic downgrade -1` then `upgrade head` works cleanly.
 - [ ] You inspected the migration file before applying it.
 - [ ] You can explain why the `downgrade()` order is the reverse of `upgrade()`.
+- [ ] You can diagnose two heads and merge them with `alembic merge`.
 
 ### Active recall — Part C
 
@@ -2223,6 +2255,7 @@ You built a complete Python data layer:
 - Configured a `uv` project with SQLAlchemy 2.0, Alembic, and a production-ready connection pool.
 - Modeled `User`, `Task`, and `Comment` with `Mapped`/`mapped_column`, real foreign keys, indexes, and soft delete.
 - Generated, **reviewed**, applied, and rolled back Alembic migrations.
+- Diagnosed multiple migration heads and merged them with `alembic merge`.
 - Wrote 2.0-style `select()` queries and fixed the N+1 problem with eager loading.
 - Wrapped queries in a repository with a context manager and added keyset pagination.
 - Executed a three-step **expand → migrate → contract** change on a live-style table.

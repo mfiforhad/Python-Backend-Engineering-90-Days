@@ -487,8 +487,8 @@ py.exe -0p
 `EXPECTED:` something like:
 
 ```text
-Python 3.12.10
-Python 3.12.10
+Python 3.12.14
+Python 3.12.14
  -V:3.12 *        C:\Users\<your-name>\AppData\Local\Programs\Python\Python312\python.exe
 ```
 
@@ -1056,14 +1056,6 @@ Content-Type: text/html; charset=utf-8
 
 ---
 
-### Recall set (Part B)
-
-1. What is the Windows package manager? (`winget`)
-2. Which tool installs Python versions and manages environments? (`uv`)
-3. What command checks if Git is installed? (`git --version`)
-4. How do you log into GitHub from the terminal? (`gh auth login`)
-5. Which tool runs PostgreSQL in a container? (`docker`)
-
 ### Active recall — Part B
 
 Answer with the book closed.
@@ -1393,12 +1385,6 @@ On Windows, a second `http.server` may bind the same port instead of failing; us
 - Keep `.venv` out of Git (add to `.gitignore`).
 
 ---
-
-### Recall set (Part C)
-
-1. How do you open the current folder in VS Code from the terminal? (`code .`)
-2. What command initializes a new Python project with `uv`? (`uv init`)
-3. How do you run a specific Python file using `uv`? (`uv run python filename.py`)
 
 ### Active recall — Part C
 
@@ -1848,11 +1834,6 @@ If the `app` user or database already exists, skip that statement or choose diff
 
 ---
 
-### Recall set (Part D)
-
-1. What command starts containers in the background? (`docker compose up -d`)
-2. How do you see if your database container is healthy? (`docker compose ps`)
-
 ### Active recall — Part D
 
 Answer with the book closed.
@@ -2131,10 +2112,6 @@ uv --version
 </details>
 
 ---
-
-### Recall set (Part E)
-
-1. What does `SELECT version();` do? (Returns the PostgreSQL version)
 
 ### Active recall — Part E
 
