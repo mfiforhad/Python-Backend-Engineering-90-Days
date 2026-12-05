@@ -359,6 +359,8 @@ SELECT * FROM on_call;
 
 `EXPECTED:` both rows are `false`. Each transaction updated a different row, so Repeatable Read did not detect a conflict.
 
+Run Session A and Session B in two separate `psql` windows. The block above shows both sessions together for reading; running it as one script produces “transaction already in progress” warnings and does not test concurrency.
+
 Fixes:
 
 1. Use `SERIALIZABLE`. PostgreSQL tracks read/write dependencies and aborts one transaction with SQLSTATE `40001`.

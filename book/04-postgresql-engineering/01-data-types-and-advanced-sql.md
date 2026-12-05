@@ -808,7 +808,12 @@ SELECT open_task_count('00000000-0000-0000-0000-000000000001');
 A procedure for a maintenance task:
 
 ```sql
-CREATE TABLE IF NOT EXISTS tasks_archive (LIKE tasks INCLUDING ALL);
+CREATE TABLE IF NOT EXISTS tasks_archive (
+  id uuid PRIMARY KEY,
+  title text NOT NULL,
+  status task_status NOT NULL,
+  completed_at timestamptz NOT NULL
+);
 
 CREATE OR REPLACE PROCEDURE archive_done_tasks(p_before timestamptz)
 LANGUAGE plpgsql
@@ -828,6 +833,8 @@ $$;
 
 CALL archive_done_tasks(now() - interval '90 days');
 ```
+
+Call this procedure outside an explicit transaction. Its internal `COMMIT` cannot run inside a `BEGIN` block that you opened yourself.
 
 Rules:
 

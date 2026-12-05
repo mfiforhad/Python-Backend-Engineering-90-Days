@@ -2096,10 +2096,11 @@ ON CONFLICT (product_id) DO UPDATE SET quantity = 10;
 
 BEGIN;
 
-INSERT INTO orders (id, customer_id, shipping_address_id)
+INSERT INTO orders (id, customer_id, shipping_address_id, status)
 VALUES ('00000000-0000-0000-0000-000000000201',
         '00000000-0000-0000-0000-000000000001',
-        '00000000-0000-0000-0000-000000000101');
+        '00000000-0000-0000-0000-000000000101',
+        'paid');
 
 INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
 VALUES ('00000000-0000-0000-0000-000000000201',

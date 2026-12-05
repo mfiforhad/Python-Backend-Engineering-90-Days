@@ -14,8 +14,8 @@
 | Stage            | Stage 3 — Professional backend                                                                                                                                                                                    |
 | Status           | Chapters `00`–`09` and `02a` are in **Review** under the Phase 15 full-course audit remediation (2026-12-05). Next chapter after sign-off: `10-caching-jobs-messaging.md`. |
 | Planning version | v2; Phase 15 remediation tracked in `TODO.md` (2026-12-05)                                                                                                                                                |
-| Next action      | Phase 15 file work and structural validation are complete. Request user review of the new content and P0/P1/P2 specs; then move `00`–`09` and `02a` to **Done**. |
-| Blockers         | Cloud KMS remains unrun and explicitly waived (no credentials). PowerShell external executables remain blocked on the authoring machine. Phase 9 curriculum additions remain; new SQL/Python snippets were not executed against a live database. |
+| Next action      | Phase 15 file work, structural validation, and live snippet execution are complete. Request user review of the new content and P0/P1/P2 specs; then move `00`–`09` and `02a` to **Done**. |
+| Blockers         | Cloud KMS remains unrun and explicitly waived (no credentials). PowerShell external executables remain blocked on the authoring machine. Phase 9 curriculum additions remain. |
 
 ## Status legend
 
@@ -335,7 +335,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 
 | 2026-12-05 | Phase 15 structural validation | Balanced fences/details; local links/anchors; TSV IDs/counts | 0 errors, 0 warnings; 56 foundation cards (`00` 12, `01` 12, `02` 20, `03` 12); `02a` 16; `04` 63; `05` 14; `06` 14; `07` 14; `08` 20; `09` 25 | Done |
 | 2026-12-05 | Phase 15 required-topic audit | `01` REST/GraphQL/gRPC/content negotiation; `03` e-commerce DDL; `04` procedures/write skew/full-text/REPACK; `05` `alembic merge`; `08` TOTP/OAuth2 | All required-topic greps pass; P0/P1/P2 specs exist and are linked | Done |
-| 2026-12-05 | Phase 15 command re-run | Execute new SQL/Python snippets where possible | Not run: PowerShell external `.exe` execution blocked; no live database session for the new snippets | Partial |
+| 2026-12-05 | Phase 15 live snippet execution | Execute new SQL/Python snippets against PostgreSQL 19 | `03` Part I all 9 blocks; `04` functions/procedures, FTS/`pg_trgm`, concurrent write-skew, Serializable abort, `REPACK`; `08` MFA migration up/down, TOTP, OAuth registration; `alembic heads` single. Fixed empty paid reports, nonexistent `completed_at`/`notes`, and archive-table NOT NULL mismatch. Re-validated 0 errors, 0 warnings | Done |
 
 ## Session log
 
@@ -394,11 +394,12 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 2026-12-03 | Signed off Chapter `09` | User signed off `09` with D16 waiver (PowerShell external commands blocked; 25-card deck kept; compressed per-part recall kept). Re-verified `41 passed, 1 warning`; `ruff check app tests`/mypy clean; Alembic downgrade/upgrade round-trip; live health `1.3.0`; `pip-audit` clean; relative links and chapter counts checked | 09 Done; 10 next |
 
 | 2026-12-05 | Phase 15 full-course audit remediation | Added `01` REST design Part C + 12 practice hint ladders; added `03` e-commerce schema Part I; added `04` functions/procedures, write skew, full-text, `REPACK`; added `05` migration heads/merge; added `08` TOTP/MFA and OAuth2/OIDC labs; created P0/P1/P2 specs; fixed nav/anchors/decks/counts; structural validation 0 errors | `00`–`09` + `02a` Review |
+| 2026-12-05 | Phase 15 live snippet execution | Ran new SQL against PostgreSQL 19 and new Python against a live scratch database. Fixed a pending-order report sample, `completed_at`/`notes` column drift, and the archive-table NOT NULL mismatch. Verified TOTP, OAuth registration, MFA migration up/down, serializable abort, and `REPACK`. Validator 0 errors, 0 warnings. | Review |
 
 ## Next action
 
 1. Phase 15 remediation is complete in the files; `00`–`09` and `02a` are **Review**, not **Done**.
 2. User verification is the next gate. Review the new `01` Part C, `03` Part I, `04` new topics, `05` migration heads, `08` MFA/OAuth2, and P0/P1/P2 specs.
-3. Run the new SQL/Python snippets on a live database where possible; PowerShell external `.exe` execution remains blocked on this machine.
+3. Live snippet execution is complete (PostgreSQL 19); review the recorded results in `TODO.md` Phase 15d and the verification log above.
 4. After sign-off, move `00`–`09` and `02a` to **Done**, then write `10-caching-jobs-messaging.md` using Template v2.
 5. Complete `TODO.md` Phase 9: code review section in `12`, the optional `dev-containers` tutorial, PowerShell verification for 9a, and freeze M3/M4 acceptance tests before any reference solution.

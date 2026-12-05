@@ -410,7 +410,7 @@ Add a generated search column:
 ALTER TABLE tasks
 ADD COLUMN IF NOT EXISTS search tsvector
 GENERATED ALWAYS AS (
-  to_tsvector('english', coalesce(title, '') || ' ' || coalesce(notes, ''))
+  to_tsvector('english', coalesce(title, '') || ' ' || coalesce(description, ''))
 ) STORED;
 
 CREATE INDEX tasks_search_gin_idx ON tasks USING GIN (search);

@@ -305,7 +305,9 @@ Scope: `00`–`09` plus `02a`. Decision D17: **Option A** — keep the Task API 
 - [x] Local links and anchors resolve
 - [x] Flashcards match TSV IDs/counts
 - [x] Required-topic greps pass (`GraphQL`, `gRPC`, content negotiation, e-commerce DDL, `CREATE PROCEDURE`, write skew, `tsvector`, `REPACK`, TOTP, `alembic merge`)
-- [ ] Re-run the command/evidence checks that do not require blocked PowerShell executables
-  - Structural/content validators passed on 2026-12-05: fences/details, local links/anchors, TSV counts, and required-topic greps. New SQL/Python snippets were not executed against a live database; PowerShell external `.exe` execution remains blocked.
+- [x] Re-run the command/evidence checks that do not require blocked PowerShell executables
+  - 2026-12-05 live PostgreSQL 19 checks passed: `03` Part I all 9 SQL blocks; `04` functions/procedures, full-text/`pg_trgm`, concurrent write-skew (both rows `false`), Serializable abort, and `REPACK (CONCURRENTLY)`; `08` MFA migration up/down, TOTP, and OAuth registration; `alembic heads` is a single head.
+  - Fixed during execution: `03` sample order now inserts as `paid` so revenue/top-product reports return rows; `04` procedure no longer references nonexistent `completed_at`, full-text no longer references nonexistent `notes`, and `tasks_archive` now has the columns the procedure inserts.
+  - Structural/content validators still pass with 0 errors, 0 warnings. PowerShell external `.exe` execution remains blocked, but was not needed for these checks.
 - [x] Update `PROGRESS.md` verification log; set `00`–`09` and `02a` to Review
   - Done 2026-12-05: all chapters set to **Review**; D17 marked completed (Review); verification log updated.
