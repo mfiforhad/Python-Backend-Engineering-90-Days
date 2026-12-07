@@ -85,6 +85,13 @@ Alembic is the **renovation log** for that house. Every structural change — ad
 | **Optimistic locking** | Detect conflicting concurrent writes | `version_id_col` |
 | **CHECK constraint** | DB rule every row must satisfy | `status IN (...)` |
 
+## Analogies
+
+- **Engine vs session** — the engine is the water main; a session is one glass you fill, use, and put down. Do not pass the glass between threads.
+- **Alembic** — a version-control system for the database schema. Each revision is a commit, and `upgrade head` is a checkout of the latest state.
+- **Expand–contract** — widening a bridge one lane at a time instead of closing it. Add the new lane, move traffic, then remove the old one.
+- **N+1 queries** — fetching one box at a time from a warehouse instead of sending one truck with a list.
+
 ## Before you start
 
 You need:
@@ -392,7 +399,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, func
+from sqlalchemy import DateTime, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -409,9 +416,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str | None] = mapped_column(String(100))
-    display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     tasks: Mapped[list["Task"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
 
@@ -435,7 +443,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Index, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -460,7 +468,9 @@ class Task(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="todo", index=True, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )
@@ -491,7 +501,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Text, func
+from sqlalchemy import DateTime, ForeignKey, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -513,7 +523,9 @@ class Comment(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     task: Mapped["Task"] = relationship(back_populates="comments")
     author: Mapped["User"] = relationship()
@@ -703,6 +715,8 @@ INFO  [alembic.autogenerate.compare.tables] Detected added table 'comments'
 Generating .../migrations/versions/0b293180dcaf_create_users_tasks_comments_tables.py ...  done
 ```
 
+Your revision id (the `0b293180dcaf` prefix) is generated from a hash of the migration contents and time; the ids in the rest of this chapter come from the reference run. Compare file names and `down_revision` links by role, not by exact id.
+
 ### C.4 Review the migration — never skip this
 
 `--autogenerate` is a **draft**, not gospel. Open the new file in `migrations/versions/` and read it. A correct one looks like:
@@ -715,9 +729,8 @@ def upgrade() -> None:
         sa.Column("email", sa.String(length=255), nullable=False),
         sa.Column("hashed_password", sa.String(length=255), nullable=False),
         sa.Column("full_name", sa.String(length=100), nullable=True),
-        sa.Column("display_name", sa.String(length=100), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
-        sa.Column("created_at", sa.DateTime(), server_default=sa.text("now()"), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index(op.f("ix_users_email"), "users", ["email"], unique=True)
@@ -726,7 +739,7 @@ def upgrade() -> None:
 
 Checklist before applying:
 
-- [ ] Column types match your intent (`UUID`, `String(255)`, `Text`, `Boolean`, `DateTime`).
+- [ ] Column types match your intent (`UUID`, `String(255)`, `Text`, `Boolean`, `DateTime(timezone=True)`).
 - [ ] Nullability is right (`nullable=False` where required).
 - [ ] Defaults are present (`server_default=sa.text('now()')`).
 - [ ] Indexes and unique constraints are there.
@@ -791,25 +804,29 @@ uv run alembic heads       # latest revision(s)
 <base> -> 0b293180dcaf (head), create users tasks comments tables
 ```
 
-### C.7 Two developers, two heads
+### C.7 Two developers, two heads (scenario)
 
 A migration branch happens when two branches both create a migration from the same parent. Alembic now has two heads, and `alembic upgrade head` fails because “head” is ambiguous.
 
-Diagnose:
+The `sqlalchemy-lab` chain is linear, so you will not see two heads by running the lab as written. This section is a **scenario you must recognize**, not a lab step. To practise, use a throwaway copy of the repo: create a revision on a branch, then create a second revision from the same parent (or copy the migration file and point its `down_revision` at the shared parent with a new `revision` id).
 
-RUN IN: PowerShell (from `task-api`)
+Diagnose from the project root (`sqlalchemy-lab`):
 
-```powershell
-alembic heads
-alembic history --verbose
+RUN IN: Any shell (from `sqlalchemy-lab`)
+
+```bash
+uv run alembic heads
+uv run alembic history --verbose
 ```
 
-`EXPECTED:` two revision ids marked `(head)`. Compare them with `alembic history` and find their common ancestor.
+`EXPECTED` (the shape, not these exact ids): two lines that each end in `(head)`. Compare them with `alembic history` and find their common ancestor.
 
 Merge the branches with a merge revision:
 
-```powershell
-alembic merge -m "merge task tags and priorities" <rev_a> <rev_b>
+RUN IN: Any shell (from `sqlalchemy-lab`)
+
+```bash
+uv run alembic merge -m "merge parallel task migrations" <rev_a> <rev_b>
 ```
 
 `EXPECTED:` a new revision whose `down_revision` is a tuple of both parents. Review the generated file; a merge revision normally has empty `upgrade()` and `downgrade()` because it only joins the graph.
@@ -829,7 +846,7 @@ Rules:
 - [ ] `alembic downgrade -1` then `upgrade head` works cleanly.
 - [ ] You inspected the migration file before applying it.
 - [ ] You can explain why the `downgrade()` order is the reverse of `upgrade()`.
-- [ ] You can diagnose two heads and merge them with `alembic merge`.
+- [ ] You can explain how to diagnose two heads and merge them with `alembic merge`.
 
 ### Active recall — Part C
 
@@ -916,7 +933,7 @@ def seed() -> None:
         session.execute(text("TRUNCATE comments, tasks, users RESTART IDENTITY CASCADE"))
         for uid, email, name in USERS:
             session.add(User(id=UUID(uid), email=email, hashed_password="x" * 10,
-                             full_name=name, display_name=name.split()[0], is_active=True))
+                             full_name=name, is_active=True))
         session.flush()
         for tid, owner, title, desc, status in TASKS:
             session.add(Task(id=UUID(tid), owner_id=UUID(owner), title=title,
@@ -1184,12 +1201,12 @@ The `(created_at, id)` tuple is the cursor. `id` breaks ties when timestamps col
 
 ## Part E — Expand → migrate → contract
 
-This is how professionals change a schema on a **live** table without downtime. We rename `users.full_name` into a new `display_name` in three safe steps.
+This is how professionals change a schema on a **live** table without downtime. We add `users.display_name` alongside `full_name` in three safe steps; the old column is retired in a later release, after no code reads it.
 
 ```mermaid
 flowchart LR
     E[1. EXPAND<br/>add nullable column<br/>app writes to old + new] --> M[2. MIGRATE<br/>backfill in batches<br/>old data copied to new]
-    M --> C[3. CONTRACT<br/>enforce NOT NULL<br/>drop old column, app reads new]
+    M --> C[3. CONTRACT<br/>enforce NOT NULL<br/>app reads new; drop old later]
 ```
 
 ### E.1 Expand — add a nullable column
@@ -1223,7 +1240,7 @@ Between deploy and backfill, the app should write **both** `full_name` and `disp
 
 Do not backfill millions of rows in one statement (long locks, huge transactions). Update in **batches** until none remain:
 
-`migrations/versions/…_backfill_display_name_from_email.py`:
+`migrations/versions/…_backfill_display_name.py`:
 
 ```python
 def upgrade() -> None:
@@ -1234,7 +1251,7 @@ def upgrade() -> None:
             sa.text(
                 """
                 UPDATE users
-                SET display_name = split_part(email, '@', 1)
+                SET display_name = COALESCE(full_name, split_part(email, '@', 1))
                 WHERE display_name IS NULL
                 AND id IN (
                     SELECT id FROM users
@@ -1261,7 +1278,7 @@ uv run alembic upgrade head
 `EXPECTED:`
 
 ```text
-INFO  [alembic.runtime.migration] Running upgrade 1586ffbcff99 -> 40fbcc91d2de, backfill display_name from email
+INFO  [alembic.runtime.migration] Running upgrade 1586ffbcff99 -> 40fbcc91d2de, backfill display_name
 ```
 
 Verify the data was copied correctly:
@@ -1270,19 +1287,19 @@ Verify the data was copied correctly:
 docker compose exec db psql -U app -d app -c "SELECT email, display_name FROM users ORDER BY email;"
 ```
 
-`EXPECTED` (each `display_name` is the part before `@`):
+`EXPECTED` (the seed has `full_name`, so it is copied; only a row with a `NULL` `full_name` falls back to the email prefix):
 
 ```text
         email         |  display_name
 ----------------------+----------------
- alice@example.com    | alice
- bob@example.com      | bob
- carol@example.com    | carol
+ alice@example.com    | Alice Johnson
+ bob@example.com      | Bob Smith
+ carol@example.com    | Carol Lee
 ```
 
-### E.3 Contract — enforce and clean up
+### E.3 Contract — enforce `NOT NULL`
 
-Only when every row has a value can you make the column `NOT NULL`:
+Only when every row has a value can you make the column `NOT NULL`. Dropping `full_name` is deliberately a later deploy, after every code path reads `display_name`:
 
 `migrations/versions/…_make_display_name_not_null.py`:
 
@@ -1326,12 +1343,12 @@ uv run alembic history
 
 ```text
 40fbcc91d2de -> 2f4c78e13aeb (head), make display_name not null
-1586ffbcff99 -> 40fbcc91d2de, backfill display_name from email
+1586ffbcff99 -> 40fbcc91d2de, backfill display_name
 0b293180dcaf -> 1586ffbcff99, add display_name nullable
 <base> -> 0b293180dcaf, create users tasks comments tables
 ```
 
-Finally, update the model so it matches the database (`display_name: Mapped[str] = mapped_column(String(100), nullable=False)` — it is already in the `User` model above). This sync step matters: **the model must reflect reality** or you get confusing runtime errors.
+Finally, update the model so it matches the database by adding `display_name: Mapped[str] = mapped_column(String(100), nullable=False)` to `User` next to the existing `full_name`. This sync step matters: **the model must reflect reality** or you get confusing runtime errors. Drop `full_name` from the model and database in a later release, once no code reads it.
 
 ### E.4 Why review for locks
 
@@ -1344,10 +1361,10 @@ Finally, update the model so it matches the database (`display_name: Mapped[str]
 
 ### Checkpoint E
 
-- [ ] Three migrations exist and all applied (`alembic history` shows them).
+- [ ] The three expand–contract migrations are applied (`alembic history` shows the full chain).
 - [ ] `display_name` is `NOT NULL` in `psql`.
 - [ ] Old rows got backfilled correctly.
-- [ ] You can explain why the column was added nullable first.
+- [ ] You can explain why the column was added nullable first, and why dropping `full_name` waits for a later deploy.
 
 ### Active recall — Part E
 
@@ -1599,15 +1616,15 @@ uv run python -m app.main
 
 ### 2. `Target database is not up to date` (autogenerate)
 
-You tried to generate a migration while a previous one is not applied, or you deleted a revision file that the DB still references.
+Autogenerate compares your models with the live database, and the database is not at `head` — or its `alembic_version` row points at a revision file you deleted.
 
-**Fix:** apply what exists, or stamp/reset deliberately:
+**Fix:** apply the pending migrations first:
 
 ```bash
 uv run alembic upgrade head
-# if you deleted an unapplied revision, also delete its row safely by re-running:
-uv run alembic current
 ```
+
+If you deleted a revision file that the database still records, repair it deliberately: inspect `SELECT * FROM alembic_version;`, then restore the file or `alembic stamp <known-good-revision>`. Do not edit `alembic_version` by hand without a backup.
 
 ### 3. Empty autogenerate migration (only `pass`)
 
@@ -1658,7 +1675,7 @@ A partial index has a `WHERE` clause. Drop the existing `ix_users_email` unique 
 
 <details>
 <summary>Hint 2 — specific approach</summary>
-In a migration: `op.add_column("users", sa.Column("deleted_at", sa.DateTime(), nullable=True))`, `op.drop_index("ix_users_email", table_name="users")`, then `op.create_index("uq_users_email_active", "users", ["email"], unique=True, postgresql_where=sa.text("deleted_at IS NULL"))`.
+In a migration: `op.add_column("users", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True))`, `op.drop_index("ix_users_email", table_name="users")`, then `op.create_index("uq_users_email_active", "users", ["email"], unique=True, postgresql_where=sa.text("deleted_at IS NULL"))`.
 </details>
 
 <details>
@@ -2117,9 +2134,9 @@ Answer with the book closed.
 9. `OFFSET` scans and discards rows (slower with depth) and can skip/duplicate rows when data changes; keyset seeks directly from the last cursor and is stable.
 10. After a commit, default expiry forces reloads and can raise `DetachedInstanceError`; keeping values usable post-commit suits building responses.
 11. `select(Task).options(selectinload(Task.comments)).order_by(Task.created_at.desc())`.
-12. `op.add_column("tasks", sa.Column("due_at", sa.DateTime(), nullable=True))`.
+12. `op.add_column("tasks", sa.Column("due_at", sa.DateTime(timezone=True), nullable=True))`.
 13. Loop `conn.execute(text("UPDATE ... WHERE id IN (SELECT ... LIMIT :b)").bindparams(b=10000))` until `rowcount == 0`.
-14. Deploy 1: add nullable column + dual-write. Deploy 2: batched backfill. Deploy 3: enforce `NOT NULL` and drop the old column. Review each for locks.
+14. Deploy 1: add nullable column + dual-write. Deploy 2: batched backfill. Deploy 3: enforce `NOT NULL`. Deploy 4 (later): drop the old column once no code reads it. Review each for locks.
 15. Optimistic locking via a `version` column (`version_id_col`); the losing write raises `StaleDataError`.
 16. It is a numbered list of changes to the database's structure, so anyone can replay them to get the same structure — like instructions to rebuild a LEGO model step by step.
 
@@ -2156,7 +2173,7 @@ Deck export: [`book/revision/05-python-sqlalchemy-alembic.tsv`](revision/05-pyth
 | 7 | How do you filter NULL? | `column.is_(None)`. |
 | 8 | What does Alembic track? | Applied migrations in the `alembic_version` table. |
 | 9 | Why review `--autogenerate`? | It is a draft and misses renames/enums/some constraints. |
-| 10 | Three phases of expand–contract? | Expand (nullable add), migrate (backfill), contract (enforce + drop old). |
+| 10 | Three phases of expand–contract? | Expand (nullable add), migrate (backfill), contract (enforce `NOT NULL`; drop the old column in a later release). |
 | 11 | Why backfill in batches? | To avoid long locks and huge transactions on large tables. |
 | 12 | What is keyset pagination? | Paging by the last `(created_at, id)` cursor instead of `OFFSET`. |
 | 13 | What does `expire_on_commit=False` do? | Keeps loaded values usable after commit; avoids reloads/`DetachedInstanceError`. |
@@ -2233,7 +2250,9 @@ class Thing(Base):
     __tablename__ = "things"
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 ```
 
 ### Migration pattern
@@ -2255,7 +2274,7 @@ You built a complete Python data layer:
 - Configured a `uv` project with SQLAlchemy 2.0, Alembic, and a production-ready connection pool.
 - Modeled `User`, `Task`, and `Comment` with `Mapped`/`mapped_column`, real foreign keys, indexes, and soft delete.
 - Generated, **reviewed**, applied, and rolled back Alembic migrations.
-- Diagnosed multiple migration heads and merged them with `alembic merge`.
+- Can explain how multiple migration heads arise and the `alembic merge` path that joins them.
 - Wrote 2.0-style `select()` queries and fixed the N+1 problem with eager loading.
 - Wrapped queries in a repository with a context manager and added keyset pagination.
 - Executed a three-step **expand → migrate → contract** change on a live-style table.

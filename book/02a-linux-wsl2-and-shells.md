@@ -131,6 +131,18 @@ graph TD
 - [ ] You can open a Bash prompt with `wsl`.
 - [ ] You understand the Windows ↔ Linux filesystem boundary.
 
+## Production considerations (Part A)
+
+- Production runs on Linux servers, not WSL. WSL is a local development mirror; keep it on the same Ubuntu LTS release as the servers and pin the version in your notes.
+- Provision WSL, packages, and dotfiles with a script or Ansible so a new machine is reproducible, not hand-built.
+- Treat the Windows host and the Linux VM as separate machines with separate trust boundaries.
+
+## Security notes (Part A)
+
+- Patch both Windows and the WSL distribution; a stale kernel is still a stale kernel.
+- Do not mount secrets, private keys, or production credentials under `/mnt/c`; the Windows filesystem is shared with other Windows processes.
+- Do not enable passwordless `sudo` on a shared machine; use a per-user account and document any sudoers change.
+
 ### Active recall — Part A
 
 Answer with the book closed.
@@ -274,6 +286,18 @@ A process is a running program with a PID. A signal is a message sent to a proce
 - [ ] You can find a process and stop it gracefully with `SIGTERM`.
 - [ ] You can explain why `0.0.0.0` and `127.0.0.1` are different.
 
+## Production considerations (Part B)
+
+- Encode ownership and permissions in infrastructure-as-code or a provisioning script; manual `chmod` does not survive a rebuild.
+- Run services as dedicated, unprivileged users, never as `root`, and set a restrictive `umask` in the service unit.
+- Use ACLs only when the basic user/group/other model cannot express the rule, and document them.
+
+## Security notes (Part B)
+
+- Least privilege: `600` for private keys and secrets, `700` for private directories, no world-writable files.
+- Audit `setuid`/`setgid` binaries and avoid custom ones; they are a common escalation path.
+- Remember that `chmod` and `chown` require ownership or root; do not hand out `sudo chmod` as a fix.
+
 ### Active recall — Part B
 
 Answer with the book closed.
@@ -376,6 +400,18 @@ sequenceDiagram
 - [ ] Public key added to GitHub.
 - [ ] `ssh -T git@github.com` succeeds.
 - [ ] You can explain the agent's role.
+
+## Production considerations (Part C)
+
+- Provision host keys per environment from config management or short-lived certificates, and keep an inventory with owners and expiry.
+- Prefer SSH certificates or hardware-backed keys over long-lived copied keys.
+- Disable password authentication on servers and restrict `authorized_keys` entries with `from=` and `command=` where possible.
+
+## Security notes (Part C)
+
+- Generate a passphrase-protected `ed25519` key; never commit or paste the private key.
+- Treat a leaked private key as compromised: rotate it, remove it from `authorized_keys`, and check auth logs.
+- Do not forward `ssh-agent` to untrusted hosts; an agent socket is a key you cannot see being used.
 
 ### Active recall — Part C
 
@@ -576,6 +612,18 @@ Permissions across boundaries are also different:
 - [ ] You can redirect stdout and stderr, and explain why `2>&1` works.
 - [ ] You can prevent CRLF failures with `.gitattributes`.
 
+## Production considerations (Part D)
+
+- Keep scripts in version control, start them with `set -euo pipefail`, and run `shellcheck` in CI.
+- Make scripts idempotent: safe to re-run after a partial failure.
+- Send diagnostics to `stderr`, keep machine-readable output on `stdout`, and log enough context to reproduce a failure.
+
+## Security notes (Part D)
+
+- Quote every variable expansion unless word splitting is intended.
+- Avoid `eval`, and validate or allowlist any input that reaches a command.
+- Do not put secrets in command-line arguments or debug output; use environment variables or a secret store, and set a restrictive `umask`.
+
 ### Active recall — Part D
 
 Answer with the book closed.
@@ -619,6 +667,18 @@ Answer with the book closed.
 | `bash: script.sh: /bin/bash^M: bad interpreter` | Windows line endings (CRLF) | `sed -i 's/\r$//' script.sh` or configure Git `core.autocrlf=input` |
 | `No such file or directory` for `~/projects` | Directory doesn't exist | `mkdir -p ~/projects` |
 | `ssh-agent: command not found` | OpenSSH not installed | `sudo apt update && sudo apt install openssh-client` |
+
+## Production considerations (Part E)
+
+- Capture the full error, command, and exit code in logs so the fix is reproducible; "it broke" is not a diagnosis.
+- Automate the common fixes with linting, CI, and pre-commit hooks instead of relying on memory.
+- Keep a short runbook of environment-specific errors (Docker not running, wrong port, CRLF) so on-call does not rediscover them.
+
+## Security notes (Part E)
+
+- Error messages shown to users must not leak filesystem paths, SQL, secrets, or stack traces.
+- Sanitize logs; redact tokens, passwords, and connection strings before they reach a log aggregator.
+- If an error exposed a private key or secret, rotate it immediately rather than only fixing the symptom.
 
 ---
 

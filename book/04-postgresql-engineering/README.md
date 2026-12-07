@@ -97,7 +97,7 @@ You need:
 ## Version baseline and compatibility
 
 - **Primary baseline:** PostgreSQL 19, using the `postgres:19` Docker image.
-- **Compatibility floor:** PostgreSQL 16. The only feature difference used in this chapter is `uuidv7()`, which requires PostgreSQL 18+; on 16 use `gen_random_uuid()`.
+- **Compatibility floor:** PostgreSQL 16, with two exceptions. `uuidv7()` requires PostgreSQL 18+ (on 16 use `gen_random_uuid()`), and `REPACK (CONCURRENTLY)` in the operations chapter is PostgreSQL 19 only (on earlier versions use the `pg_repack` extension or `VACUUM FULL`).
 - **Native fallback:** install PostgreSQL 19 if a reliable Windows `winget` package exists; otherwise use PostgreSQL 17 and label it as a fallback, not as equivalent to the baseline.
 - **Upgrading an existing lab:** PostgreSQL data directories are version-specific. If you previously ran the 16 image, run `docker compose down -v` before starting 19. That deletes the lab database; re-run the chapter 03 seed and `sql/04-lab.sql`.
 
@@ -242,25 +242,6 @@ Use this before you ship a database-backed feature.
 | **Connection pooler** | Many app instances and short transactions. | Long transactions or session state in transaction mode. |
 | **Partitioning** | Very large tables with a natural partition key. | Small tables; premature complexity. |
 
-## What just happened
-
-You turned the `taskapi` schema into an engineered database:
-
-- You added lab columns, 100,000 rows, an audit table, a category tree, and a job queue.
-- You measured a query with `EXPLAIN` and watched a partial index remove a 40,000-row sort.
-- You added composite, covering, expression, GIN, and BRIN indexes and learned when each is appropriate.
-- You added full-text search with `tsvector`, `ts_rank`, and `pg_trgm`.
-- You reproduced a lost update, write skew, a serialization failure, and a deadlock.
-- You fixed them with `FOR UPDATE`, retry logic, and consistent lock ordering.
-- You used `SKIP LOCKED` for a worker queue.
-- You prevented double bookings with an exclusion constraint.
-- You enforced a balanced ledger with a deferred constraint trigger.
-- You created least-privilege roles and an RLS policy.
-- You ran the operational queries that answer "what is slow?" and "what is blocked?"
-- You wrote functions and procedures, backed up and restored the database, and reclaimed bloat with `REPACK (CONCURRENTLY)`.
-
-This is the difference between "it works on my machine" and "it works when 100 users hit it at once."
-
 ## Active recall
 
 Answer with the book closed. Then check.
@@ -307,9 +288,23 @@ Total connections = `pool_size_per_instance * number_of_instances + admin_connec
 
 </details>
 
+## Spaced repetition
+
+Use this schedule across all five files.
+
+| Day | Review task |
+|---|---|
+| **Day 1** | Re-run the status query before/after `tasks_status_created_idx`. Explain why the sort disappeared. |
+| **Day 3** | Reproduce the lost update and fix it with `FOR UPDATE`. Explain the difference from optimistic locking. |
+| **Day 7** | Reproduce the deadlock. Fix it with consistent lock ordering. Read the PostgreSQL locking docs. |
+| **Day 14** | Enable RLS, test as a non-superuser, and explain why `app` (superuser) bypasses it. |
+| **Day 21** | Run `pg_stat_statements` and `pg_stat_activity` on the lab. Find one query to improve. |
+| **Day 30** | Take a backup, restore it into a scratch database, and verify row counts. |
+| **Day 60** | Design indexes for a new query. Predict the plan before running `EXPLAIN`. |
+
 ## Flashcards
 
-Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), 63 cards total (`04-00-001`–`04-00-012`, `04-01-001`–`04-01-013`, `04-02-001`–`04-02-012`, `04-03-001`–`04-03-014`, `04-04-001`–`04-04-012`). The table below is a 24-card chapter summary.
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), 66 cards total (`04-00-001`–`04-00-012`, `04-01-001`–`04-01-013`, `04-02-001`–`04-02-014`, `04-03-001`–`04-03-014`, `04-04-001`–`04-04-013`). The table below is a 24-card chapter summary.
 
 | # | Front | Back |
 |---|---|---|
@@ -337,20 +332,6 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | 22 | What does `pg_stat_activity` show? | Live sessions: state, wait event, query age, query text. |
 | 23 | What does `ANALYZE` do? | Refreshes planner statistics; run after bulk load. |
 | 24 | What does `REINDEX CONCURRENTLY` do? | Rebuilds an index without blocking writes. |
-
-## Spaced repetition
-
-Use this schedule across all five files.
-
-| Day | Review task |
-|---|---|
-| **Day 1** | Re-run the status query before/after `tasks_status_created_idx`. Explain why the sort disappeared. |
-| **Day 3** | Reproduce the lost update and fix it with `FOR UPDATE`. Explain the difference from optimistic locking. |
-| **Day 7** | Reproduce the deadlock. Fix it with consistent lock ordering. Read the PostgreSQL locking docs. |
-| **Day 14** | Enable RLS, test as a non-superuser, and explain why `app` (superuser) bypasses it. |
-| **Day 21** | Run `pg_stat_statements` and `pg_stat_activity` on the lab. Find one query to improve. |
-| **Day 30** | Take a backup, restore it into a scratch database, and verify row counts. |
-| **Day 60** | Design indexes for a new query. Predict the plan before running `EXPLAIN`. |
 
 ## Quick reference
 
@@ -383,6 +364,31 @@ Use this schedule across all five files.
 | Enable RLS | `ALTER TABLE t ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON t USING (tenant_id = current_setting('app.tenant_id',true)::uuid) WITH CHECK (...)` |
 | Set tenant | `SET LOCAL app.tenant_id = '...';` |
 
+## What just happened
+
+You turned the `taskapi` schema into an engineered database:
+
+- You added lab columns, 100,000 rows, an audit table, a category tree, and a job queue.
+- You measured a query with `EXPLAIN` and watched a partial index remove a 40,000-row sort.
+- You added composite, covering, expression, GIN, and BRIN indexes and learned when each is appropriate.
+- You added full-text search with `tsvector`, `ts_rank`, and `pg_trgm`.
+- You reproduced a lost update, write skew, a serialization failure, and a deadlock.
+- You fixed them with `FOR UPDATE`, retry logic, and consistent lock ordering.
+- You used `SKIP LOCKED` for a worker queue.
+- You prevented double bookings with an exclusion constraint.
+- You enforced a balanced ledger with a deferred constraint trigger.
+- You created least-privilege roles and an RLS policy.
+- You ran the operational queries that answer "what is slow?" and "what is blocked?"
+- You wrote functions and procedures, backed up and restored the database, and reclaimed bloat with `REPACK (CONCURRENTLY)`.
+
+This is the difference between "it works on my machine" and "it works when 100 users hit it at once."
+
+## Next
+
+Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic.md) (Done).
+
+You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely. The indexes and constraints you built here become part of the application's model.
+
 ## Resources
 
 | Resource | What it teaches | Difficulty |
@@ -402,9 +408,3 @@ Use this schedule across all five files.
 | [pgtune](https://pgtune.leopard.in.ua/) | Starting configuration for your hardware | Intermediate |
 | [PgBouncer](https://www.pgbouncer.org/) | Connection pooling modes and setup | Intermediate–Advanced |
 | [pg_repack](https://reorg.github.io/pg_repack/) | Online table and index rebuilds | Advanced |
-
-## Next
-
-Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic.md) (Done).
-
-You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely. The indexes and constraints you built here become part of the application's model.

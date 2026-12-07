@@ -407,6 +407,7 @@ Rules:
 - Statuses: **Planned → Draft → Testing → Review → Done.**
 - Update the status table, per-chapter checklist, pending-verification queue, and verification log after each session.
 - Do not mark a chapter **Done** until it passes section 14.
+- A post-review remediation that finds blockers returns the affected chapters to **Review**, gets its own numbered phase in `TODO.md`, and is recorded in the `PROGRESS.md` Decision log.
 - Decisions are recorded in the `PROGRESS.md` Decision log.
 
 ## 21. Retrofit plan: Template v1 → v2 for chapters `00`–`04`
@@ -431,3 +432,4 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 6. Keep `05-python-sqlalchemy-alembic.md` (Done, Template v2), `06-fastapi-fundamentals.md`, and `07-professional-fastapi.md` in sync with any cross-chapter changes.
 7. Update `PROGRESS.md` tracker after each step.
 8. **Curriculum additions (2026-12-01):** The `02` Makefile/Taskfile section and exercise are done. Remaining: code-review section in `12`, optional `dev-containers` tutorial linked from `13`, PowerShell verification for 9a, and the M3/M4 acceptance-test freeze. Tracked in `TODO.md` Phase 9. Write chapter prose only when that chapter's turn comes, and verify every command.
+9. **Deep review (2026-12-06) — closed:** the review found blockers in `03` Part I (re-runnability), `05` migrations (`display_name` timeline, two-heads demo), and `08` MFA/OAuth2 (TOTP replay, Authlib session), plus important template/consistency gaps. `TODO.md` Phase 16a–16c landed and 16d re-verified (structural checks pass; `03` I.9 ran twice on PostgreSQL 19). `00`–`09` and `02a` are **Done**; the tracker is on **Stage 4**, starting with `10-caching-jobs-messaging.md`.

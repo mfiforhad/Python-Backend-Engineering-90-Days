@@ -1646,6 +1646,17 @@ The stronger design is an outbox: write the task and an outbox row in one transa
 19. Why can retries make an outage worse?
 20. When is async the wrong choice?
 
+## Spaced repetition
+
+| Day | Review |
+|---|---|
+| 1 | Event loop, `await`, concurrency vs parallelism; re-run the blocking demo |
+| 3 | Convert one sync query and explain each `await`; review the timezone error |
+| 7 | Rebuild the integration endpoint from memory; add a semaphore |
+| 14 | Explain the GIL, thread pool, and process pool without notes; run the suite |
+| 30 | Load-test `/integrations/status` and explain the p95; review cancellation |
+| Day 60 | Design a durable version of the import worker; compare with Chapter 10 |
+
 ## Flashcards
 
 Deck export: [`book/revision/09-async-python-concurrency.tsv`](revision/09-async-python-concurrency.tsv), cards `09-001` to `09-025`.
@@ -1677,17 +1688,6 @@ Deck export: [`book/revision/09-async-python-concurrency.tsv`](revision/09-async
 | 09-023 | `NullPool` | No connection reuse; used for cross-loop tests |
 | 09-024 | Outbox | Transactional row that a worker later delivers |
 | 09-025 | Backpressure | Slowing producers when consumers are saturated |
-
-## Spaced repetition
-
-| Day | Review |
-|---|---|
-| 1 | Event loop, `await`, concurrency vs parallelism; re-run the blocking demo |
-| 3 | Convert one sync query and explain each `await`; review the timezone error |
-| 7 | Rebuild the integration endpoint from memory; add a semaphore |
-| 14 | Explain the GIL, thread pool, and process pool without notes; run the suite |
-| 30 | Load-test `/integrations/status` and explain the p95; review cancellation |
-| 60 | Design a durable version of the import worker; compare with Chapter 10 |
 
 ## Quick reference
 

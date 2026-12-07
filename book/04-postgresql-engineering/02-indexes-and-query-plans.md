@@ -38,6 +38,8 @@ Two analogies:
 | **Visibility map** | A map that records which pages contain only visible rows; `VACUUM` updates it. |
 | **`work_mem`** | Memory available to a sort or hash operation before it spills to disk. |
 | **`CREATE INDEX CONCURRENTLY`** | Build an index without blocking reads and writes for the whole build. |
+| **Skip scan** | PostgreSQL 18+ B-tree optimization that can use a trailing column when the leading column has few distinct values. |
+| **`pg_trgm`** | Extension for fuzzy and substring matching with trigram GIN or GiST indexes. |
 
 ## Before you start
 
@@ -413,7 +415,7 @@ GENERATED ALWAYS AS (
   to_tsvector('english', coalesce(title, '') || ' ' || coalesce(description, ''))
 ) STORED;
 
-CREATE INDEX tasks_search_gin_idx ON tasks USING GIN (search);
+CREATE INDEX IF NOT EXISTS tasks_search_gin_idx ON tasks USING GIN (search);
 ```
 
 Query with `websearch_to_tsquery`:
@@ -434,7 +436,7 @@ For typo-tolerant search, add `pg_trgm`:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE INDEX tasks_title_trgm_idx ON tasks USING GIN (title gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS tasks_title_trgm_idx ON tasks USING GIN (title gin_trgm_ops);
 
 SELECT id, title
 FROM tasks
@@ -1180,9 +1182,23 @@ Reading a few rows sequentially is cheaper than walking an index. The planner ch
 
 </details>
 
+<details>
+<summary>7. What is a B-tree skip scan?</summary>
+
+A PostgreSQL 18+ optimization that can use a non-leading column when the leading column has few distinct values, instead of scanning every combination or falling back to a sequential scan. It is not a guarantee; check the plan.
+
+</details>
+
+<details>
+<summary>8. When do you use `pg_trgm` instead of full-text search?</summary>
+
+Use `pg_trgm` for substring and typo-tolerant matching (`ILIKE '%postgre%'`, similarity ranking). Use full-text search for word matching, stemming, and relevance ranking.
+
+</details>
+
 ## Flashcards
 
-Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-02-001` to `04-02-012`.
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-02-001` to `04-02-014`.
 
 | # | Front | Back |
 |---|---|---|

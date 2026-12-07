@@ -1938,6 +1938,8 @@ psql -h localhost -p 5433 -U app -d shop
 
 `EXPECTED:` the `shop=#` prompt.
 
+> **Starting over?** If `shop` already exists, connect to `app` and run `DROP DATABASE shop;`, then create it again. You cannot drop the database you are currently connected to. `DROP DATABASE` permanently deletes it; use it only for your learning database. Steps I.4–I.8 are one-time setup; re-running them without a reset fails on the existing objects.
+
 ### I.4 Types and enums
 
 RUN IN: psql
@@ -2019,7 +2021,7 @@ CREATE TABLE orders (
 );
 
 CREATE TABLE order_items (
-  order_id          uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  order_id          uuid NOT NULL REFERENCES orders(id),
   product_id        uuid NOT NULL REFERENCES products(id),
   quantity          integer NOT NULL CHECK (quantity > 0),
   unit_price_cents  integer NOT NULL CHECK (unit_price_cents > 0),
@@ -2028,7 +2030,7 @@ CREATE TABLE order_items (
 
 CREATE TABLE payments (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_id       uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  order_id       uuid NOT NULL REFERENCES orders(id),
   provider       text NOT NULL,
   provider_ref   text NOT NULL,
   amount_cents   integer NOT NULL CHECK (amount_cents > 0),
@@ -2039,6 +2041,10 @@ CREATE TABLE payments (
 ```
 
 `order_items` uses a composite primary key because a product appears at most once per order. If the business allows the same product with different options, add an `options` column to the key or introduce a line-item id.
+
+Both foreign keys deliberately have **no** `ON DELETE CASCADE`. Orders, line items, and payments are financial history; deleting an order would silently erase revenue and audit evidence. Correct orders instead of deleting them: use a `cancelled`/`refunded` status and keep the rows. The `order_items` and `payments` rows also block deleting a `products` or `customers` row that still has history.
+
+The order total is **derived**, not stored: `sum(order_items.quantity * order_items.unit_price_cents)` for the order. The checkout transaction must write a `payments` row whose `amount_cents` equals that sum, and reconciliation should flag any order where the two disagree.
 
 The `shipping_address_id` foreign key does not prove the address belongs to the order's customer. Enforce that in the checkout service, or add a unique constraint on `addresses (customer_id, id)` plus a composite foreign key `(customer_id, shipping_address_id)` to `addresses(customer_id, id)`.
 
@@ -2092,30 +2098,44 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO inventory (product_id, quantity)
 VALUES ('00000000-0000-0000-0000-000000000301', 10)
-ON CONFLICT (product_id) DO UPDATE SET quantity = 10;
+ON CONFLICT (product_id) DO NOTHING;
 
 BEGIN;
 
-INSERT INTO orders (id, customer_id, shipping_address_id, status)
-VALUES ('00000000-0000-0000-0000-000000000201',
-        '00000000-0000-0000-0000-000000000001',
-        '00000000-0000-0000-0000-000000000101',
-        'paid');
-
-INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
-VALUES ('00000000-0000-0000-0000-000000000201',
-        '00000000-0000-0000-0000-000000000301', 2, 1999);
-
-UPDATE inventory
-SET quantity = quantity - 2, updated_at = now()
-WHERE product_id = '00000000-0000-0000-0000-000000000301'
-  AND quantity >= 2;
+WITH new_order AS (
+    INSERT INTO orders (id, customer_id, shipping_address_id, status)
+    VALUES ('00000000-0000-0000-0000-000000000201',
+            '00000000-0000-0000-0000-000000000001',
+            '00000000-0000-0000-0000-000000000101',
+            'paid')
+    ON CONFLICT (id) DO NOTHING
+    RETURNING id
+),
+new_items AS (
+    INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
+    SELECT id, '00000000-0000-0000-0000-000000000301', 2, 1999
+    FROM new_order
+    ON CONFLICT (order_id, product_id) DO NOTHING
+    RETURNING product_id, quantity
+),
+new_payment AS (
+    INSERT INTO payments (id, order_id, provider, provider_ref, amount_cents, status)
+    SELECT '00000000-0000-0000-0000-000000000401', id, 'stub', 'stub-000000000201', 3998, 'captured'
+    FROM new_order
+    ON CONFLICT (provider, provider_ref) DO NOTHING
+    RETURNING order_id
+)
+UPDATE inventory i
+SET quantity = i.quantity - ni.quantity, updated_at = now()
+FROM new_items ni
+WHERE i.product_id = ni.product_id
+  AND i.quantity >= ni.quantity;
 
 -- If the UPDATE reports 0 rows, ROLLBACK; the item is out of stock.
 COMMIT;
 ```
 
-In application code, check the `UPDATE` row count and roll back when it is zero. Do not read quantity, subtract in Python, and write it back; two concurrent buyers can both pass the check.
+In application code, check the `UPDATE` row count and roll back when it is zero **and** the order was newly inserted. On a replay, `new_order` is empty, so the `UPDATE` reports 0 rows even though the order already exists; treat that as an idempotent replay and return the existing order instead of reporting "out of stock". Do not read quantity, subtract in Python, and write it back; two concurrent buyers can both pass the check.
 
 ### I.10 Report queries
 
@@ -2167,6 +2187,18 @@ Create `docs/ecommerce-schema.md` with:
 - The reporting queries and their expected filters.
 
 `EXPECTED:` a document a new engineer can read before changing the schema. If an invariant is not written down, it will be broken.
+
+### I.12 Practice
+
+Extend the schema and prove each choice:
+
+1. **Carts.** Add `carts` (one per customer) and `cart_items` (one row per product per cart, positive quantity with a cap). Decide whether a cart line stores a price snapshot and justify the answer against checkout behavior.
+2. **Audit.** Add `audit_events (id, actor_id, action, entity, entity_id, before jsonb, after jsonb, created_at)` and index the lookups you would actually run. Write one `INSERT` for a price change.
+3. **Refunds.** Add a `refunds` table tied to a captured payment. Write the two statements that record a full refund without deleting or editing the original payment row.
+4. **Active products.** Add a partial index that serves `WHERE active` catalog listings, and explain why a full index is worse.
+5. **Reconciliation.** Write a query that returns orders whose captured payment total differs from `sum(quantity * unit_price_cents)`.
+
+Acceptance: each change has a written invariant, the DDL enforces what it can, and the queries run on PostgreSQL 19.
 
 ### Checkpoint I
 

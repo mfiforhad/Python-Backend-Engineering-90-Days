@@ -36,6 +36,8 @@ id	source	front	back
 04-02-010	02-indexes-and-query-plans.md	Is a Seq Scan always bad?	No. It is often correct for small tables or when most rows are needed.
 04-02-011	02-indexes-and-query-plans.md	What does a high Rows Removed by Filter suggest?	The index or statistics are not selective enough for the predicate.
 04-02-012	02-indexes-and-query-plans.md	Why does an index-only scan show Heap Fetches?	The visibility map is incomplete, so PostgreSQL must check the heap for visibility.
+04-02-013	02-indexes-and-query-plans.md	What is a B-tree skip scan?	A PostgreSQL 18+ optimization that can use a trailing column when the leading column has few distinct values.
+04-02-014	02-indexes-and-query-plans.md	When do you use pg_trgm instead of full-text search?	For substring and typo-tolerant matching; full-text search is for word matching, stemming, and relevance ranking.
 04-03-001	03-transactions-and-concurrency.md	What is a transaction?	A unit of work that commits all changes or rolls them back together.
 04-03-002	03-transactions-and-concurrency.md	What is a savepoint?	A named point inside a transaction that you can roll back to without losing earlier work.
 04-03-003	03-transactions-and-concurrency.md	What is PostgreSQL's default isolation level?	Read Committed.
@@ -62,3 +64,4 @@ id	source	front	back
 04-04-010	04-operations-and-security.md	How do you prevent SQL injection?	Use parameterized queries and never build SQL by concatenating user input.
 04-04-011	04-operations-and-security.md	What does pg_stat_statements provide?	Aggregated execution statistics for normalized queries.
 04-04-012	04-operations-and-security.md	Why set statement and lock timeouts?	To fail fast instead of letting a query or lock wait consume resources indefinitely.
+04-04-013	04-operations-and-security.md	What does REPACK (CONCURRENTLY) solve?	It rewrites a table and its indexes to reclaim bloat without a long ACCESS EXCLUSIVE lock; it needs a replica identity and free disk, and is PostgreSQL 19 only.

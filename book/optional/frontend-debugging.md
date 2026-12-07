@@ -235,7 +235,7 @@ REST is a default, not a religion. Choose the simplest tool that fits the proble
 
 - **API versioning:** Use path versioning (`/v1/`) for visibility; deprecate with `Sunset` headers.
 - **Pagination defaults:** Enforce max `limit` (e.g., 100) to prevent DoS; never return unbounded results.
-- **Error format consistency:** Use RFC 7807 (Problem Details) for standardized error responses.
+- **Error format consistency:** Use RFC 9457 (Problem Details) for standardized error responses.
 - **Rate limiting:** Implement per-client limits with `Retry-After`; communicate limits via headers (`X-RateLimit-*`).
 - **Idempotency storage:** Store keys with TTL (24h); use Redis or DB with unique constraints.
 

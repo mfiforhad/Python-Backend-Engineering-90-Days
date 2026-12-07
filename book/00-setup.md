@@ -7,6 +7,8 @@
 | **Time** | 60–90 minutes. Docker downloads may take longer. |
 | **Prerequisites** | Windows 10 or 11, internet access, permission to install software, about 10 GB of free disk space. |
 
+> **Stage 1 — Foundations.** This is the first chapter. On Windows, continue to [02a — Linux, WSL2, and Shells](02a-linux-wsl2-and-shells.md) after the checkpoints; it covers the Linux and shell skills the rest of the book assumes.
+
 ## Why setup matters
 
 Most beginner frustration does not come from FastAPI or SQL. It comes from a broken environment: the wrong Python, a missing command, a port already in use, or Docker not running.
@@ -2290,7 +2292,7 @@ The course is Windows-first, but the concepts are the same.
 | Git | `brew install git` | `sudo apt install git` |
 | VS Code | Download from `code.visualstudio.com` | Download `.deb` or use the repository |
 | Docker | Docker Desktop for Mac | Docker Engine or Docker Desktop |
-| PostgreSQL | `brew install postgresql@16` | `sudo apt install postgresql` |
+| PostgreSQL | `brew install postgresql@19` (17 is an explicitly labeled fallback) | PostgreSQL 19 from the PGDG repo (distro default may be older) |
 | curl | Usually preinstalled | Usually preinstalled |
 
 Paths differ: use `~` for your home folder. Activation uses `source .venv/bin/activate`.

@@ -1,17 +1,17 @@
-id	front	back	chapter
-02a-001	What is WSL2?	A real Linux kernel in a lightweight Hyper-V VM on Windows.	02a
-02a-002	Why develop in `~/` not `/mnt/c`?	Cross-VM file access is substantially slower; the native Linux filesystem is faster.	02a
-02a-003	What does `chmod 755` mean?	Owner: rwx; Group: r-x; Others: r-x.	02a
-02a-004	What does `chmod 600` mean?	Owner: rw-; Group: ---; Others: ---. Required for SSH private keys.	02a
-02a-005	What is ed25519?	Modern elliptic-curve SSH key type; smaller, faster, more secure than RSA.	02a
-02a-006	What does `ssh-agent` do?	Holds decrypted private keys in memory so you don't re-type passphrases.	02a
-02a-007	What is `set -euo pipefail`?	Strict mode: exit on error, unset var, or failed pipe.	02a
-02a-008	What does `${VAR:-default}` do?	Uses `default` if `VAR` is unset or empty.	02a
-02a-009	How do you run a WSL script from PowerShell?	`wsl -d Ubuntu --cd ~/path ./script.sh`	02a
-02a-010	What causes `/bin/bash^M: bad interpreter`?	Windows CRLF line endings; fix with `sed -i 's/\r$//' file`.	02a
-02a-011	What is the Linux filesystem root?	`/` — everything starts here.	02a
-02a-012	What does `wsl -l -v` show?	Installed distributions, state, and WSL version (1 or 2).	02a
-02a-013	What is the difference between a user and a group?	A user is one identity with a UID; a group is a set of users with a shared GID for access.	02a
-02a-014	Why prefer `SIGTERM` over `SIGKILL`?	`SIGTERM` lets the process clean up; `SIGKILL` cannot be caught and may corrupt state.	02a
-02a-015	What does `PATH` do?	It lists directories the shell searches for commands, in order.	02a
-02a-016	How do you keep shell scripts LF-only in Git?	Commit `.gitattributes` with `* text=auto eol=lf` and `*.sh text eol=lf`.	02a
+id	source	front	back
+02a-001	02a-linux-wsl2-and-shells.md	What is WSL2?	A real Linux kernel in a lightweight Hyper-V VM on Windows.
+02a-002	02a-linux-wsl2-and-shells.md	Why develop in `~/` not `/mnt/c`?	Cross-VM file access is substantially slower; the native Linux filesystem is faster.
+02a-003	02a-linux-wsl2-and-shells.md	What does `chmod 755` mean?	Owner: rwx; Group: r-x; Others: r-x.
+02a-004	02a-linux-wsl2-and-shells.md	What does `chmod 600` mean?	Owner: rw-; Group: ---; Others: ---. Required for SSH private keys.
+02a-005	02a-linux-wsl2-and-shells.md	What is ed25519?	Modern elliptic-curve SSH key type; smaller, faster, more secure than RSA.
+02a-006	02a-linux-wsl2-and-shells.md	What does `ssh-agent` do?	Holds decrypted private keys in memory so you don't re-type passphrases.
+02a-007	02a-linux-wsl2-and-shells.md	What is `set -euo pipefail`?	Strict mode: exit on error, unset var, or failed pipe.
+02a-008	02a-linux-wsl2-and-shells.md	What does `${VAR:-default}` do?	Uses `default` if `VAR` is unset or empty.
+02a-009	02a-linux-wsl2-and-shells.md	How do you run a WSL script from PowerShell?	`wsl -d Ubuntu --cd ~/path ./script.sh`
+02a-010	02a-linux-wsl2-and-shells.md	What causes `/bin/bash^M: bad interpreter`?	Windows CRLF line endings; fix with `sed -i 's/\r$//' file`.
+02a-011	02a-linux-wsl2-and-shells.md	What is the Linux filesystem root?	`/` — everything starts here.
+02a-012	02a-linux-wsl2-and-shells.md	What does `wsl -l -v` show?	Installed distributions, state, and WSL version (1 or 2).
+02a-013	02a-linux-wsl2-and-shells.md	What is the difference between a user and a group?	A user is one identity with a UID; a group is a set of users with a shared GID for access.
+02a-014	02a-linux-wsl2-and-shells.md	Why prefer `SIGTERM` over `SIGKILL`?	`SIGTERM` lets the process clean up; `SIGKILL` cannot be caught and may corrupt state.
+02a-015	02a-linux-wsl2-and-shells.md	What does `PATH` do?	It lists directories the shell searches for commands, in order.
+02a-016	02a-linux-wsl2-and-shells.md	How do you keep shell scripts LF-only in Git?	Commit `.gitattributes` with `* text=auto eol=lf` and `*.sh text eol=lf`.

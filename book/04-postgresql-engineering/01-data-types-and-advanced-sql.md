@@ -802,7 +802,7 @@ AS $$
     AND status <> 'done';
 $$;
 
-SELECT open_task_count('00000000-0000-0000-0000-000000000001');
+SELECT open_task_count('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 ```
 
 A procedure for a maintenance task:

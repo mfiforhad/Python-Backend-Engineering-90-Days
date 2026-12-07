@@ -44,7 +44,7 @@ Keep it one process. No background workers, cache, or database.
 | Method | Path | Success | Error |
 |---|---|---|---|
 | GET | `/` | `200` service info | — |
-| GET | `/health` | `200` healthy | `503` if a required dependency is down |
+| GET | `/health` | `200` healthy | — (no dependencies) |
 | GET | `/version` | `200` version | — |
 
 ## 5. Milestones and acceptance tests
@@ -97,7 +97,21 @@ Extension challenges:
 - Add a `Dockerfile` and run the same image locally.
 - Add a GitHub Actions workflow that runs tests on push.
 
-## 8. Chapter links
+## 8. Practice
+
+Coding (time-box: 20 minutes each):
+
+1. Add middleware that accepts or generates `X-Request-ID` and returns it on every response.
+2. Add `/ready` that returns `200` only when required environment variables are set, without ever returning their values.
+3. Replace the default 404 with an RFC 9457 problem-details body and a test that asserts `application/problem+json`.
+
+Data and configuration design (time-box: 15 minutes):
+
+4. Write a table for every environment variable: name, type, required, default, and whether it is secret. Include `PORT` and the version variable.
+5. Sketch the JSON schema for `/`, `/health`, `/version`, and the error body. State which fields are stable contract and which are informational.
+6. Explain why this project has no database, and name the first table you would add if `/version` needed an audit of deploys.
+
+## 9. Chapter links
 
 - [Chapter 02 — Git and first deployment](../02-git-and-first-deployment.md)
 - [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals.md)

@@ -1038,7 +1038,7 @@ Start with polling if updates are infrequent. Use SSE for one-way streams over H
 
 ## Hint-Ladder Exercises (Part B)
 
-### Exercise B.1 — Serve and request locally
+### Exercise B.1 — Serve and request locally (time-box: 5 minutes)
 **Task:** Start Python's HTTP server on port 8000, then request it with curl and inspect the response headers.
 
 **Hint 1:** Use `python -m http.server 8000 --bind 127.0.0.1` in one terminal.
@@ -1064,7 +1064,7 @@ curl.exe -i http://127.0.0.1:8000/
 
 </details>
 
-### Exercise B.2 — Inspect headers with HEAD
+### Exercise B.2 — Inspect headers with HEAD (time-box: 5 minutes)
 **Task:** Use `curl.exe -I` to fetch headers only from `https://example.com`.
 
 **Hint 1:** The `-I` flag sends a HEAD request.
@@ -1082,7 +1082,7 @@ curl.exe -I https://example.com
 
 </details>
 
-### Exercise B.3 — POST JSON and verify
+### Exercise B.3 — POST JSON and verify (time-box: 10 minutes)
 **Task:** POST `{"title":"Test","done":false}` to `https://httpbin.org/post` and confirm the server echoed it back.
 
 **Hint 1:** Use `-X POST`, `-H "Content-Type: application/json"`, and `-d '...'`.
@@ -1100,7 +1100,7 @@ curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json"
 
 </details>
 
-### Exercise B.4 — Status code classes
+### Exercise B.4 — Status code classes (time-box: 5 minutes)
 **Task:** Request status codes 200, 201, 301, 400, 401, 404, 500 from httpbin and verify each.
 
 **Hint 1:** Use `curl -s -o NUL -w "%{http_code}\n" https://httpbin.org/status/XXX`.
@@ -1120,7 +1120,7 @@ foreach ($code in 200,201,301,400,401,404,500) {
 
 </details>
 
-### Exercise B.5 — Follow redirects
+### Exercise B.5 — Follow redirects (time-box: 5 minutes)
 **Task:** Request `https://httpbin.org/redirect/3` with and without `-L`, and count the hops.
 
 **Hint 1:** Without `-L`, you'll see a 302 with a `location` header.
@@ -1139,7 +1139,7 @@ curl.exe -s -L -o NUL -w "%{http_code} %{num_redirects}\n" https://httpbin.org/r
 
 </details>
 
-### Exercise B.6 — Time a request
+### Exercise B.6 — Time a request (time-box: 5 minutes)
 **Task:** Measure DNS, connect, TLS, and total time for `https://example.com`.
 
 **Hint 1:** Use curl's `-w` format with `time_namelookup`, `time_connect`, `time_appconnect`, `time_total`.
@@ -1157,7 +1157,7 @@ curl.exe -s -o NUL -w "dns=%{time_namelookup}s connect=%{time_connect}s tls=%{ti
 
 </details>
 
-### Exercise B.7 — Safe vs idempotent
+### Exercise B.7 — Safe vs idempotent (time-box: 5 minutes)
 **Task:** For each method (GET, POST, PUT, PATCH, DELETE), state whether it's safe and/or idempotent.
 
 **Hint 1:** Safe = no state change. Idempotent = repeatable with same effect.
@@ -1273,13 +1273,14 @@ Create a design note before you write code:
 | PATCH | /v1/tasks/{id} | Partially update a task | 200 | Yes* |
 | DELETE | /v1/tasks/{id} | Delete a task | 204 | Yes |
 | GET | /v1/tags | List tags | 200 | Yes |
-| POST | /v1/tasks/{id}/tags | Attach a tag | 200 | Yes |
+| POST | /v1/tasks/{id}/tags | Attach a tag | 200 | Yes (effect)* |
 
 ## Rules
 - Every response is JSON except `204 No Content`.
 - `PATCH` is idempotent only because this contract sets absolute values; an increment-style patch would not be.
 - Errors use RFC 9457 `application/problem+json`.
 - `POST /v1/tasks` accepts an `Idempotency-Key` header.
+- `POST /v1/tasks/{id}/tags` is idempotent in **effect** only: a unique `(task_id, tag_id)` key makes a duplicate attach a no-op. The POST method itself is still non-idempotent under HTTP semantics.
 - `PATCH` accepts only mutable fields: title, notes, status, due_at.
 - `status` is one of: open, in_progress, done, cancelled.
 - List responses use cursor pagination, not unbounded arrays.
@@ -1330,6 +1331,25 @@ Rules:
 | Client sends malformed JSON | `400 Bad Request` |
 | Client sends valid JSON with invalid values | `422 Unprocessable Content` |
 
+FastAPI returns `422` for body parsing and validation by default. If the contract promises `400` for malformed JSON, add a handler that maps JSON parse errors to `400` and leaves schema errors at `422`:
+
+```python
+from fastapi import Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    malformed = any(err["type"] in {"json_invalid", "json_type"} for err in exc.errors())
+    code = status.HTTP_400_BAD_REQUEST if malformed else status.HTTP_422_UNPROCESSABLE_CONTENT
+    return JSONResponse(
+        status_code=code,
+        media_type="application/problem+json",
+        content={"type": "about:blank", "title": "Bad request" if malformed else "Validation error", "status": code},
+    )
+```
+
 Error bodies should be machine-readable. RFC 9457 problem details:
 
 ```json
@@ -1347,7 +1367,7 @@ Error bodies should be machine-readable. RFC 9457 problem details:
 Never return an unbounded collection. Choose offset pagination for small, stable datasets and cursor pagination for feeds and large tables.
 
 ```text
-GET /v1/tasks?status=open&sort=-created_at&limit=20&cursor=eyJpZCI6NDJ9
+GET /v1/tasks?status=open&sort=-created_at&limit=20&cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0wMS0wMVQwMDowMDowMFoiLCJpZCI6NDJ9
 ```
 
 | Parameter | Meaning | Rule |
@@ -1364,7 +1384,7 @@ Cursor pagination needs a stable total order:
 ORDER BY created_at DESC, id DESC
 ```
 
-Without the tie-breaker, rows with the same timestamp can be skipped or repeated. Add a composite index that matches the filter and order, for example `(status, created_at DESC, id DESC)`.
+Without the tie-breaker, rows with the same timestamp can be skipped or repeated. The cursor must carry both the sort key and the tie-breaker (`created_at`, `id`), as the example above does. Match the index to the query: a reusable index for any status is `(status, created_at DESC, id DESC)`; for a single hot status, a partial index on `(created_at DESC, id DESC) WHERE status = 'open'` is smaller and equally fast.
 
 Offset pagination is easy but drifts when rows are inserted or deleted:
 
@@ -1421,7 +1441,7 @@ You can explain why `PATCH /v1/tasks/42` is better than `POST /completeTask`, ho
 
 ## Hint-Ladder Exercises (Part C)
 
-### Exercise C.1 — Design a partial update
+### Exercise C.1 — Design a partial update (time-box: 10 minutes)
 
 Design `PATCH /v1/tasks/{id}`. Decide which fields are mutable, how you distinguish “leave unchanged” from “set to null,” and which status codes apply.
 
@@ -1459,7 +1479,7 @@ Content-Type: application/merge-patch+json
 
 </details>
 
-### Exercise C.2 — Design a stable page
+### Exercise C.2 — Design a stable page (time-box: 10 minutes)
 
 Design a cursor-paginated list for open tasks sorted newest first. Define the cursor, the SQL order, and the index.
 
@@ -1505,7 +1525,7 @@ The cursor is opaque to clients, signed or encrypted if it contains sensitive da
 
 </details>
 
-### Exercise C.3 — Choose the style
+### Exercise C.3 — Choose the style (time-box: 5 minutes)
 
 Choose REST, GraphQL, or gRPC for each case and justify it:
 
@@ -1636,7 +1656,7 @@ Answer with the book closed.
 
 Do the exercises before opening the solutions.
 
-### Exercise 1 — Compare DNS answers
+### Exercise 1 — Compare DNS answers (time-box: 5 minutes)
 
 Look up `github.com` and `example.com`. What addresses do you get? Why might they differ?
 
@@ -1674,7 +1694,7 @@ nslookup example.com
 
 </details>
 
-### Exercise 2 — Check a port
+### Exercise 2 — Check a port (time-box: 5 minutes)
 
 Check whether `github.com` accepts connections on ports `443` and `80`.
 
@@ -1712,7 +1732,7 @@ Test-NetConnection github.com -Port 80 -InformationLevel Quiet
 
 </details>
 
-### Exercise 3 — Identify request headers
+### Exercise 3 — Identify request headers (time-box: 5 minutes)
 
 Fetch `https://httpbin.org/get` and find the `Host`, `User-Agent`, and `method` values.
 
@@ -1726,7 +1746,7 @@ Send a request you can inspect.
 <details>
 <summary>Hint 2 — specific approach</summary>
 
-Use `curl -i` against `https://httpbin.org/get` and look for `Host`, `User-Agent`, and the echoed method.
+Use `curl -s` against `https://httpbin.org/get`; the JSON echoes `headers` (`Host`, `User-Agent`) and `method`.
 
 </details>
 
@@ -1759,7 +1779,7 @@ The `Host` header tells the server which site you want. `User-Agent` identifies 
 
 </details>
 
-### Exercise 4 — Send JSON and verify the echo
+### Exercise 4 — Send JSON and verify the echo (time-box: 10 minutes)
 
 POST `{"title":"Learn HTTP","done":false}` to `https://httpbin.org/post`. Confirm the server received JSON and the correct content type.
 
@@ -1789,7 +1809,7 @@ curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json"
 | Shell | Command |
 |---|---|
 | PowerShell | `curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"title":"Learn HTTP","done":false}' | python -m json.tool` |
-| CMD | `curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d "{"title":"Learn HTTP","done":false}" | python -m json.tool` |
+| CMD | `curl.exe -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d "{\"title\":\"Learn HTTP\",\"done\":false}" | python -m json.tool` |
 | Git Bash | `curl -s -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"title":"Learn HTTP","done":false}' | python -m json.tool` |
 
 Look for:
@@ -1808,7 +1828,7 @@ If `json` is empty, the body or `Content-Type` was wrong.
 
 </details>
 
-### Exercise 5 — Status code scavenger hunt
+### Exercise 5 — Status code scavenger hunt (time-box: 15 minutes)
 
 Request these status codes and record the output: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `500`.
 
@@ -1822,7 +1842,7 @@ Group codes by class first.
 <details>
 <summary>Hint 2 — specific approach</summary>
 
-Use `https://httpbin.org/status/N` for representative 2xx, 3xx, 4xx, and 5xx codes.
+Use `https://httpbin.org/status/N` for the 2xx, 4xx, and 5xx codes in the list.
 
 </details>
 
@@ -1852,7 +1872,7 @@ Expected: the same code you requested, one per line. The status code is the serv
 
 </details>
 
-### Exercise 6 — Follow a redirect chain
+### Exercise 6 — Follow a redirect chain (time-box: 5 minutes)
 
 Inspect `https://httpbin.org/redirect/1` without following it, then follow `https://httpbin.org/redirect/2`.
 
@@ -1890,7 +1910,7 @@ The first shows `302 Found` and a `location` header. The second shows `200 2`: t
 
 </details>
 
-### Exercise 7 — See your own request
+### Exercise 7 — See your own request (time-box: 5 minutes)
 
 Start a local server, request the page, and find the request line in the server log.
 
@@ -1904,7 +1924,7 @@ Inspect what the server receives.
 <details>
 <summary>Hint 2 — specific approach</summary>
 
-Fetch `https://httpbin.org/headers` with curl, then compare with the browser DevTools request headers.
+Start `python -m http.server 8000 --bind 127.0.0.1` in one terminal, request it with `curl -i http://127.0.0.1:8000/` from another, then read the request line and headers printed in the server log.
 
 </details>
 
@@ -1949,7 +1969,7 @@ Stop the server with **Ctrl+C**.
 
 </details>
 
-### Exercise 8 — Design a Bookstore API
+### Exercise 8 — Design a Bookstore API (time-box: 15 minutes)
 
 Design CRUD endpoints for books. Include filtering by author and pagination.
 
@@ -1988,7 +2008,7 @@ Error cases: `400` malformed JSON, `401` missing token, `403` not the owner, `40
 
 </details>
 
-### Exercise 9 — Classify methods
+### Exercise 9 — Classify methods (time-box: 5 minutes)
 
 For each method, say whether it is safe and whether it is idempotent: `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH`, `DELETE`.
 
@@ -2019,11 +2039,11 @@ Safe means no intended state change; idempotent means repeating has the same eff
 | PATCH | No | Not guaranteed |
 | DELETE | No | Yes |
 
-Safe means no state change. Idempotent means repeating has the same effect as doing it once. `PATCH` depends on the operation: `{"done": true}` is idempotent in effect, but `{"count": count + 1}` is not.
+Safe means no state change. Idempotent means repeating has the same effect as doing it once. `PATCH` depends on the operation: `{"done": true}` is idempotent in effect, but `{"count": count + 1}` is not. A `POST` can be made idempotent **in effect** with a unique key or an `Idempotency-Key`, as attaching a tag is, but the method itself is still classified as non-idempotent.
 
 </details>
 
-### Exercise 10 — Choose the status code
+### Exercise 10 — Choose the status code (time-box: 10 minutes)
 
 Pick the best status code:
 
@@ -2070,7 +2090,7 @@ Created is 2xx, validation is 4xx, missing is 404, conflict is 409, auth is 401/
 
 </details>
 
-### Exercise 11 — Write an error response
+### Exercise 11 — Write an error response (time-box: 10 minutes)
 
 Design a JSON error for a missing `title`.
 
@@ -2108,7 +2128,7 @@ Use `Content-Type: application/problem+json` and the same shape for every error 
 
 </details>
 
-### Exercise 12 — Inspect a browser request
+### Exercise 12 — Inspect a browser request (time-box: 5 minutes)
 
 Open a site, inspect one request in DevTools, and record its method, status, content type, and total time.
 

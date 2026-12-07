@@ -39,6 +39,8 @@ Three analogies:
 | **RTO** | Recovery time objective. How long recovery may take. |
 | **`statement_timeout`** | Maximum time a single statement may run before PostgreSQL cancels it. |
 | **`pg_hba.conf`** | PostgreSQL host-based authentication configuration. |
+| **`REPACK`** | PostgreSQL 19 online table/index rewrite; the concurrent form avoids a long `ACCESS EXCLUSIVE` lock. |
+| **Autovacuum** | Background process that runs `VACUUM` and `ANALYZE` automatically. |
 
 ## Before you start
 
@@ -1230,9 +1232,16 @@ Every instance adds connections. If the total exceeds `max_connections`, new con
 
 </details>
 
+<details>
+<summary>7. What does `REPACK (CONCURRENTLY)` solve, and what does it still require?</summary>
+
+It rewrites a table and its indexes to reclaim bloat without holding a long `ACCESS EXCLUSIVE` lock. It still needs a primary key or replica identity, free disk for a second copy, and a brief exclusive swap; it is PostgreSQL 19 only and not MVCC-safe for snapshots taken before it started.
+
+</details>
+
 ## Flashcards
 
-Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-04-001` to `04-04-012`.
+Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-postgresql-engineering.tsv), cards `04-04-001` to `04-04-013`.
 
 | # | Front | Back |
 |---|---|---|
@@ -1261,6 +1270,7 @@ Deck export: [`book/revision/04-postgresql-engineering.tsv`](../revision/04-post
 | Restore | `pg_restore -d database backup.dump` |
 | Back up roles | `pg_dumpall --globals-only > roles.sql` |
 | Reclaim dead tuples | `VACUUM (ANALYZE) tasks;` |
+| Rewrite a bloated table online (PG19) | `REPACK (CONCURRENTLY) tasks;` |
 | Rebuild an index online | `REINDEX INDEX CONCURRENTLY index_name;` |
 | Cancel a query | `SELECT pg_cancel_backend(pid);` |
 | Terminate a connection | `SELECT pg_terminate_backend(pid);` |

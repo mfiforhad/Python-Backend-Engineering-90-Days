@@ -135,7 +135,23 @@ Extension challenges:
 - Add an audit export endpoint for admins.
 - Add OpenAPI contract tests in CI.
 
-## 8. Chapter links
+## 8. Practice
+
+Database design (time-box: 20 minutes each):
+
+1. Write the DDL for `tags` and `task_tags` with the uniqueness rule that makes attaching a tag idempotent, and the indexes that serve filtering by tag.
+2. Design `audit_events` for login, role change, task delete, and tag attach. Choose the actor, entity, and `before`/`after` shape, and say what must never be logged.
+3. Decide soft delete vs hard delete for projects and tasks. State the invariant, the indexes it affects, and how a deleted task behaves in list queries.
+4. Write the query plan for the task list with `status`, `priority`, `project_id`, and due-date filters; add only the indexes that plan needs.
+
+Coding (time-box: 25 minutes each):
+
+5. Implement cursor pagination with a tie-breaker and prove stability under concurrent inserts.
+6. Eliminate an N+1 in the task detail response with `selectinload` or a join, and prove it with query logging.
+7. Add IDOR tests for project and task routes, including a staff-but-not-owner case.
+8. Add a `SKIP LOCKED` reminder worker and a test that two workers never claim the same row.
+
+## 9. Chapter links
 
 - [Chapter 03 — SQL and database design](../03-sql-and-database-design.md)
 - [Chapter 04 — PostgreSQL engineering](../04-postgresql-engineering/README.md)

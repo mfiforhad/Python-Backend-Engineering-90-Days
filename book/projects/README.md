@@ -4,11 +4,11 @@ This folder holds project specifications. Chapter lessons teach the concepts; th
 
 ## Series
 
-| Series | Size | Examples |
+| Series | Size | Published examples |
 |---|---|---|
-| **P** | Multi-chapter, portfolio-grade | P0 Hello API, P1 Task API, P2 e-commerce, P5 order processing |
-| **M** | Short, single-chapter spec | M1 URL shortener, M3 booking system |
-| **X** | Special lab | X1 game day, X2 pgvector Q&A |
+| **P** | Multi-chapter, portfolio-grade | P0 Hello API, P1 Task API, P2 e-commerce |
+| **M** | Short, single-chapter spec | M3 booking system, M4 wallet and ledger |
+| **X** | Special lab | Planned (X1 game day, X2 pgvector Q&A) |
 
 ## P-series projects
 
@@ -41,7 +41,8 @@ Every project spec includes:
 5. Milestones with acceptance tests.
 6. Testing, security, deployment, and performance requirements.
 7. A grading rubric and extension challenges.
-8. Links to the chapter lessons it relies on.
+8. Coding and database-design practice exercises with time boxes.
+9. Links to the chapter lessons it relies on.
 
 ## Reference solutions
 

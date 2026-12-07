@@ -2,7 +2,7 @@
 
 Source of truth: `PLAN.md` (structure/template), `PROMPT.md` (topic inclusion), `PROGRESS.md` (status).
 Scope: full-course hard Template v2/DoD failures plus consistency polish across `00`–`09` and `02a`.
-Status rule: chapters move to **Review** after fixes; **Done** only after user verification. `04` entered Review on 2026-11-27 for the PostgreSQL 19 re-baseline and full remediation below.
+Status rule: chapters move to **Review** after fixes; **Done** only after the remediation is verified. A deep review on 2026-12-06 found blockers and important defects in the Phase 15 additions. Phase 16 landed on 2026-12-06 (Decision D18): `00`–`09` and `02a` are **Done**, `04`'s PostgreSQL 19 re-baseline is closed, and the course moves to **Stage 4**.
 
 ## Phase 0 — Preserve removed content
 - [x] Create `book/optional/` and archive `00` Part F–H primers as `toolchain-primers.md`
@@ -311,3 +311,36 @@ Scope: `00`–`09` plus `02a`. Decision D17: **Option A** — keep the Task API 
   - Structural/content validators still pass with 0 errors, 0 warnings. PowerShell external `.exe` execution remains blocked, but was not needed for these checks.
 - [x] Update `PROGRESS.md` verification log; set `00`–`09` and `02a` to Review
   - Done 2026-12-05: all chapters set to **Review**; D17 marked completed (Review); verification log updated.
+## Phase 16 — Deep-review remediation before Done (2026-12-06)
+
+A deep review of the Phase 15 additions found 6 blockers and several important defects. `00`–`09` and `02a` stay in **Review**; move to **Done** only after 16a–16c land and 16d passes. Decision D18.
+
+### 16a — Blockers
+- [x] `05`: fix the `display_name` timeline (B.2 model + C.4 migration vs lab + E.1) and make the E.2 backfill output match the seed
+- [x] `05`: make C.7 two-heads reproducible with a real branch demo, or label it conceptual; fix the path to `sqlalchemy-lab` and use `uv run alembic`
+- [x] `03`: make Part I safe to re-run — add a `DROP DATABASE shop` reset note; guard setup DDL; make I.9 idempotent and stop the inventory reset from corrupting state
+- [x] `08`: fix TOTP replay detection (use the submitted code's step), persist the accepted step, consume `mfa_token` on `/mfa/verify`, return tokens, and verify recovery codes
+- [x] `08`: make the OAuth/OIDC lab runnable — add `SessionMiddleware`/`itsdangerous`, select an OIDC provider (or split GitHub OAuth2), show `link_or_create_user`, and a real mocked test
+- [x] `P2`: fix the Part I anchor (`#part-i--design-an-e-commerce-schema`) and align `carts`/`cart_items`/`audit_events` with `03`
+
+### 16b — Important
+- [x] `03`: seed a `payments` row for order 201; reconcile item/payment `ON DELETE CASCADE` with the “never delete history” rule; document the computed order total; add a Part I practice exercise
+- [x] `01`: fix the POST-tag idempotency contradiction; fix CMD JSON quoting; add `(time-box: X minutes)` to every exercise; fix the cursor/index/hint mismatches; add the JSON `400` handler note
+- [x] `projects`: add coding exercises and database design to P0/P1/P2; fix P0's `/health` 503 claim
+- [x] `02a`: add canonical `## Production considerations` and `## Security notes`; normalize the TSV header/IDs
+- [x] `00`: replace `brew install postgresql@16` with 19 (or label the 17 fallback); add the Stage/`02a` breadcrumb
+- [x] `04`: fix the compatibility claim (`REPACK` is PG19-only); update stale expected output; add `IF NOT EXISTS` to the GIN/trgm indexes; use a real project id; add new terms/quick-reference/recall entries
+- [x] `05`: drop `full_name` in the contract step or reword the narrative; fix E.2 output; remove or perform the “diagnosed multiple heads” claim; add revision-id variance notes; use timezone-aware timestamps; fix common-error #2
+
+### 16c — Nits / consistency
+- [x] `optional/frontend-debugging.md`: RFC 7807 → RFC 9457
+- [x] `09`: section order, “Resources” naming, Day-60 spelling
+- [x] `projects/README.md`: series table
+- [x] `08`: final security checklist + A.10 `EXPECTED`
+- [x] `04`/`05`: template order and duplicate resource title
+
+### 16d — Verify and move to Done
+- [x] Re-run structural checks (fences, details, links/anchors, TSV IDs/counts, required topics, Day 60)
+- [x] Re-run changed SQL on PostgreSQL 19 (`03` Part I setup + I.9 twice: idempotent, stock 10→8); changed Python remains illustrative (`NOT YET RUN` — no MFA/OAuth code in `task-api`)
+- [x] `PROGRESS.md`: set Done for `00`–`09` + `02a`; Stage 4; D17 signed off; refresh the retrofit table and logs; rewrite Next action
+- [x] Update `book/README.md` and close this phase

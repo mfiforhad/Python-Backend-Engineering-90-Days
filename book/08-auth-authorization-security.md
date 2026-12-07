@@ -1503,7 +1503,7 @@ def upgrade() -> None:
     )
     op.add_column(
         "users",
-        sa.Column("totp_last_used_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("totp_last_used_step", sa.Integer(), nullable=True),
     )
     op.create_table(
         "mfa_recovery_codes",
@@ -1518,12 +1518,12 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index("ix_mfa_recovery_codes_user_id", table_name="mfa_recovery_codes")
     op.drop_table("mfa_recovery_codes")
-    op.drop_column("users", "totp_last_used_at")
+    op.drop_column("users", "totp_last_used_step")
     op.drop_column("users", "totp_enabled")
     op.drop_column("users", "totp_secret")
 ```
 
-Add the matching mapped attributes to `User` (`totp_secret`, `totp_enabled`, `totp_last_used_at`) and an `MfaRecoveryCode` model for the new table.
+Add the matching mapped attributes to `User` (`totp_secret`, `totp_enabled`, `totp_last_used_step`) and an `MfaRecoveryCode` model for the new table.
 
 The secret is stored encrypted in production, not as plaintext. For this lab, use a `SecretStr` setting or a KMS-backed field; never log it.
 
@@ -1546,69 +1546,127 @@ def provisioning_uri(user: User, secret: str, issuer: str = "Task API") -> str:
     return pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name=issuer)
 
 
-def verify_code(secret: str, code: str, last_used_at=None) -> bool:
+def matching_step(secret: str, code: str) -> int | None:
+    """Return the 30-second time step the code belongs to, or None."""
     totp = pyotp.TOTP(secret)
-    if not totp.verify(code, valid_window=1):
-        return False
-    if last_used_at is not None and totp.timecode(datetime.now(timezone.utc)) <= int(last_used_at.timestamp() // 30):
-        return False
-    return True
+    current = int(datetime.now(timezone.utc).timestamp() // 30)
+    for step in (current - 1, current, current + 1):
+        if totp.at(step * 30) == code:
+            return step
+    return None
 
 
 def new_recovery_codes(count: int = 10) -> list[str]:
     return [secrets.token_urlsafe(8) for _ in range(count)]
 ```
 
-The replay check compares the current time step with the last accepted step. Store the accepted step or timestamp and reject reuse of the same code.
+The replay check must compare the **submitted code's** step, not the current time. `matching_step` returns that step; store it in `users.totp_last_used_step` and reject any step that is not greater than the stored one.
+
+Request schema:
+
+`FILE: app/schemas/mfa.py`
+
+```python
+from pydantic import BaseModel
+
+
+class MfaVerify(BaseModel):
+    mfa_token: str
+    code: str
+```
 
 Minimal endpoints:
 
 `FILE: app/api/routes/mfa.py`
 
 ```python
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import UTC, datetime
 
-from app.api.deps import current_user
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import delete, select
+
+from app.api.deps import CurrentUser, DbSession, SettingsDep
+from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
+from app.models.mfa import MfaRecoveryCode
+from app.models.token import RefreshToken
 from app.models.user import User
-from app.services.totp import new_recovery_codes, new_secret, provisioning_uri, verify_code
+from app.schemas.mfa import MfaVerify
+from app.services.totp import matching_step, new_recovery_codes, new_secret, provisioning_uri
 
 router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
 
 
+def _consume_recovery_code(db: DbSession, user: User, code: str) -> bool:
+    rows = db.scalars(
+        select(MfaRecoveryCode).where(
+            MfaRecoveryCode.user_id == user.id,
+            MfaRecoveryCode.used_at.is_(None),
+        )
+    )
+    for row in rows:
+        if verify_password(code, row.code_hash):
+            row.used_at = datetime.now(UTC)
+            return True
+    return False
+
+
 @router.post("/setup")
-def setup(user: User = Depends(current_user)):
-    secret = new_secret()
-    user.totp_secret = secret
-    user.totp_enabled = False
-    # db.commit() in the real route
-    return {"secret": secret, "otpauth_url": provisioning_uri(user, secret)}
+def setup(current_user: CurrentUser, db: DbSession):
+    if current_user.totp_enabled:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA already enabled")
+    current_user.totp_secret = new_secret()
+    current_user.totp_enabled = False
+    current_user.totp_last_used_step = None
+    db.commit()
+    return {"otpauth_url": provisioning_uri(current_user, current_user.totp_secret)}
 
 
 @router.post("/enable")
-def enable(code: str, user: User = Depends(current_user)):
-    if not user.totp_secret or not verify_code(user.totp_secret, code):
+def enable(code: str, current_user: CurrentUser, db: DbSession):
+    step = matching_step(current_user.totp_secret, code) if current_user.totp_secret else None
+    if step is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
-    user.totp_enabled = True
-    recovery = new_recovery_codes()
-    # Hash and store recovery, return the raw codes exactly once.
-    return {"enabled": True, "recovery_codes": recovery}
+    current_user.totp_enabled = True
+    current_user.totp_last_used_step = step
+    raw_codes = new_recovery_codes()
+    db.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == current_user.id))
+    db.add_all(
+        [MfaRecoveryCode(user_id=current_user.id, code_hash=hash_password(c)) for c in raw_codes]
+    )
+    db.commit()
+    return {"enabled": True, "recovery_codes": raw_codes}
 
 
 @router.post("/verify")
-def verify(code: str, user: User = Depends(current_user)):
-    if not user.totp_enabled or not user.totp_secret:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="MFA not enabled")
-    if not verify_code(user.totp_secret, code, user.totp_last_used_at):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
-    # Persist the accepted time step, then return tokens.
-    return {"verified": True}
+def verify(payload: MfaVerify, db: DbSession, settings: SettingsDep):
+    claims = decode_token(payload.mfa_token, settings, "mfa")
+    user = db.get(User, claims["sub"])
+    if user is None or not user.totp_enabled or not user.totp_secret:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA not enabled")
+
+    step = matching_step(user.totp_secret, payload.code)
+    if step is not None and (user.totp_last_used_step is None or step > user.totp_last_used_step):
+        user.totp_last_used_step = step
+    elif not _consume_recovery_code(db, user, payload.code):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or reused code")
+
+    access_token, expires_at = create_access_token(str(user.id), user.role, settings)
+    refresh_token, refresh_hash, refresh_expires = create_refresh_token(str(user.id), settings)
+    db.add(RefreshToken(user_id=user.id, token_hash=refresh_hash, expires_at=refresh_expires))
+    db.commit()
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "expires_in": int((expires_at - datetime.now(UTC)).total_seconds()),
+        "refresh_token": refresh_token,
+    }
 ```
 
 Login flow:
 
 1. Verify the password.
-2. If `totp_enabled`, return `{"mfa_required": true, "mfa_token": "..."}` instead of access tokens.
-3. The client posts the TOTP code and the short-lived `mfa_token` to `/api/v1/auth/mfa/verify`.
+2. If `totp_enabled`, return `{"mfa_required": true, "mfa_token": "..."}` instead of access tokens. The `mfa_token` is a short-lived JWT with `type: "mfa"` and a 5-minute expiry; only `/mfa/verify` accepts it.
+3. The client posts the TOTP code (or a recovery code) and the `mfa_token` to `/api/v1/auth/mfa/verify`.
 4. Only then issue access and refresh tokens.
 
 Recovery codes:
@@ -1630,27 +1688,48 @@ Tests to add:
 
 ### A.10 OAuth2/OIDC client integration (guided)
 
-Use a library; do not implement the provider. This lab adds a client for a provider such as GitHub or Google. If you have no provider credentials, complete the mocked test path and record the live run as waived.
+Use a library; do not implement the provider. This lab uses an **OIDC** provider (Google, Okta, or Auth0) because the code validates an ID token and `email_verified`. GitHub is OAuth2-only — it has no OIDC discovery document, ID token, or nonce — so treat it as a separate OAuth2 variant and skip the ID-token checks. If you have no provider credentials, complete the mocked test path and record the live run as waived.
 
-Add the client:
+Add the client. Authlib's Starlette integration keeps `state` and `nonce` in `request.session`, so it also needs `SessionMiddleware` and `itsdangerous`:
 
 RUN IN: Git Bash (from `task-api`)
 
 ```bash
-uv add authlib
+uv add authlib itsdangerous
 ```
 
-Add these fields to `Settings`, then configure:
+Add these fields to `Settings`:
 
 ```dotenv
+SESSION_SECRET=change-me-to-32-random-bytes
 OAUTH_CLIENT_ID=
 OAUTH_CLIENT_SECRET=
 OAUTH_REDIRECT_URI=http://localhost:8000/api/v1/auth/oauth/callback
-OAUTH_DISCOVERY_URL=https://provider.example.com/.well-known/openid-configuration
-OAUTH_AUTHORIZE_URL=https://provider.example.com/authorize
-OAUTH_TOKEN_URL=https://provider.example.com/token
-OAUTH_USERINFO_URL=https://provider.example.com/userinfo
+OAUTH_DISCOVERY_URL=https://accounts.google.com/.well-known/openid-configuration
 ```
+
+Add the session middleware where the app is created (chapter 07's app factory):
+
+```python
+from starlette.middleware.sessions import SessionMiddleware
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_secret.get_secret_value(),
+    https_only=True,  # set False only for local http testing
+    same_site="lax",
+)
+```
+
+Add a column for the provider subject (`sub`). Never link by email alone:
+
+```python
+def upgrade() -> None:
+    op.add_column("users", sa.Column("oauth_subject", sa.Text(), nullable=True))
+    op.create_unique_constraint("uq_users_oauth_subject", "users", ["oauth_subject"])
+```
+
+Add `oauth_subject: Mapped[str | None] = mapped_column(Text, unique=True)` to `User`.
 
 Routes:
 
@@ -1674,16 +1753,46 @@ async def oauth_login(request: Request):
 
 
 @router.get("/api/v1/auth/oauth/callback")
-async def oauth_callback(request: Request):
+async def oauth_callback(request: Request, db: DbSession, settings: SettingsDep):
     token = await oauth.provider.authorize_access_token(request)
     userinfo = token["userinfo"]
-    # Validate issuer, audience, nonce, and email_verified before linking.
-    return await link_or_create_user(userinfo)
+    # Authlib has already checked state/nonce against request.session.
+    return await link_or_create_user(db, settings, userinfo)
+```
+
+Link by the verified provider subject, not by email:
+
+```python
+from sqlalchemy import select
+
+
+async def link_or_create_user(db: DbSession, settings: Settings, userinfo: dict) -> dict:
+    if not userinfo.get("email_verified"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provider email is not verified",
+        )
+    user = db.scalar(select(User).where(User.oauth_subject == userinfo["sub"]))
+    if user is None:
+        user = db.scalar(select(User).where(User.email == userinfo["email"]))
+        if user is None:
+            user = User(
+                email=userinfo["email"],
+                oauth_subject=userinfo["sub"],
+                is_active=True,
+            )
+            db.add(user)
+        else:
+            user.oauth_subject = userinfo["sub"]
+        db.commit()
+        db.refresh(user)
+    access_token, _ = create_access_token(str(user.id), user.role, settings)
+    return {"access_token": access_token, "token_type": "bearer"}
 ```
 
 Rules:
 
-- Validate `state` and `nonce`; the library does this when configured correctly.
+- Validate `state` and `nonce`; Authlib stores them in `request.session` and checks them during the callback, which is why `SessionMiddleware` and a stable `SESSION_SECRET` are required.
 - Use PKCE for public clients. The authorization-code flow without PKCE is not enough for SPAs and mobile apps.
 - Validate the ID token signature, issuer, audience, expiry, and `email_verified`.
 - Link accounts by a verified provider subject (`sub`), not by email alone.
@@ -1693,11 +1802,27 @@ Rules:
 Mocked test path:
 
 ```python
-def test_oauth_callback_links_user(client, monkeypatch):
+async def test_oauth_callback_links_user(client, monkeypatch):
+    async def fake_token(request):
+        return {
+            "userinfo": {
+                "sub": "google-123",
+                "email": "ada@example.com",
+                "email_verified": True,
+            }
+        }
+
+    async def fake_link(db, settings, userinfo):
+        assert userinfo["sub"] == "google-123"
+        return {"access_token": "test-token", "token_type": "bearer"}
+
     monkeypatch.setattr(oauth.provider, "authorize_access_token", fake_token)
+    monkeypatch.setattr("app.api.routes.oauth.link_or_create_user", fake_link)
     response = client.get("/api/v1/auth/oauth/callback", follow_redirects=False)
-    assert response.status_code in (302, 200)
+    assert response.status_code == 200
 ```
+
+`EXPECTED:` the mocked test returns `200` with an access token and never hits the provider. A real browser flow redirects to the provider, returns to the allowlisted callback, and ends with an access token; the callback rejects a missing or mismatched `state`.
 
 Record the live provider run separately. If credentials are unavailable, write: “OAuth2/OIDC live provider run waived; mocked callback test passed.”
 
@@ -3166,6 +3291,9 @@ uv run uvicorn app.main:app --reload
 - [ ] Security headers and `Cache-Control: no-store` on auth.
 - [ ] `HttpOnly; Secure; SameSite=Strict` cookies in production.
 - [ ] No secrets in Git, logs, images, or URLs.
+- [ ] TOTP secrets encrypted at rest; each time step is burned once; recovery codes are hashed and single-use.
+- [ ] OAuth `state`/`nonce` validated; ID token issuer, audience, and expiry checked; accounts linked by `sub`.
+- [ ] `SESSION_SECRET` is strong and `SessionMiddleware` uses `https_only` in production.
 - [ ] Audit log for auth and admin actions.
 - [ ] Dependency and secret scanning in CI.
 - [ ] STRIDE notes for each new feature.
@@ -3190,6 +3318,7 @@ uv run uvicorn app.main:app --reload
 | `OAUTH_CLIENT_SECRET` | empty | OIDC client secret |
 | `OAUTH_REDIRECT_URI` | `http://localhost:8000/api/v1/auth/oauth/callback` | allowlisted callback |
 | `OAUTH_DISCOVERY_URL` | empty | provider OIDC metadata |
+| `SESSION_SECRET` | empty | signs OAuth `state`/`nonce` session cookies; required by `SessionMiddleware` |
 
 ## What just happened
 

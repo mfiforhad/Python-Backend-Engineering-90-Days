@@ -28,7 +28,7 @@ Functional:
 
 Non-functional:
 
-- PostgreSQL 19 with the schema from Chapter 03 Part I.
+- PostgreSQL 19 with the base schema from Chapter 03 Part I, extended with `carts`, `cart_items`, and `audit_events` as the project needs them.
 - SQLAlchemy 2.1, Alembic, FastAPI, async runtime from Chapter 09.
 - `pytest` suite with integration and security tests.
 - OpenAPI schema and RFC 9457 errors.
@@ -50,15 +50,7 @@ Checkout is the critical transaction. Keep the payment call outside the database
 
 ## 4. Database and API design
 
-Schema: see [Chapter 03 Part I](../03-sql-and-database-design.md#part-i-design-an-e-commerce-schema).
-
-Core tables:
-
-- `customers`, `addresses`
-- `products`, `inventory`
-- `orders`, `order_items`, `payments`
-- `carts`, `cart_items`
-- `audit_events`
+Schema: see [Chapter 03 Part I](../03-sql-and-database-design.md#part-i--design-an-e-commerce-schema) for `customers`, `addresses`, `products`, `inventory`, `orders`, `order_items`, and `payments`. This project adds `carts`, `cart_items` (M2.2) and `audit_events` (cross-cutting).
 
 Routes:
 
@@ -141,7 +133,23 @@ Extension challenges:
 - Add an outbox for payment webhooks.
 - Add a staff-only CSV export of daily revenue.
 
-## 8. Chapter links
+## 8. Practice
+
+Database design (time-box: 25 minutes each):
+
+1. Design `carts` and `cart_items` with one cart per customer, a quantity cap, and the rule that adding the same product updates a line.
+2. Design `audit_events` for login, role change, price change, inventory change, and checkout. Choose what goes in `before`/`after` and what must be redacted.
+3. Design refunds on top of captured payments without editing or deleting the original payment. State the invariant that ties refunds to the order total.
+4. Add a partial index for active catalog listings and justify it against a full index.
+5. Write the reconciliation query that finds orders whose payments do not equal `sum(quantity * unit_price_cents)`.
+
+Coding (time-box: 30 minutes each):
+
+6. Implement idempotent checkout keyed by `Idempotency-Key`, including the replay and conflict cases.
+7. Implement the conditional inventory decrement and a concurrency test with two buyers on the last unit.
+8. Add object-level authorization tests proving a customer cannot read another customer's cart or order.
+
+## 9. Chapter links
 
 - [Chapter 03 — SQL and database design](../03-sql-and-database-design.md)
 - [Chapter 04 — PostgreSQL engineering](../04-postgresql-engineering/README.md)
