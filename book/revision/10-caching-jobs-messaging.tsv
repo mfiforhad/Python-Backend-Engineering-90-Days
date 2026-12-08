@@ -1,0 +1,21 @@
+id	source	front	back
+10-001	10-caching-jobs-messaging.md	Cache	Fast copy of slower data that may be stale
+10-002	10-caching-jobs-messaging.md	Cache-aside	Read cache, on miss load source and write back
+10-003	10-caching-jobs-messaging.md	TTL	Seconds until a cache entry expires
+10-004	10-caching-jobs-messaging.md	Invalidation	Removing stale entries after a write
+10-005	10-caching-jobs-messaging.md	Stampede	Many misses rebuilding one hot key at once
+10-006	10-caching-jobs-messaging.md	Fail-open	Cache failure falls back to the source
+10-007	10-caching-jobs-messaging.md	Durable queue	Persisted work that survives a restart
+10-008	10-caching-jobs-messaging.md	SKIP LOCKED	Claim a row without waiting for locked rows
+10-009	10-caching-jobs-messaging.md	Visibility timeout	Time before a claimed job may be reclaimed
+10-010	10-caching-jobs-messaging.md	At-least-once	Work may run more than once
+10-011	10-caching-jobs-messaging.md	Idempotent	Repeating the work is safe
+10-012	10-caching-jobs-messaging.md	Backoff	Increasing delay between retries
+10-013	10-caching-jobs-messaging.md	Jitter	Random spread on retry delays
+10-014	10-caching-jobs-messaging.md	Dead letter	Terminal state for unprocessable work
+10-015	10-caching-jobs-messaging.md	Outbox	Events written in the business transaction
+10-016	10-caching-jobs-messaging.md	Relay	Process that delivers outbox events
+10-017	10-caching-jobs-messaging.md	Dual write	Two systems written without one transaction
+10-018	10-caching-jobs-messaging.md	Fixed window	Counter that resets on a time boundary
+10-019	10-caching-jobs-messaging.md	Sliding window	Trailing window based on timestamps
+10-020	10-caching-jobs-messaging.md	Celery broker	Queue that carries task messages

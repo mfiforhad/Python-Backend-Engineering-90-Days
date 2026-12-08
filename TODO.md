@@ -344,3 +344,26 @@ A deep review of the Phase 15 additions found 6 blockers and several important d
 - [x] Re-run changed SQL on PostgreSQL 19 (`03` Part I setup + I.9 twice: idempotent, stock 10→8); changed Python remains illustrative (`NOT YET RUN` — no MFA/OAuth code in `task-api`)
 - [x] `PROGRESS.md`: set Done for `00`–`09` + `02a`; Stage 4; D17 signed off; refresh the retrofit table and logs; rewrite Next action
 - [x] Update `book/README.md` and close this phase
+
+## Phase 17 — Chapter 10 caching, jobs, and messaging (2026-12-08)
+
+### 17a — Build
+- [x] Add Docker Compose services for PostgreSQL 19 and Redis 7 (with `REDIS_PORT` override)
+- [x] Add `redis[hiredis]` and the fail-open cache wrapper; cache `GET /tasks/stats` with TTL and invalidation
+- [x] Extend `jobs` (payload, attempts, `run_after`, locks, `finished_at`) and add `outbox_events`
+- [x] Replace `BackgroundTasks` with a durable queue claim using `FOR UPDATE SKIP LOCKED`
+- [x] Add `app/worker.py` with `--once`, stale recovery, retries/backoff, dead letter, and outbox relay
+- [x] Make imports resumable by committing each task and `job.processed` together
+- [x] Add a shared Redis rate limiter dependency for `POST /tasks/import` with `Retry-After`
+- [x] Add the Celery comparison lab (`projects/backend-journey/task-api/labs/celery-lab/`)
+- [x] Write `book/10-caching-jobs-messaging.md` (Template v2, 5 exercises, recall, deck, resources)
+- [x] Export `book/revision/10-caching-jobs-messaging.tsv` (`10-001`–`10-020`)
+
+### 17b — Verify
+- [x] `uv run pytest -q` → `46 passed, 1 warning`
+- [x] `ruff check app tests` and `mypy app tests` clean
+- [x] Alembic `91c2ab7d4e10` upgrade → downgrade → upgrade
+- [x] Docker Redis 7.4.11: stats TTL/invalidation; worker import; outbox delivery; dead letter; `429` + `Retry-After`
+- [x] Celery lab returns `42`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords
+- [x] Update `book/README.md`, `PROGRESS.md`, `PLAN.md`; set Chapter 10 to **Review**
