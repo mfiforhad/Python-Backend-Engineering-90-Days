@@ -23,19 +23,19 @@ task-api/
 │   │   └── config.py                    # Redis, cache, retry, rate-limit settings
 │   ├── models/
 │   │   ├── job.py                       # payload, attempts, run_after, locks, finished_at
-│   │   └── outbox.py                    # NEW: transactional outbox
+│   │   └── outbox.py                    # NEW: transactional outbox with lease + dead state
 │   ├── schemas/
 │   │   ├── job.py                       # attempts / max_attempts
 │   │   └── task.py                      # TaskStats
 │   ├── services/
-│   │   ├── jobs.py                      # idempotent, resumable import
-│   │   ├── queue.py                     # NEW: enqueue/claim with SKIP LOCKED
-│   │   └── rate_limit.py                # NEW: Redis fixed-window limiter
+│   │   ├── jobs.py                      # validated, resumable import; stats invalidation
+│   │   ├── queue.py                     # NEW: enqueue/claim with SKIP LOCKED; outbox lease
+│   │   └── rate_limit.py                # NEW: Redis fixed-window limiter (Exercise 6: token bucket)
 │   └── worker.py                        # NEW: queue + outbox relay process
 ├── migrations/versions/
 │   └── 91c2ab7d4e10_add_durable_queue_and_outbox.py
 └── tests/
-    └── test_caching_jobs.py             # NEW: cache, resume, dead letter, outbox, 429
+    └── test_caching_jobs.py             # NEW: cache, import invalidation, resume, dead letter, outbox lease, 429
 ```
 
 Two existing paths change shape:
@@ -51,14 +51,15 @@ By the end you will:
 
 - Explain the difference between a cache, a job queue, and a message bus.
 - Add Redis with Docker Compose and cache an endpoint with a TTL and invalidation.
-- Understand cache-aside, stampedes, hot keys, and fail-open behaviour.
+- Understand cache-aside, read-through, write-through, write-behind, warming, stampedes, hot keys, and fail-open behaviour.
 - Replace `BackgroundTasks` with a durable PostgreSQL queue using `FOR UPDATE SKIP LOCKED`.
 - Make a retried job idempotent by committing progress with the work.
 - Add exponential backoff, a visibility timeout, and a dead-letter state.
 - Write an event with the business transaction using the transactional outbox pattern.
 - Enforce a shared rate limit with Redis and return `429` plus `Retry-After`.
+- Add a token bucket for bursty traffic.
 - Compare Celery, a PostgreSQL queue, and Kafka, and choose deliberately.
-- Practice with five hint-ladder exercises and a tested suite.
+- Practice with six hint-ladder exercises and a tested suite.
 
 ## Why it matters
 
@@ -86,6 +87,11 @@ Chapter 09 made one worker juggle many waits. That is about *latency*. This chap
 | **Cache-aside** | Read cache, miss, load source, write back | `GET /tasks/stats` |
 | **TTL** | Time-to-live; the cache entry expires | 30 seconds |
 | **Invalidation** | Removing or updating stale entries on a write | delete stats key |
+| **Read-through** | The cache library loads the source on a miss | transparent cache layer |
+| **Write-through** | Write the cache and source before returning | user write updates both |
+| **Write-behind** | Write the cache now, flush the source later | fast writes, delayed persistence |
+| **Cache warming** | Preload hot keys before traffic arrives | load stats after deploy |
+| **Refresh-ahead** | Refresh a key before it expires | background refresh |
 | **Stampede** | Many misses rebuild the same value at once | cache expires under load |
 | **Hot key** | One key receives most of the traffic | global stats |
 | **Fail-open** | A cache failure does not fail the request | Redis down → query DB |
@@ -96,6 +102,7 @@ Chapter 09 made one worker juggle many waits. That is about *latency*. This chap
 | **`SKIP LOCKED`** | Skip rows another transaction already locked | two workers, two jobs |
 | **Lease / visibility timeout** | How long a claimed job is considered owned | 300 seconds |
 | **At-least-once** | Delivery can happen more than once | retry after a crash |
+| **Exactly-once processing** | At-least-once delivery plus deduplication or idempotency | one row per event ID |
 | **Idempotent** | Repeating the work has the same effect | resume from `processed` |
 | **Retry** | Attempt again after a failure | attempt 2 of 5 |
 | **Backoff** | Waiting longer between retries | 2s, 4s, 8s, … |
@@ -254,6 +261,8 @@ The work runs twice. The fix is not to avoid retries; it is to make the work **i
 
 This chapter uses the second option for imports and the third for outbox delivery.
 
+Exactly-once **delivery** is generally not available across a network. What systems call exactly-once **processing** is at-least-once delivery plus a deduplication key or an idempotent consumer. Do not build a design that depends on the broker delivering a message only once.
+
 ### Checkpoint A
 
 - [ ] You can name the three problems and the tool for each.
@@ -366,6 +375,13 @@ cache_enabled: bool = True
 cache_ttl_seconds: int = 30
 rate_limit_enabled: bool = True
 import_rate_limit_per_minute: int = 10
+
+# Worker settings used in Parts C and D.
+job_step_delay_seconds: float = 0.05
+job_max_attempts: int = 5
+job_retry_backoff_seconds: float = 2.0
+worker_poll_interval_seconds: float = 1.0
+worker_stale_after_seconds: int = 300
 ```
 
 And mirror them in `.env.example`:
@@ -376,9 +392,14 @@ CACHE_ENABLED=true
 CACHE_TTL_SECONDS=30
 RATE_LIMIT_ENABLED=true
 IMPORT_RATE_LIMIT_PER_MINUTE=10
+JOB_STEP_DELAY_SECONDS=0.05
+JOB_MAX_ATTEMPTS=5
+JOB_RETRY_BACKOFF_SECONDS=2.0
+WORKER_POLL_INTERVAL_SECONDS=1.0
+WORKER_STALE_AFTER_SECONDS=300
 ```
 
-Why settings instead of constants? You will want to disable the cache in a test, shorten the TTL in development, and raise the rate limit for a load test without editing code.
+Why settings instead of constants? You will want to disable the cache in a test, shorten the TTL in development, and raise the rate limit for a load test without editing code. `JOB_STEP_DELAY_SECONDS` is a lab-only pause between imported rows so you can watch progress; set it to `0` in tests and production workers.
 
 ### B.3 A fail-open cache wrapper
 
@@ -522,16 +543,18 @@ async def _invalidate_stats(request: Request, *owner_ids: UUID | None) -> None:
     await request.app.state.cache.delete(*keys)
 ```
 
-Call it after the database commit in create, bulk create, update, delete, and import. The admin `all` key is invalidated on every write because any user's task changes the global totals.
+Call it after the database commit in create, bulk create, update, and delete. The admin `all` key is invalidated on every write because any user's task changes the global totals.
+
+Imports are different: the request only enqueues work. It does not create tasks, so invalidating at enqueue time would only cache the old count again. The worker invalidates the stats keys **when the import finishes** (C.5). Until then, the dashboard shows the last completed state, which is the honest meaning of an asynchronous import.
 
 Two subtleties:
 
 - **Delete after commit, not before.** If you delete first and the commit fails, you only cause a miss. If you update the cache first and the commit fails, you serve data that never existed. Deleting is the safe default.
-- **A race still exists.** A reader can miss, query the old value, and write it back after a writer deletes. For a 30-second stats board this is acceptable. If it is not, use a version key or short-lived locks (see Production considerations).
+- **A race still exists.** A reader can miss, query the old value, and write it back after a writer deletes. For a 30-second stats board this is acceptable. If it is not, use a version key or short-lived locks (see Production considerations). The same rule applies to asynchronous writes: either invalidate from the worker or accept bounded staleness.
 
 ### B.6 Run it
 
-Apply the migration and start the API:
+Start the API. The stats cache needs no schema change; `alembic upgrade head` is a no-op if the Chapter 09 migration is already applied:
 
 ```bash
 # RUN IN: Git Bash / WSL2 Bash
@@ -554,7 +577,7 @@ Check the TTL in Redis:
 docker exec task-api-redis-1 redis-cli TTL tasks:stats:all
 ```
 
-Expected:
+If you are signed in as a member rather than an admin, replace `all` with your user ID: `tasks:stats:<your-user-id>`. Expected:
 
 ```text
 29
@@ -588,12 +611,33 @@ $ curl -s .../tasks/stats
 {"total":1,"by_status":{"todo":1}}
 ```
 
+### B.8 Other caching patterns
+
+Cache-aside is the default because it keeps the cache out of the write path and fails open. The other patterns trade a different cost:
+
+| Pattern | Flow | Trade-off | Use when |
+|---|---|---|---|
+| **Cache-aside** | Read cache; on miss load source and write back | A miss costs a source read; stale until TTL | General reads, summaries, dashboards |
+| **Read-through** | A cache library loads the source on a miss | Less route code; less control over the query | You already have a cache abstraction |
+| **Write-through** | Write cache and source before returning | Slower writes; simpler consistency | Reads must see a write immediately |
+| **Write-behind** | Write cache now, flush source asynchronously | Fast writes; data loss if the cache dies | Metrics, counters, tolerant data |
+| **Cache warming** | Preload hot keys after a deploy | Extra startup work; keys can still go cold | Stable hot keys, expensive first reads |
+| **Refresh-ahead** | Refresh a key before it expires | Background work; complexity | Very hot keys with a predictable TTL |
+
+Two rules keep these patterns honest:
+
+- **The source of truth never moves into the cache.** Write-behind is only safe for data you can rebuild or lose.
+- **Every pattern still needs invalidation or a TTL.** A write-through cache can be correct for one key and stale for a joined summary.
+
+This chapter keeps cache-aside for stats. If you add a per-task read cache in Exercise 1, use delete-after-commit invalidation: it is the easiest pattern to reason about.
+
 ### Checkpoint B
 
 - [ ] `docker compose ps redis` shows healthy.
 - [ ] The first stats request returns `200`.
 - [ ] `TTL tasks:stats:all` is positive.
 - [ ] Creating a task invalidates the key and the next stats response is fresh.
+- [ ] A completed import invalidates the key through the worker.
 - [ ] Stopping Redis leaves the API working (slower, with warnings).
 
 ### Active recall — Part B
@@ -772,7 +816,7 @@ Create `app/worker.py`. The important parts:
 
 ```python
 # app/worker.py (excerpt)
-async def run_one_job(session_factory, settings, worker_id) -> bool:
+async def run_one_job(session_factory, settings, worker_id, cache=None) -> bool:
     async with session_factory() as db:
         job = await claim_job(db, worker_id)
         if job is None:
@@ -782,7 +826,9 @@ async def run_one_job(session_factory, settings, worker_id) -> bool:
     try:
         async with session_factory() as db:
             claimed = await db.get(Job, job_id)
-            result = await execute_job(claimed.kind)(claimed, db, settings)
+            if claimed is None:
+                return False
+            result = await execute_job(claimed.kind)(claimed, db, settings, cache)
         async with session_factory() as db:
             await complete_job(db, job_id, result)
     except Exception as exc:
@@ -790,6 +836,18 @@ async def run_one_job(session_factory, settings, worker_id) -> bool:
             await fail_job(db, job_id, exc, settings)
     return True
 ```
+
+`execute_job` is a small allowlist. A kind that is not in the table is a bug or an attack, so it raises instead of guessing:
+
+```python
+# app/services/jobs.py (excerpt)
+def execute_job(kind: str):
+    if kind == "task_import":
+        return run_import_job
+    raise ValueError(f"unknown job kind: {kind}")
+```
+
+The `cache` argument is the worker's own Redis cache. Parts B and C use it to invalidate the stats keys after an import finishes.
 
 Each step opens its own short session:
 
@@ -809,8 +867,10 @@ async def recover_stale_jobs(db: AsyncSession, stale_after_seconds: int) -> int:
         .values(status="queued", locked_by=None, locked_at=None, run_after=func.now())
     )
     await db.commit()
-    return result.rowcount or 0
+    return cast(CursorResult, result).rowcount or 0
 ```
+
+`cast` comes from `typing`; `CursorResult` comes from `sqlalchemy.engine`. It tells the type checker what async SQLAlchemy returns for `UPDATE`.
 
 The lease is a guess. If a job legitimately takes longer than the stale threshold, a second worker can claim it while the first is still running. Set the threshold above your slowest job, or renew the lease with a heartbeat.
 
@@ -831,6 +891,13 @@ An import creates many tasks. If task 7 fails, you do not want to recreate tasks
 
 ```python
 # app/services/jobs.py (core loop)
+payload = job.payload or {}
+titles = list(payload.get("titles", []))
+if len(titles) != job.total:
+    raise ValueError("job payload does not match the recorded total")
+if job.owner_id is None:
+    raise ValueError("import job has no owner")
+
 skipped = job.processed
 for index in range(skipped, len(titles)):
     db.add(Task(owner_id=job.owner_id, title=titles[index]))
@@ -838,10 +905,12 @@ for index in range(skipped, len(titles)):
     await db.commit()
     await asyncio.sleep(settings.job_step_delay_seconds)
 
+if cache is not None:
+    await invalidate_task_stats(cache, job.owner_id)
 return {"created": len(titles) - skipped, "skipped": skipped}
 ```
 
-Two rows change in one commit: the new task and `jobs.processed`. There is no window where the task exists but the counter does not. A retry starts at `job.processed` and skips the work that already happened.
+`invalidate_task_stats` is the cache-level helper from `app/core/cache.py`; the request routes in B.5 use `_invalidate_stats` for the same keys. The validation is what turns a malformed row into a retry and then a dead letter instead of a silent partial import. Two rows change in one commit: the new task and `jobs.processed`. There is no window where the task exists but the counter does not. A retry starts at `job.processed` and skips the work that already happened.
 
 This is why the job result includes `skipped`. It makes the guarantee visible:
 
@@ -887,10 +956,19 @@ Two production refinements:
 A dead job is not deleted. It is evidence. Query it, fix the data or code, then requeue manually:
 
 ```sql
+-- RUN IN: psql
 UPDATE jobs
-SET status = 'queued', attempts = 0, run_after = now(), error = NULL
+SET status = 'queued',
+    attempts = 0,
+    run_after = now(),
+    locked_at = NULL,
+    locked_by = NULL,
+    finished_at = NULL,
+    error = NULL
 WHERE id = '<job-id>';
 ```
+
+Keep `processed` so the retry resumes. If you want a full replay, reset `processed = 0` **and** remove the tasks the previous run created, or you will duplicate them.
 
 ### C.7 Run it
 
@@ -943,6 +1021,7 @@ Check the job:
 Force a dead letter by inserting a job whose payload does not match `total`:
 
 ```sql
+-- RUN IN: psql
 INSERT INTO jobs (id, owner_id, kind, status, payload, total, processed, attempts, max_attempts, run_after)
 VALUES (gen_random_uuid(), '<uuid>', 'task_import', 'queued', '{"titles":["Only one"]}', 2, 0, 0, 2, now());
 ```
@@ -1016,8 +1095,18 @@ The outbox pattern fixes this with one rule: **write the event in the same trans
 Create `app/models/outbox.py`:
 
 ```python
+# app/models/outbox.py
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
+    __table_args__ = (
+        Index(
+            "ix_outbox_claim",
+            "processed_at",
+            "dead_at",
+            "available_at",
+            "created_at",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     topic: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -1028,13 +1117,16 @@ class OutboxEvent(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    locked_by: Mapped[str | None] = mapped_column(String(100))
+    dead_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 ```
 
-Same migration as Part C creates the table and an `ix_outbox_claim` index on `(processed_at, available_at, created_at)`.
+The same migration as Part C creates the table and `ix_outbox_claim`. The index includes `dead_at`, because a dead event must not be claimed again.
 
 ### D.3 Write the event with the success state
 
@@ -1061,24 +1153,44 @@ await db.commit()
 
 There is no intermediate state where the job is succeeded but the event is missing, or the event exists but the job failed.
 
-### D.4 Relay with the same claim pattern
+### D.4 Relay with `SKIP LOCKED` and a lease
 
-The relay uses `SKIP LOCKED` too:
+The relay uses `SKIP LOCKED`, but that is not enough on its own: the claim commits before delivery, so the row would be claimable again while the first relay is still working. The outbox needs the same ownership record as the job queue. A lease is `locked_at` plus `locked_by`; a stale lease can be reclaimed:
 
 ```python
 # app/services/queue.py (excerpt)
-stmt = (
-    select(OutboxEvent)
-    .where(OutboxEvent.processed_at.is_(None), OutboxEvent.available_at <= func.now())
-    .order_by(OutboxEvent.available_at, OutboxEvent.created_at)
-    .with_for_update(skip_locked=True)
-    .limit(1)
-)
+async def claim_outbox(db, worker_id, stale_after_seconds):
+    claimed_at = now()
+    cutoff = claimed_at - timedelta(seconds=stale_after_seconds)
+    stmt = (
+        select(OutboxEvent)
+        .where(
+            OutboxEvent.processed_at.is_(None),
+            OutboxEvent.dead_at.is_(None),
+            OutboxEvent.available_at <= func.now(),
+            or_(OutboxEvent.locked_at.is_(None), OutboxEvent.locked_at < cutoff),
+        )
+        .order_by(OutboxEvent.available_at, OutboxEvent.created_at)
+        .with_for_update(skip_locked=True)
+        .limit(1)
+    )
+    event = (await db.execute(stmt)).scalar_one_or_none()
+    if event is None:
+        return None
+    event.locked_at = claimed_at
+    event.locked_by = worker_id
+    event.attempts += 1
+    await db.commit()
+    await db.refresh(event)
+    return event
 ```
+
+`or_` comes from SQLAlchemy; `now()` and `timedelta` are the same helpers the job claim uses. `SKIP LOCKED` stops two relays from taking the same row at the same instant. The lease stops a second relay from taking it **after** the first claim commits. On startup, `recover_stale_outbox` clears locks older than `WORKER_STALE_AFTER_SECONDS`; the claim filter also accepts a stale lock, so a crash does not strand the event.
 
 Delivery is intentionally boring in this lab:
 
 ```python
+# app/worker.py (excerpt)
 async def deliver_event(event: OutboxEvent) -> None:
     if event.topic == "task.import.completed":
         logger.info(
@@ -1089,16 +1201,49 @@ async def deliver_event(event: OutboxEvent) -> None:
     raise ValueError(f"unknown outbox topic: {event.topic}")
 ```
 
-In a real system this function sends an email, posts a webhook, or publishes to a broker. The retry and dead-letter logic is identical to jobs: increment `attempts`, back off, and stop after `max_attempts`.
+The success and failure paths mirror jobs. Success clears the lease and records delivery:
 
-The consumer must be idempotent. Delivery is at-least-once: the relay may send the event, crash before setting `processed_at`, and send it again. Use the event `id` as an idempotency key at the consumer.
+```python
+event.processed_at = now()
+event.locked_at = None
+event.locked_by = None
+event.last_error = None
+```
+
+Failure either backs off or moves to a terminal dead state:
+
+```python
+event.last_error = str(exc)[:2000]
+event.locked_at = None
+event.locked_by = None
+if event.attempts >= event.max_attempts:
+    event.dead_at = now()
+else:
+    event.available_at = now() + timedelta(
+        seconds=backoff_seconds(settings.job_retry_backoff_seconds, event.attempts)
+    )
+```
+
+`dead_at` is what makes `drain()` terminate. Without it, a permanently failing event stays due forever and the relay claims it in a tight loop.
+
+The four outbox states are:
+
+| State | Meaning | Next |
+|---|---|---|
+| pending | Not delivered, not dead, no live lease | delivering |
+| delivering | Leased by a relay | delivered / pending / dead |
+| delivered | `processed_at` set | none |
+| dead | `dead_at` set after the retry budget | manual requeue |
+
+In a real system `deliver_event` sends an email, posts a webhook, or publishes to a broker. The consumer must be idempotent: the relay may send the event, crash before setting `processed_at`, and send it again. Use the event `id` as an idempotency key at the consumer.
 
 ### D.5 Verify
 
 After a successful import, query the table:
 
 ```sql
-SELECT topic, attempts, processed_at IS NOT NULL AS delivered, payload
+-- RUN IN: psql
+SELECT topic, attempts, processed_at IS NOT NULL AS delivered, dead_at, payload
 FROM outbox_events
 ORDER BY created_at DESC
 LIMIT 1;
@@ -1107,16 +1252,32 @@ LIMIT 1;
 Expected:
 
 ```text
-         topic         | attempts | delivered |                       payload
------------------------+----------+-----------+------------------------------------------------------
- task.import.completed |        1 | t         | {"job_id": "...", "owner_id": "...", "created": 3}
+         topic         | attempts | delivered | dead_at |                       payload
+-----------------------+----------+-----------+---------+------------------------------------------------------
+ task.import.completed |        1 | t         |         | {"job_id": "...", "owner_id": "...", "created": 3}
 ```
+
+To force a dead event, insert an unknown topic and run the worker twice, waiting out the backoff between runs (or set `JOB_RETRY_BACKOFF_SECONDS=0`):
+
+```sql
+-- RUN IN: psql
+INSERT INTO outbox_events (id, topic, payload, attempts, max_attempts, available_at)
+VALUES (gen_random_uuid(), 'unknown.topic', '{}', 0, 2, now());
+```
+
+```text
+ topic         | attempts | dead_at
+---------------+----------+----------------------------
+ unknown.topic |        2 | 2026-12-08 10:15:00.123+00
+```
+
+The second run must finish; it must not spin on the dead row.
 
 ### Checkpoint D
 
 - [ ] The outbox row and the succeeded job commit together.
-- [ ] The relay claims with `SKIP LOCKED`.
-- [ ] A delivery failure retries and eventually stops.
+- [ ] The relay claims with `SKIP LOCKED` and holds a lease.
+- [ ] A delivery failure retries and eventually sets `dead_at`; `drain()` terminates.
 - [ ] The consumer can handle the same event twice.
 
 ### Active recall — Part D
@@ -1162,7 +1323,7 @@ class RedisRateLimiter:
 
 The first hit creates the counter and sets the window. Every later hit increments it. When the count exceeds the limit, the caller gets the seconds until the key expires.
 
-This is a **fixed window**. It allows a burst at the boundary: 10 requests at 12:00:59 and 10 more at 12:01:00. That is often acceptable. A sliding-window sorted set or a token bucket smooths it out; see Exercise 5.
+This is a **fixed window**. It allows a burst at the boundary: 10 requests at 12:00:59 and 10 more at 12:01:00. That is often acceptable. A sliding-window sorted set (Exercise 5) or a token bucket (Exercise 6, M6) smooths it out.
 
 ### E.3 Wire it as a dependency
 
@@ -1194,7 +1355,6 @@ Use it on the import route:
 ```python
 async def import_tasks(
     payload: TaskImport,
-    request: Request,
     db: DbSession,
     settings: SettingsDep,
     current_user: CurrentUser,
@@ -1244,6 +1404,24 @@ retry-after: 2
 ```
 
 The exact retry value depends on when in the window you hit the limit.
+
+### E.6 Token bucket (M6)
+
+A fixed window counts requests; a token bucket tracks **capacity**. The bucket holds at most `burst` tokens and refills at `rate` tokens per second. A request costs one token. If the bucket is empty, the request waits until enough tokens refill:
+
+```text
+tokens = min(burst, tokens + elapsed_seconds * rate)
+if tokens >= cost:
+    tokens -= cost
+    allow
+else:
+    retry_after = (cost - tokens) / rate
+    reject
+```
+
+This allows a short burst up to `burst` while enforcing the long-run rate. For a limit of 10 per minute, use `burst=10` and `rate=10/60` tokens per second.
+
+The read-modify-write must be atomic, so the implementation belongs in a Lua script. Exercise 6 builds it. The fixed-window limiter above is still a good default for abuse control; the token bucket is better when legitimate traffic is bursty.
 
 ### Checkpoint E
 
@@ -1329,6 +1507,7 @@ Three things to notice:
 - **Broker vs backend.** The broker (`db 0`) carries messages; the backend (`db 1`) stores results. They are different concerns.
 - **`--pool=solo` on Windows.** Celery's default prefork pool relies on `fork`, which Windows does not have. `solo` runs tasks in one process, which is fine for a lab and not for CPU parallelism.
 - **Workers are separate processes.** Celery does not use your FastAPI lifespan, your DI, or your request context. You pass IDs, not ORM objects.
+- **Scheduling is a separate process.** Celery Beat publishes periodic tasks on a schedule; it is not the worker. The `run_after` column covers delayed retries, but cron-like schedules need Beat (or a cron job that calls `.delay`).
 
 `tasks.py` lives at [`projects/backend-journey/task-api/labs/celery-lab/tasks.py`](../projects/backend-journey/task-api/labs/celery-lab/tasks.py) with a short README.
 
@@ -1349,6 +1528,21 @@ The PostgreSQL queue wins when the job must be **atomic with the data** (an impo
 
 A common architecture uses both: the API writes an outbox row in the transaction; a relay publishes to Celery; Celery workers do the heavy fan-out. The outbox closes the dual-write gap between PostgreSQL and the broker.
 
+### F.2b Lighter alternatives
+
+Celery is not the only Python option, and it is not always the right size:
+
+| Tool | Model | Nice when | Cost |
+|---|---|---|---|
+| **RQ** | Redis-backed simple queue | You want a small API and already run Redis | No transactional enqueue; Redis durability settings matter |
+| **Dramatiq** | Redis/RabbitMQ broker, actor model | You want retries and middleware with less config | Another broker to operate |
+| **Arq** | asyncio + Redis | Your app is fully async and small | Smaller ecosystem; Redis persistence matters |
+| **Huey** | SQLite/Redis/file queue | A single host or a tiny deployment | Limited scale-out |
+| **Cloud queue** (SQS, Cloud Tasks) | Managed broker | You do not want to run Redis/RabbitMQ | Vendor coupling, per-message cost |
+| **Temporal** | Durable workflow engine | Long-running, multi-step workflows with compensation | Operational complexity |
+
+The decision rule is the same as F.2: if the work must commit atomically with your data, keep the job row in PostgreSQL. If the work is independent and you need routing or schedules, a dedicated worker framework pays for its broker. Do not adopt Temporal to run a 3-row import.
+
 ### F.3 When Kafka is the right answer
 
 Kafka is a durable, partitioned **log**, not a task queue. It shines when:
@@ -1364,6 +1558,8 @@ It is a poor first choice for "send one email" or "generate one report." It adds
 
 - [ ] You can explain broker vs backend.
 - [ ] You can explain why Celery workers do not share FastAPI dependencies.
+- [ ] You can explain what Celery Beat does and why it is a separate process.
+- [ ] You can name one lighter alternative to Celery and its trade-off.
 - [ ] You can name one case where the PostgreSQL queue is better.
 - [ ] You can name one case where Kafka is justified.
 
@@ -1481,7 +1677,23 @@ It is a poor first choice for "send one email" or "generate one report." It adds
 
 **Fix:** wait ~20 seconds, keep the worker terminal open, and submit after `ready.`.
 
-### 10. `celery: command not found`
+### 10. Outbox event is stuck pending
+
+**Symptom:** `processed_at` is null, attempts stays at 0, and the relay is idle.
+
+**Cause:** the relay process is not running, or the event is still leased by a worker that crashed and the stale window has not passed.
+
+**Fix:** run `uv run python -m app.worker`; wait `WORKER_STALE_AFTER_SECONDS`, or restart the worker so `recover_stale_outbox` clears the old lease.
+
+### 11. `--once` never exits on a failing outbox event
+
+**Symptom:** the worker keeps claiming the same event and `drain()` never returns.
+
+**Cause:** the failure path backs off but never sets a terminal state, so the row stays due forever.
+
+**Fix:** after `attempts >= max_attempts`, set `dead_at = now()`; exclude `dead_at IS NOT NULL` in `claim_outbox` and clear the lease on both success and failure.
+
+### 12. `celery: command not found`
 
 **Symptom:** the worker does not start.
 
@@ -1709,28 +1921,120 @@ async def hit(self, key: str, limit: int, window_seconds: int) -> int | None:
 A Lua script runs atomically on one Redis server, so concurrent callers cannot overshoot. If you use Redis Cluster, the key must live in one slot; hash tags can help. Common wrong turn: using `ZCARD` and `ZADD` in two round trips without Lua; two requests can both see `count == limit - 1`.
 </details>
 
+### Exercise 6 — Token bucket (M6) (time-box: 30 minutes)
+
+Replace the fixed window with a token bucket. Use `burst=10`, `rate=10/60` tokens per second, and one token per request. Acceptance: a burst of 10 requests succeeds, the 11th returns `429`, and after about 6 seconds one more request succeeds.
+
+<details><summary>Hint 1 — direction</summary>
+Store two values per key: `tokens` and the timestamp of the last refill. On every request, refill by `elapsed * rate`, cap at `burst`, then subtract the cost. The read, refill, and write must be one Lua script.
+</details>
+
+<details><summary>Hint 2 — specific approach</summary>
+Use a Redis hash at `rl:tb:{key}`. Pass `now_ms`, `burst`, `rate_per_second`, `cost`, and a TTL to the script. Return `{1, 0}` when allowed and `{0, retry_after_seconds}` when empty. Set a TTL so idle buckets do not leak memory. Integrate the result with the existing `RateLimitResult` and `Retry-After` handler.
+</details>
+
+<details><summary>Full solution</summary>
+
+```lua
+-- KEYS[1] = bucket key
+-- ARGV[1] = now_ms, ARGV[2] = burst, ARGV[3] = rate_per_second
+-- ARGV[4] = cost, ARGV[5] = ttl_ms
+local now = tonumber(ARGV[1])
+local burst = tonumber(ARGV[2])
+local rate = tonumber(ARGV[3])
+local cost = tonumber(ARGV[4])
+local ttl = tonumber(ARGV[5])
+
+local data = redis.call("HMGET", KEYS[1], "tokens", "ts")
+local tokens = tonumber(data[1])
+local ts = tonumber(data[2])
+if tokens == nil or ts == nil then
+  tokens = burst
+  ts = now
+end
+
+local elapsed = math.max(0, (now - ts) / 1000)
+tokens = math.min(burst, tokens + elapsed * rate)
+
+if tokens >= cost then
+  tokens = tokens - cost
+  redis.call("HSET", KEYS[1], "tokens", tokens, "ts", now)
+  redis.call("PEXPIRE", KEYS[1], ttl)
+  return {1, 0}
+end
+
+local retry = math.ceil((cost - tokens) / rate)
+redis.call("HSET", KEYS[1], "tokens", tokens, "ts", now)
+redis.call("PEXPIRE", KEYS[1], ttl)
+return {0, math.max(1, retry)}
+```
+
+```python
+async def hit_token_bucket(
+    self,
+    key: str,
+    *,
+    burst: int,
+    rate_per_second: float,
+    cost: int = 1,
+) -> int | None:
+    now_ms = int(time.time() * 1000)
+    ttl_ms = max(60_000, int((burst / rate_per_second) * 2000))
+    allowed, retry = await self._client.eval(
+        TOKEN_BUCKET_LUA,
+        1,
+        f"rl:tb:{key}",
+        now_ms,
+        burst,
+        rate_per_second,
+        cost,
+        ttl_ms,
+    )
+    return None if int(allowed) == 1 else max(1, int(retry))
+```
+
+For 10 requests per minute, call `hit_token_bucket(f"import:{user.id}", burst=10, rate_per_second=10/60)`. The bucket allows the full burst immediately, then refills one token every 6 seconds. That is a better fit for bursty clients than the fixed window, which can allow 20 requests around a boundary.
+
+Two failure modes to name in review:
+
+- **Two round trips.** If you read and write the bucket outside Lua, two requests can both see the last token. Keep the refill and decrement atomic.
+- **App clocks.** Passing `now_ms` from Python means clock skew across app hosts changes the refill. On one host this is fine; across hosts, read `TIME` inside the script or use Redis as the clock source.
+</details>
+
 ## Active recall
 
-1. What problem does a cache solve, and what new problem does it add?
-2. What is cache-aside?
-3. Why is the cache key part of authorization?
-4. What is a cache stampede?
-5. Why does `SKIP LOCKED` beat waiting on a row lock?
-6. What is a visibility timeout?
-7. Why commit the job claim before running the work?
-8. Why does progress go in the same transaction as the work?
-9. What does at-least-once mean for consumers?
-10. What is the dual-write problem?
-11. How does the outbox solve it?
-12. What does the relay use to claim work safely?
+Per-part recall stays compressed (5–8 questions per part, following the Chapter 09 waiver). This cumulative set is organized by concept: 5 caching, 5 queues, 3 outbox, 2 rate limiting, 1 tool choice.
+
+**Caching (5)**
+
+1. What does cache-aside do on a miss?
+2. Why is the cache key part of authorization?
+3. What is a cache stampede, and what is one mitigation?
+4. Why invalidate after commit, and why not at enqueue time for an import?
+5. Name one alternative to cache-aside and its trade-off.
+
+**Queues (5)**
+
+6. Why does `SKIP LOCKED` beat waiting on a row lock?
+7. What does a visibility timeout (lease) protect against?
+8. Why commit the job claim before running the work?
+9. Why does progress go in the same transaction as the work?
+10. What does at-least-once mean for consumers?
+
+**Outbox (3)**
+
+11. What is the dual-write problem?
+12. How does the outbox solve it, and what stops a permanently failing event?
 13. Why must the outbox consumer be idempotent?
-14. Why does an in-process rate limiter fail with multiple workers?
-15. What is the fixed-window boundary problem?
-16. Why send `Retry-After`?
-17. What is the difference between a broker and a result backend?
-18. When is Celery a better fit than a PostgreSQL queue?
-19. When is Kafka justified?
-20. What would you monitor for a queue in production?
+
+**Rate limiting (2)**
+
+14. Why does an in-process limiter fail with multiple workers?
+15. What is the fixed-window boundary problem, and how does a token bucket differ?
+
+**Tool choice (1)**
+
+16. PostgreSQL queue, Celery, or Kafka: what is the deciding rule?
 
 ## Spaced repetition
 
@@ -1740,12 +2044,12 @@ A Lua script runs atomically on one Redis server, so concurrent callers cannot o
 | 3 | Explain `SKIP LOCKED` with two workers; review the claim query |
 | 7 | Rebuild the import worker from memory; add backoff rules |
 | 14 | Explain the outbox without notes; trace one event to delivery |
-| 30 | Load-test the limiter; explain fixed vs sliding windows |
+| 30 | Load-test the limiter; explain fixed vs sliding windows vs token bucket |
 | Day 60 | Design a multi-tenant queue with fair scheduling; review dead letters |
 
 ## Flashcards
 
-Deck export: [`book/revision/10-caching-jobs-messaging.tsv`](revision/10-caching-jobs-messaging.tsv), cards `10-001` to `10-020`.
+Deck export: [`book/revision/10-caching-jobs-messaging.tsv`](revision/10-caching-jobs-messaging.tsv), cards `10-001` to `10-025`.
 
 | ID | Front | Back |
 |---|---|---|
@@ -1769,6 +2073,11 @@ Deck export: [`book/revision/10-caching-jobs-messaging.tsv`](revision/10-caching
 | 10-018 | Fixed window | Counter that resets on a time boundary |
 | 10-019 | Sliding window | Trailing window based on timestamps |
 | 10-020 | Celery broker | Queue that carries task messages |
+| 10-021 | Read-through | Cache library loads the source on a miss |
+| 10-022 | Write-through | Write cache and source before returning |
+| 10-023 | Exactly-once processing | At-least-once delivery plus deduplication or an idempotent consumer |
+| 10-024 | Outbox dead letter | Event with `dead_at` set after its retry budget; never claimed again |
+| 10-025 | Token bucket | Burst capacity refilled at a fixed rate; one token per request |
 
 ## Quick reference
 
@@ -1792,16 +2101,16 @@ uv run python -m app.worker --once
 
 | File | Responsibility |
 |---|---|
-| `app/core/cache.py` | Fail-open JSON cache |
-| `app/services/queue.py` | Enqueue, claim, stale recovery, outbox claim |
-| `app/services/jobs.py` | Resumable import work |
-| `app/worker.py` | Job loop, retries, dead letter, outbox relay |
-| `app/models/outbox.py` | Outbox table |
+| `app/core/cache.py` | Fail-open JSON cache and stats invalidation helper |
+| `app/services/queue.py` | Enqueue, claim, stale recovery, leased outbox claim |
+| `app/services/jobs.py` | Validated, resumable import work with cache invalidation |
+| `app/worker.py` | Job loop, retries, dead letter, outbox lease and relay |
+| `app/models/outbox.py` | Outbox table with lease and dead columns |
 | `app/services/rate_limit.py` | Redis fixed-window limiter |
 | `app/api/deps.py` | Rate-limit dependency |
 | `app/api/v1/tasks.py` | Stats cache, invalidation, durable import |
 | `migrations/versions/91c2ab7d4e10_...` | Queue and outbox schema |
-| `tests/test_caching_jobs.py` | Cache, resume, dead letter, outbox, 429 |
+| `tests/test_caching_jobs.py` | Cache, import invalidation, resume, dead letter, outbox lease, 429 |
 
 ### Job states
 
@@ -1812,6 +2121,15 @@ uv run python -m app.worker --once
 | `succeeded` | Work finished | none |
 | `dead` | Retry budget exhausted | manual requeue |
 
+### Outbox states
+
+| State | Columns | Next |
+|---|---|---|
+| pending | `processed_at` null, `dead_at` null, no live lease | delivering |
+| delivering | `locked_at` / `locked_by` set | delivered / pending / dead |
+| delivered | `processed_at` set | none |
+| dead | `dead_at` set | manual requeue |
+
 ### New environment settings
 
 | Setting | Default | Purpose |
@@ -1821,6 +2139,7 @@ uv run python -m app.worker --once
 | `CACHE_TTL_SECONDS` | `30` | Stats TTL |
 | `RATE_LIMIT_ENABLED` | `true` | Disable the limiter locally |
 | `IMPORT_RATE_LIMIT_PER_MINUTE` | `10` | Imports per user per minute |
+| `JOB_STEP_DELAY_SECONDS` | `0.05` | Lab pause between imported rows; `0` in tests |
 | `JOB_MAX_ATTEMPTS` | `5` | Retry budget |
 | `JOB_RETRY_BACKOFF_SECONDS` | `2.0` | Base delay |
 | `WORKER_POLL_INTERVAL_SECONDS` | `1.0` | Idle poll |
@@ -1844,11 +2163,11 @@ You added the production layer around the Task API:
 
 - Redis caches the stats endpoint; a write invalidates the keys; a Redis outage degrades to the database instead of failing the request.
 - `POST /tasks/import` now writes a durable `jobs` row and returns `202`; a separate worker claims work with `SKIP LOCKED`.
-- The worker commits each task and its progress together, so a retry resumes instead of duplicating.
+- The worker validates the payload, commits each task and its progress together, so a retry resumes instead of duplicating, and invalidates stats when the import finishes.
 - Failures retry with capped exponential backoff and end in a `dead` state after the budget.
-- The success transaction writes an `outbox_events` row; a relay delivers it and marks it processed.
-- The import route is limited per user in Redis and returns `429` with `Retry-After`.
-- A tiny Celery lab shows the alternative: a broker, a worker, a result backend, and the same at-least-once contract.
+- The success transaction writes an `outbox_events` row; a relay claims it with a lease, delivers it, and marks it processed. A permanently failing event ends `dead` instead of spinning.
+- The import route is limited per user in Redis and returns `429` with `Retry-After`; Exercise 6 replaces the fixed window with a token bucket.
+- A tiny Celery lab shows the alternative: a broker, a worker, a result backend, beat scheduling, and the same at-least-once contract.
 
 The important shift is not the Redis command or the SQL keyword. It is deciding **where work must be durable**, **what may be repeated**, and **what the user is allowed to do while the system catches up**.
 
@@ -1861,16 +2180,18 @@ Chapter 10a adds real-time delivery: WebSockets, Server-Sent Events, presence, a
 | Resource | What it teaches | Why it helps | Difficulty |
 |---|---|---|---|
 | [Redis — data types](https://redis.io/docs/latest/develop/data-types/) | Strings, hashes, sorted sets, TTL | The primitives behind the cache and limiter | 🟢 |
-| [redis-py — asyncio](https://redis-py.readthedocs.io/en/stable/examples/asyncio_examples.html) | `Redis`, `Pipeline`, async usage | The client used here | 🟢 |
+| [Redis — Python client](https://redis.io/docs/latest/develop/clients/redis-py/) | `Redis`, pipelines, async usage | The client used here | 🟢 |
 | [Redis — `INCR` pattern](https://redis.io/docs/latest/commands/incr/) | Rate limiting with `INCR`/`EXPIRE` | The fixed-window pattern | 🟢 |
+| [Redis — `EVAL`](https://redis.io/docs/latest/commands/eval/) | Atomic server-side scripts | The sliding-window and token-bucket exercises | 🟡 |
 | [PostgreSQL — `SELECT` locking](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) | `FOR UPDATE`, `SKIP LOCKED` | The queue claim | 🟡 |
 | [PostgreSQL — explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) | Row locks and deadlocks | Why claims do not collide | 🟡 |
 | [microservices.io — transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html) | The pattern and its trade-offs | The outbox design | 🟡 |
 | [Celery — first steps](https://docs.celeryq.dev/en/stable/getting-started/first-steps-with-celery.html) | App, worker, task | The comparison lab | 🟢 |
 | [Celery — Redis broker](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html) | Broker and backend setup | The lab configuration | 🟢 |
+| [Celery — periodic tasks](https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html) | Beat scheduler | Scheduled work beyond `run_after` | 🟡 |
 | [AWS SQS — visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) | Lease semantics in a managed queue | Compare with `locked_at` | 🟡 |
 | [Kafka — introduction](https://kafka.apache.org/documentation/#gettingStarted) | Logs, partitions, consumer groups | When a log beats a queue | 🟡 |
 | [FastAPI — dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/) | Dependency injection | The rate-limit dependency | 🟢 |
 | [Google SRE — handling overload](https://sre.google/sre-book/handling-overload/) | Load shedding and retries | Why limits and backoff matter | 🟡 |
 
-> **Live verification (2026-12-08):** Docker Redis 7.4.11 returned `PONG`; the stats key had `TTL 29` and was invalidated by a write; `POST /tasks/import` returned `202`, the worker drained it, and the job finished `succeeded` with `{"created":3,"skipped":0}`; the outbox row was delivered (`processed_at` set, `attempts=1`); a malformed job retried once and ended `dead` with `attempts=2`; the import limit returned `429` with `Retry-After: 2`; the Celery lab returned `42`. `uv run pytest -q`: `46 passed, 1 warning`; ruff and mypy clean.
+> **Live verification (2026-12-08):** Docker Redis 7.4.11 returned `PONG`; the stats key had `TTL 29` and a second read hit it; `POST /tasks/import` returned `202`, and the worker invalidated the stats key, finished the job `succeeded` with `{"created":3,"skipped":0}`, and delivered the outbox event (`processed_at` set, `attempts=1`); an unknown-topic outbox event retried, ended `dead` with `dead_at` set and the lease cleared, and `drain()` terminated; a malformed job retried once and ended `dead` with `attempts=2`; the import limit returned `429` with `Retry-After: 24` (window-dependent); the sliding-window script allowed 10 and rejected the 11th with a 60-second retry; the token-bucket script allowed a burst of 10, rejected the 11th with a 6-second retry, and allowed one after 6.2 seconds; the Celery lab returned `42`. `uv run pytest -q`: `49 passed, 1 warning`; ruff, mypy, and `alembic check` clean.

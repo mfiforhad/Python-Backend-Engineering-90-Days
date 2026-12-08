@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
-| Status | `00`–`09` and `02a` are signed off and **Done**; `10-caching-jobs-messaging.md` is written and **Review** (2026-12-08). Chapter `04` remains a folder of five topic files. |
+| Status | `00`–`10` and `02a` are signed off and **Done** (Chapter 10 signed off 2026-12-08). Chapter `04` remains a folder of five topic files. |
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
@@ -433,4 +433,5 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 7. Update `PROGRESS.md` tracker after each step.
 8. **Curriculum additions (2026-12-01):** The `02` Makefile/Taskfile section and exercise are done. Remaining: code-review section in `12`, optional `dev-containers` tutorial linked from `13`, PowerShell verification for 9a, and the M3/M4 acceptance-test freeze. Tracked in `TODO.md` Phase 9. Write chapter prose only when that chapter's turn comes, and verify every command.
 9. **Deep review (2026-12-06) — closed:** the review found blockers in `03` Part I (re-runnability), `05` migrations (`display_name` timeline, two-heads demo), and `08` MFA/OAuth2 (TOTP replay, Authlib session), plus important template/consistency gaps. `TODO.md` Phase 16a–16c landed and 16d re-verified (structural checks pass; `03` I.9 ran twice on PostgreSQL 19). `00`–`09` and `02a` are **Done**; the tracker is on **Stage 4**.
-10. **Chapter 10 written (2026-12-08):** `10-caching-jobs-messaging.md` adds a Redis cache-aside stats endpoint, a durable PostgreSQL `SKIP LOCKED` queue with resumable imports, retries/dead letter, a transactional outbox, a shared Redis rate limiter (M6), and a Celery comparison lab. `46 passed`; migration `91c2ab7d4e10`; structural checks pass. Chapter is **Review**; sign off before `10a-realtime-websockets-sse.md`.
+10. **Chapter 10 written (2026-12-08):** `10-caching-jobs-messaging.md` adds a Redis cache-aside stats endpoint, a durable PostgreSQL `SKIP LOCKED` queue with resumable imports, retries/dead letter, a transactional outbox, a shared Redis rate limiter (M6), and a Celery comparison lab. Initial verification: `46 passed`; migration `91c2ab7d4e10`. Review blockers were closed in item 11, and the chapter is **Done**.
+11. **Chapter 10 remediation (2026-12-08) — closed and signed off:** Phase 18 added an outbox lease and terminal `dead_at`, fixed `ix_outbox_claim`, moved import stats invalidation to the worker, added `execute_job`/validation/worker settings, added M6 token-bucket Exercise 6 and the caching-pattern/lighter-alternative sections, and recategorized the cumulative recall (5/5/3/2/1). Re-verified: `49 passed`, ruff/mypy/`alembic check` clean, live Redis 6380 queue/outbox/dead/429/token-bucket checks pass. Chapter is **Done** (2026-12-08).

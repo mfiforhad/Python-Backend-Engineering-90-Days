@@ -19,3 +19,8 @@ id	source	front	back
 10-018	10-caching-jobs-messaging.md	Fixed window	Counter that resets on a time boundary
 10-019	10-caching-jobs-messaging.md	Sliding window	Trailing window based on timestamps
 10-020	10-caching-jobs-messaging.md	Celery broker	Queue that carries task messages
+10-021	10-caching-jobs-messaging.md	Read-through	Cache library loads the source on a miss
+10-022	10-caching-jobs-messaging.md	Write-through	Write cache and source before returning
+10-023	10-caching-jobs-messaging.md	Exactly-once processing	At-least-once delivery plus deduplication or an idempotent consumer
+10-024	10-caching-jobs-messaging.md	Outbox dead letter	Event with dead_at set after its retry budget; never claimed again
+10-025	10-caching-jobs-messaging.md	Token bucket	Burst capacity refilled at a fixed rate; one token per request

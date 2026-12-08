@@ -367,3 +367,34 @@ A deep review of the Phase 15 additions found 6 blockers and several important d
 - [x] Celery lab returns `42`
 - [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords
 - [x] Update `book/README.md`, `PROGRESS.md`, `PLAN.md`; set Chapter 10 to **Review**
+
+## Phase 18 — Chapter 10 sign-off remediation (2026-12-08)
+
+### 18a — Outbox correctness and schema
+- [x] Add `locked_at`, `locked_by`, and `dead_at` to `OutboxEvent`; update `91c2ab7d4e10` in place and rebuild the lab schema
+- [x] Declare `ix_outbox_claim` in the model; make `uv run alembic check` clean
+- [x] Claim outbox events with a lease; clear locks on success and failure
+- [x] Retry delivery with backoff and set `dead_at` after `max_attempts` so `drain()` terminates
+- [x] Add tests for retry→dead, leased claiming, and non-blocking drain
+
+### 18b — Cache invalidation
+- [x] Add `invalidate_task_stats` and pass a cache through `drain`/`run_once`/`run_forever`
+- [x] Invalidate stats when an import finishes; remove the misleading enqueue-time invalidation
+- [x] Add a test that imports tasks and verifies fresh stats
+
+### 18c — Chapter content
+- [x] Add `execute_job`, payload/total validation, and worker settings (`JOB_STEP_DELAY_SECONDS`)
+- [x] Fix B.6 migration ordering, requeue SQL, shell labels, outbox states, and the redis-py URL
+- [x] Add exactly-once and Celery Beat notes
+- [x] Add B.8 caching patterns (read-through, write-through, write-behind, warming, refresh-ahead)
+- [x] Add F.2b lighter alternatives (RQ, Dramatiq, arq, Huey) with the outbox caveat
+- [x] Add Exercise 6 token-bucket limiter (M6) and update the fixed-window pointer
+- [x] Restructure cumulative recall to 5/5/3/2/1; record the compressed per-part note
+
+### 18d — Verify and close
+- [x] `pytest`, `ruff`, `mypy`, `alembic check`, migration downgrade/upgrade
+- [x] Live Redis 6379/6380: stats/import invalidation, outbox success/failure/dead, 429, Celery
+- [x] Foreground worker, Uvicorn 8000/8010, resource URLs, structural checks
+- [x] Run the changed exercise solutions (Lua limiters, schema/timeout/audit where applicable)
+- [x] Update `PROGRESS.md`, `PLAN.md`, `book/README.md`; mark M6 covered
+- [x] Sign off Chapter 10 with the user (2026-12-08)

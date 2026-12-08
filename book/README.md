@@ -150,7 +150,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | Review |
+| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
 | Real-time: WebSockets & SSE | `10a-realtime-websockets-sse.md` | 🟡 | — | Planned |
 | Files, Email, Integrations, Search | `11-files-email-integrations-search.md` | 🟡 | [Part 11](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | Planned |
 | Testing & Code Quality | `12-testing-code-quality.md` | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | Planned |
@@ -218,7 +218,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | M3 | [Booking system — prevent double-booking](projects/M3-booking-system.md) | `04/01`, `04/03` | **Spec written** |
 | M4 | [Wallet and ledger](projects/M4-wallet-ledger.md) | `04/03`, revisited `16` | **Spec written** |
 | M5 | Outgoing webhook delivery | `11` | Planned |
-| M6 | Token-bucket rate limiter in Redis | `10` | Planned |
+| M6 | Token-bucket rate limiter in Redis | `10` | **Done (Exercise 6)** |
 | M7 | Inherited-codebase lab | `12` | Planned |
 
 M3 and M4 reuse the existing labs in chapters `03` and `04` and link to them rather than duplicating the explanations. Reference solutions are **deferred**: the spec and acceptance tests are published first, learners get an independent attempt window, and solutions are published in `book/projects/solutions/` only after the acceptance tests are frozen.
