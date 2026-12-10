@@ -1,0 +1,21 @@
+id	source	front	back
+10a-001	10a-realtime-websockets-sse.md	WebSocket	Long-lived, bidirectional connection
+10a-002	10a-realtime-websockets-sse.md	WebSocket handshake	HTTP request that upgrades to the WebSocket protocol
+10a-003	10a-realtime-websockets-sse.md	SSE	Server-Sent Events; a one-way HTTP stream
+10a-004	10a-realtime-websockets-sse.md	text/event-stream	The content type for SSE
+10a-005	10a-realtime-websockets-sse.md	Last-Event-ID	Browser header used to resume an SSE stream
+10a-006	10a-realtime-websockets-sse.md	Polling	Repeated requests for changes at an interval
+10a-007	10a-realtime-websockets-sse.md	Long polling	A request held open until news is available
+10a-008	10a-realtime-websockets-sse.md	Fan-out	Delivering one event to many live connections
+10a-009	10a-realtime-websockets-sse.md	Redis Pub/Sub	Fire-and-forget publish/subscribe messaging
+10a-010	10a-realtime-websockets-sse.md	Channel	Named Pub/Sub destination, such as chat:room:id
+10a-011	10a-realtime-websockets-sse.md	Presence	Who is connected to a room right now
+10a-012	10a-realtime-websockets-sse.md	Heartbeat	Periodic signal that keeps presence fresh
+10a-013	10a-realtime-websockets-sse.md	Keepalive	Comment or small event that stops idle timeouts
+10a-014	10a-realtime-websockets-sse.md	Backpressure	Overload when consumers are slower than producers
+10a-015	10a-realtime-websockets-sse.md	Connection id	Unique id for one socket or SSE stream
+10a-016	10a-realtime-websockets-sse.md	Replay	Sending durable events after a cursor
+10a-017	10a-realtime-websockets-sse.md	Durable log	Persisted ordered history, such as chat_messages
+10a-018	10a-realtime-websockets-sse.md	Query token	Token in the URL, used when headers are unavailable
+10a-019	10a-realtime-websockets-sse.md	Sticky session	Routing a client to the same server; not required here
+10a-020	10a-realtime-websockets-sse.md	Idempotent message	Retrying the same client id creates one row and one event

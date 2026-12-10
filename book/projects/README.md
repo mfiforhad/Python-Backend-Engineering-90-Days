@@ -17,6 +17,7 @@ This folder holds project specifications. Chapter lessons teach the concepts; th
 | P0 | [Hello API](P0-hello-api.md) | `02`, `06`, `07` | **Spec published** |
 | P1 | [Task management API](P1-task-management-api.md) | `03`–`09` | **Spec published** |
 | P2 | [Secure e-commerce backend](P2-secure-ecommerce.md) | `03` Part I, `04`–`11` | **Spec published**; payments stubbed |
+| P3 | [Real-time chat](P3-realtime-chat.md) | `10a` | **Done** (signed off 2026-12-10); spec and reference implementation |
 
 ## Mini-projects
 

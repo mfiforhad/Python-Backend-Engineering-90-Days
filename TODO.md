@@ -398,3 +398,33 @@ A deep review of the Phase 15 additions found 6 blockers and several important d
 - [x] Run the changed exercise solutions (Lua limiters, schema/timeout/audit where applicable)
 - [x] Update `PROGRESS.md`, `PLAN.md`, `book/README.md`; mark M6 covered
 - [x] Sign off Chapter 10 with the user (2026-12-08)
+
+## Phase 19 — Chapter 10a realtime and Project P3 (2026-12-09)
+
+### 19a — Build
+- [x] Add chat models: rooms, members, durable messages, monotonic `seq`, client-message idempotency
+- [x] Add REST routes for rooms, membership, history, and presence
+- [x] Add WebSocket chat with auth, room authorization, heartbeat, presence, and fan-out
+- [x] Add SSE history replay, `Last-Event-ID`, live Pub/Sub delivery, and keepalive
+- [x] Add Redis Pub/Sub fan-out and expiring per-connection presence
+- [x] Add migration `13d5815978dc` and rebuild the lab schema
+- [x] Add 12 realtime tests and fake-Redis test wiring
+- [x] Fix the PostgreSQL 19 Compose volume mount (`/var/lib/postgresql`)
+- [x] Write `book/10a-realtime-websockets-sse.md` (Template v2, exercises, recall, deck, resources)
+- [x] Write `book/projects/P3-realtime-chat.md`
+- [x] Export `book/revision/10a-realtime-websockets-sse.tsv` (`10a-001`–`10a-020`)
+- [x] Update `book/README.md` and `book/projects/README.md`; set Chapter 10a to **Review**
+
+### 19b — Verify
+- [x] `uv run pytest -q` → `61 passed, 1 warning`; realtime tests `12 passed`
+- [x] `ruff check app tests` and `mypy app tests` clean
+- [x] `alembic check` clean; migration `13d5815978dc` downgrade/upgrade round-trip
+- [x] Two-instance smoke: cross-instance WebSocket fan-out, presence cleanup, SSE replay/live, history
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs
+- [x] Verify all chapter resource URLs return HTTP 200
+- [x] Final rerun after tracker/chapter edits; stop smoke servers
+
+### 19c — Sign off
+- [x] Update `PROGRESS.md` and `PLAN.md` verification evidence
+- [x] Request user sign-off for Chapter 10a and P3 (2026-12-10)
+- [x] After approval, commit/push book and task-api repos; close Phase 19
