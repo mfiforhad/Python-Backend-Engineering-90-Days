@@ -463,20 +463,20 @@ Do not spawn a process per request. Process startup is expensive. Use a bounded 
 
 ### A.6 Free-threaded CPython: the GIL is not permanent
 
-Everything above describes the **default CPython build**, which has the GIL enabled. That is still the build you get unless you explicitly install or build the free-threaded variant. The GIL is not a law of Python; it is a property of the build you run.
+Everything above describes the **default CPython build**, which has the GIL enabled. That is still the normal default interpreter. Free-threaded CPython is a separate build: starting with Python 3.13, the official macOS and Windows installers optionally support installing free-threaded binaries, and in Python 3.15 the official macOS binaries now install free-threading support by default. Even then, the regular GIL-enabled interpreter remains the default execution mode; the free-threaded build is still optional and must be selected explicitly. The GIL is not a law of Python; it is a property of the build you run.
 
 | Question | Default build | Free-threaded build |
 |---|---|---|
 | Is the GIL enabled? | Yes | Usually no, but it can be re-enabled |
 | Python bytecode on many cores at once? | No | Yes, when the GIL is disabled and the code is thread-safe |
-| Availability | Every CPython install | Optional install/build |
+| Availability | Every CPython install | Optional build; included by default in the 3.15 macOS installer |
 | Maturity | Long-standing default | Python 3.13 experimental, official but optional from 3.14 |
 
 Timeline and behavior:
 
 - **Python 3.13** introduced a free-threaded build (PEP 703) as an **experimental** option. It is a separate binary, often named `python3.13t`.
-- **Python 3.14** makes the free-threaded build **officially supported but still optional**; the GIL-enabled build remains the default. The single-threaded slowdown in free-threaded mode is roughly 5–10% on 3.14, down from earlier releases.
-- A free-threaded interpreter can run with the GIL **re-enabled** at runtime. Setting `PYTHON_GIL=0` or `-X gil=0` asks it to stay disabled, but importing a C extension that is not marked free-threading-safe can turn the GIL back on (Python prints a warning).
+- **Python 3.14** makes the free-threaded build **officially supported but still optional**; the GIL-enabled build remains the default. Single-threaded overhead depends on workload and hardware: the official free-threading HOWTO reports an average of about **1% on macOS aarch64 to 8% on x86-64 Linux** on the pyperformance benchmark suite. That is an average benchmark result, not a universal guarantee for your code.
+- A free-threaded interpreter can run with the GIL **enabled or disabled** at runtime. Use `PYTHON_GIL=0` or `-X gil=0` to keep it disabled; the GIL may also be enabled automatically when importing a C-API extension module that is not marked as supporting free threading, in which case Python prints a warning.
 - Third-party extension compatibility is the practical limit. A package whose compiled extension is not built for the free-threaded ABI may not load, may require the GIL, or may not be thread-safe. Check the package's documentation and the free-threading compatibility trackers before assuming parallel speedups in a real backend.
 
 Why this matters for a backend engineer:
@@ -495,7 +495,7 @@ print(sysconfig.get_config_var("Py_GIL_DISABLED"))  # 1 on a free-threaded build
 print(sys._is_gil_enabled())  # False when the GIL is actually disabled (3.13+)
 ```
 
-See the official [free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html) and PEP 779 for the supported-status criteria.
+See the official [free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html), the [Python 3.15 What's New](https://docs.python.org/3.15/whatsnew/3.15.html) for installer changes, and PEP 779 for the supported-status criteria.
 
 ### Checkpoint A
 
@@ -503,7 +503,7 @@ See the official [free-threading HOWTO](https://docs.python.org/3/howto/free-thr
 - You can identify the blocking call in a route.
 - You know that `asyncio.run()` belongs in scripts and tests, not inside a running loop.
 - You can choose async, thread pool, or process pool for a given workload.
-- You can explain that the GIL belongs to the default build, and that free-threaded CPython is optional and still needs thread-safe code.
+- You can explain that the GIL belongs to the default build, and that free-threaded CPython is optional, not the default execution mode, and still needs thread-safe code.
 
 ### Active recall — Part A
 

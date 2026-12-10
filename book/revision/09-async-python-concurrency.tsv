@@ -4,7 +4,7 @@ id	source	front	back
 09-003	09-async-python-concurrency.md	Concurrency vs parallelism?	Concurrency overlaps waits; parallelism executes simultaneously on multiple cores.
 09-004	09-async-python-concurrency.md	What is an I/O-bound workload?	Work dominated by waiting for a database, network, disk, or other external system.
 09-005	09-async-python-concurrency.md	What is a CPU-bound workload?	Work dominated by computation rather than waiting.
-09-006	09-async-python-concurrency.md	What is the GIL?	The default CPython build's lock: one thread executes Python bytecode at a time. Free-threaded builds can disable it.
+09-006	09-async-python-concurrency.md	What is the GIL?	The default CPython build's lock: one thread executes Python bytecode at a time. Free-threaded builds are optional and can disable it.
 09-007	09-async-python-concurrency.md	When does a thread pool help?	For blocking calls that release the GIL while waiting, such as SMTP or some C libraries.
 09-008	09-async-python-concurrency.md	When is a process pool appropriate?	For CPU-heavy pure-Python work that needs real cores and separate interpreters.
 09-009	09-async-python-concurrency.md	Why is time.sleep bad in async code?	It blocks the event loop thread, so no other coroutine can run until it returns.

@@ -2212,7 +2212,7 @@ Create `docs/ecommerce-schema.md` with:
 
 The `shop` schema is a starting point. Production commerce adds rules that a demo usually skips. Write each rule down before you change the DDL; if it is not enforced by a constraint, it must be enforced by a transaction and tested.
 
-- **Reservation is not deduction.** `inventory.quantity` is stock on hand. A checkout that only reserves stock needs a second number (`quantity_reserved`) or a `reservations` table with an expiry. Deduct on capture, release on expiry or cancellation. Never let a reservation silently reduce `quantity`, or abandoned carts will look like sales.
+- **Reservation is not deduction.** `inventory.quantity` is physical stock on hand; `quantity_reserved` is stock promised to open checkouts; **available-to-promise** (ATP) is `quantity - quantity_reserved`; committed stock is allocated to orders, and deducted stock has been removed from on-hand because the sale is final. The point at which stock is deducted — authorization, capture, order confirmation, or fulfillment — is a **business decision**; document which one this system uses and why. Implement reservations with a counter (`quantity_reserved`) or a `reservations` table with an expiry; either way, create the reservation with an atomic conditional operation that cannot oversell, then convert it to a deduction or release it when the cart expires, payment fails, or the order is cancelled. Make reserve, confirm, deduct, and release **idempotent**: a retried webhook or job must not reserve or deduct twice. Payment state lives with an external provider while inventory lives in PostgreSQL, so the two cannot be assumed to commit atomically; use an outbox, reconciliation job, or compensating action, and test the crash between the two writes. Never let a reservation silently reduce `quantity`, or abandoned carts will look like sales.
 - **Cancellation and refunds preserve history.** Cancel by changing `orders.status`; refund by inserting a `refunds` row tied to the captured payment. Do not delete or edit the original order, item, or payment rows. A refund must not exceed the captured amount, and a partial refund is a new row, not an overwrite.
 - **Partial payments and multiple attempts are normal.** One order can have several `payments` rows: failed attempts, a deposit now, the balance later. Derive paid state from the sum of captured amounts, and keep `UNIQUE (provider, provider_ref)` so a repeated webhook cannot double-count a charge.
 - **Snapshot price and name at purchase time.** `order_items.unit_price_cents` already freezes price. Also store `product_name` (and currency) on the line so an old receipt does not change when the catalog is renamed. The order must never depend on `products.price_cents` at read time.
@@ -2228,7 +2228,7 @@ Extend the schema and prove each choice:
 3. **Refunds.** Add a `refunds` table tied to a captured payment. Write the two statements that record a full refund without deleting or editing the original payment row.
 4. **Active products.** Add a partial index that serves `WHERE active` catalog listings, and explain why a full index is worse.
 5. **Reconciliation.** Write a query that returns orders whose captured payment total differs from `sum(quantity * unit_price_cents)`.
-6. **Reservations.** Add `quantity_reserved` to `inventory` and a conditional `UPDATE` that reserves stock. Write the release statement for an abandoned reservation. Explain why the same row lock must cover both reserve and deduct.
+6. **Reservations.** Add `quantity_reserved` to `inventory` and a conditional `UPDATE` that reserves stock. Write the release statement for an expired reservation or failed payment, and the statement that converts a reservation into a deduction under your chosen policy. Explain why the same row lock must cover reservation, deduction, and release, and how you make a replayed reserve or release idempotent.
 7. **Order snapshots.** Add `product_name` to `order_items`, backfill it from `products`, and write the checkout `INSERT` that copies it. Then rename a product and prove the old order total and name do not change.
 8. **Partial payments.** Record a 50% deposit and a later balance for one order. Write the query that decides the order is fully paid, and explain why the check is not `SELECT status FROM payments LIMIT 1`.
 9. **Address change.** Change a customer's default address after an order. Show that the order still reports the address used at checkout, using either an append-only address table or snapshot columns on `orders`.
@@ -2239,7 +2239,7 @@ Acceptance: each change has a written invariant, the DDL enforces what it can, a
 
 ### Checkpoint I
 
-You can explain why `order_items` stores `unit_price_cents`, why inventory needs a conditional update, why money is not a float, which index serves customer order history, why reservation differs from deduction, and why financial history must survive a customer deletion.
+You can explain why `order_items` stores `unit_price_cents`, why inventory needs a conditional update, why money is not a float, which index serves customer order history, why reservation differs from deduction and why the deduction point is a policy decision, and why financial history must survive a customer deletion.
 
 ## Active recall — Part I
 

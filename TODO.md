@@ -467,4 +467,4 @@ See `PLAN.md` §23. This is a correction and production-readiness pass, not a ne
 - [x] Run relevant exercises and tests where practical
 - [x] Check internal links, navigation, and progress counts
 - [x] Update `PROGRESS.md` only after verification passes
-- [ ] Request user sign-off and close Phase 20
+- [x] Request user sign-off and close Phase 20 (2026-12-10)
