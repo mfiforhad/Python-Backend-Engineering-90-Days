@@ -468,3 +468,27 @@ See `PLAN.md` §23. This is a correction and production-readiness pass, not a ne
 - [x] Check internal links, navigation, and progress counts
 - [x] Update `PROGRESS.md` only after verification passes
 - [x] Request user sign-off and close Phase 20 (2026-12-10)
+
+## Phase 21 — Chapter 11 files, email, integrations, search (2026-12-10)
+
+Scope: write and verify `book/11-files-email-integrations-search.md`. The chapter is written; the lab code and live-service verification remain.
+
+### 21a — Build
+- [x] Write the chapter with Template v2 sections, 6 hint-ladder exercises, 16 recall questions, 20 flashcards, resources, and quick reference
+- [x] Export `book/revision/11-files-email-integrations-search.tsv` (`11-001`–`11-020`)
+- [x] Link the chapter from `book/README.md`; mark M2/M5 specs written
+- [x] Record Chapter 11 as **Review** in `PROGRESS.md`
+- [ ] Add `attachments` model, migration, storage abstraction, and upload/presign/complete/download routes
+- [ ] Add `webhook_endpoints` / `webhook_deliveries` models, signing, retry/dead-letter, inbound receiver, and SSRF checks
+- [ ] Add Jinja2 email templates and move email sending to the worker
+- [ ] Add CSV/Excel import with per-row error report and CSV-injection-safe export
+- [ ] Add generated `search_vector`, GIN/`pg_trgm` indexes, and the ranked search endpoint
+- [ ] Add tests for uploads, webhooks, import, and search
+
+### 21b — Verify
+- [ ] `uv run pytest -q`; `ruff check app tests`; `mypy app tests`; `alembic check`
+- [ ] Migration upgrade → downgrade → upgrade on PostgreSQL 19
+- [ ] Live Mailpit delivery; optional MinIO pre-signed upload; webhook receiver success/failure/replay
+- [ ] Run every exercise solution and paste real outputs into the chapter where it claims one
+- [ ] Structural checks: fences/details, local links, TSV columns/count, no TODOs; verify resource URLs
+- [ ] Update `PROGRESS.md` and `PLAN.md`; request user sign-off for Chapter 11

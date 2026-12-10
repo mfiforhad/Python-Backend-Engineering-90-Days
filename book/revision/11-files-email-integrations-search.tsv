@@ -1,0 +1,21 @@
+id	source	front	back
+11-001	11-files-email-integrations-search.md	Multipart/form-data	HTTP body format for files plus form fields
+11-002	11-files-email-integrations-search.md	Magic bytes	First bytes that reveal a file's real type
+11-003	11-files-email-integrations-search.md	Content sniffing	Checking bytes rather than trusting Content-Type
+11-004	11-files-email-integrations-search.md	Object storage	Service that stores blobs by key (S3, GCS, MinIO)
+11-005	11-files-email-integrations-search.md	Pre-signed URL	Short-lived signed URL granting scoped access to one object
+11-006	11-files-email-integrations-search.md	Content-Disposition	Header that says display inline or download as attachment
+11-007	11-files-email-integrations-search.md	Decompression bomb	Small file that expands to huge memory or disk
+11-008	11-files-email-integrations-search.md	EXIF	Metadata in photos such as GPS and camera model
+11-009	11-files-email-integrations-search.md	SPF	DNS record listing IPs allowed to send mail for a domain
+11-010	11-files-email-integrations-search.md	DKIM	Cryptographic signature that mail is authentic and unmodified
+11-011	11-files-email-integrations-search.md	DMARC	Policy and reporting when SPF/DKIM fail, plus alignment
+11-012	11-files-email-integrations-search.md	Alignment	Authenticated domain matches the From domain
+11-013	11-files-email-integrations-search.md	Hard bounce	Permanent delivery failure; suppress the address
+11-014	11-files-email-integrations-search.md	Circuit breaker	Stops calls to a failing dependency until it recovers
+11-015	11-files-email-integrations-search.md	Bulkhead	Isolates resources per dependency
+11-016	11-files-email-integrations-search.md	HMAC	Keyed hash proving integrity and authenticity
+11-017	11-files-email-integrations-search.md	Replay attack	Resending a valid old request; stopped by timestamps and dedupe
+11-018	11-files-email-integrations-search.md	SSRF	Forcing your server to call internal or privileged addresses
+11-019	11-files-email-integrations-search.md	tsvector	PostgreSQL normalized document with lexemes and weights
+11-020	11-files-email-integrations-search.md	pg_trgm	Trigram extension for fuzzy matching and ILIKE indexes

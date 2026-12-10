@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
-| Status | `00`–`10a` and `02a` are signed off and **Done** (Chapter 10a and Project P3 signed off 2026-12-10). Chapter `04` remains a folder of five topic files. Phase 20 technical-accuracy remediation is complete and signed off 2026-12-10. |
+| Status | `00`–`10a` and `02a` are signed off and **Done** (Chapter 10a and Project P3 signed off 2026-12-10). Chapter `04` remains a folder of five topic files. Phase 20 technical-accuracy remediation is complete and signed off 2026-12-10. Chapter `11` is written and in **Review** (Phase 21). |
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
