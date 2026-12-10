@@ -1571,6 +1571,121 @@ It is a poor first choice for "send one email" or "generate one report." It adds
 4. When is a PostgreSQL queue the better choice?
 5. When is Kafka justified?
 
+## Part G — Failure drills
+
+A demo works while every dependency is up. A production system is defined by what it does when a dependency is down or a message arrives twice. For each drill: predict the failure, break the dependency, observe, then prove recovery. The lab services are local, so you can stop them with `docker compose stop redis` and `docker compose stop db` (or `docker compose stop` to stop both), then start them again.
+
+### G.1 Redis is unavailable
+
+**Scenario:** Redis is stopped while the API is running.
+
+<details><summary>What to inspect and prove</summary>
+
+- **Cache:** the wrapper should fail open (query PostgreSQL) or fail closed, but with a bounded timeout. It must not hang the request. Decide which behavior you want and write it down.
+- **Rate limiter:** decide deliberately. Fail open risks abuse; fail closed risks an outage. The lab should return a clear `503`/`429`, not an unhandled traceback.
+- **Queue and outbox:** unaffected, because they live in PostgreSQL.
+- **Recovery:** start Redis and confirm cache invalidation and `429` behavior return without restarting the API.
+
+Prove it: stop Redis, call `GET /api/v1/tasks/stats` twice, record the latency and database query count, and assert the response is not a `500`.
+
+</details>
+
+### G.2 PostgreSQL is unavailable
+
+**Scenario:** The database is stopped while a worker is claiming jobs.
+
+<details><summary>What to inspect and prove</summary>
+
+- The API should return a problem-details `503` with a request id, not leak the DSN or a raw driver traceback.
+- The worker should back off with jitter instead of spinning at 100% CPU, and it must not mark jobs dead merely because the database was down.
+- No acknowledged work is lost: an enqueued job is still there after restart.
+- Cache reads may still succeed; writes must fail cleanly.
+
+Prove it: stop `db`, send a write, observe the error and the retry; start `db`, confirm the queued job runs and its effect is applied once.
+
+</details>
+
+### G.3 A worker crashes during an external payment request
+
+**Scenario:** The worker has sent `POST /charge` to the provider and is killed before it records the result.
+
+<details><summary>What to inspect and prove</summary>
+
+- The provider may have charged the customer even though the worker never saw the response. The request must carry a client-generated idempotency key.
+- On retry, query the provider by that key (or use its idempotent charge endpoint) before charging again.
+- Write the local payment attempt before the call (status `pending`/`authorized`) and update it after, with a unique `(provider, provider_ref)`.
+- A crash must leave a reclaimable claim (lease expiry), not a `running` row forever.
+
+Prove it: use a fake provider that counts charge calls; kill the worker mid-call, restart, and assert exactly one captured charge and one recorded payment.
+
+</details>
+
+### G.4 A payment webhook arrives twice
+
+**Scenario:** The provider retries the same event because the first `200` was lost.
+
+<details><summary>What to inspect and prove</summary>
+
+- Deduplicate by the provider's event id, not by payload equality.
+- Record the event id in a unique `processed_events` row (or a unique column) in the same transaction that applies the effect.
+- Return `200` on a duplicate so the provider stops retrying; do not return `500` for an event you already processed.
+- Verify the signature before trusting any field.
+
+Prove it: post the same signed payload twice; assert one state change and two `200` responses.
+
+</details>
+
+### G.5 Two workers process the same business operation
+
+**Scenario:** Two workers claim the same logical job, or a user double-submits a checkout.
+
+<details><summary>What to inspect and prove</summary>
+
+- `SKIP LOCKED` stops two workers from claiming the same row, but a lease can expire while the first worker is still alive. Use a heartbeat or a lease longer than the work.
+- Add a business idempotency key (order id, import key, provider event id) with a unique constraint.
+- Make effects idempotent: `INSERT ... ON CONFLICT DO NOTHING`, a conditional `UPDATE`, or a state-machine transition that only moves forward.
+- Do not promise exactly-once delivery. Promise at-least-once delivery with idempotent effects.
+
+Prove it: run two workers against one enqueued job and assert one effect by counting rows, not logs.
+
+</details>
+
+### G.6 An event was delivered but the acknowledgment was lost
+
+**Scenario:** The consumer applied the event, then crashed before acknowledging it.
+
+<details><summary>What to inspect and prove</summary>
+
+- The broker will redeliver (at-least-once), so the consumer must deduplicate.
+- Commit the effect and the dedupe marker in one database transaction, then acknowledge. Acknowledging first loses the effect on a crash; committing first causes a duplicate that the marker absorbs.
+- Keep the dedupe window longer than the broker's maximum redelivery time.
+
+Prove it: apply an event, drop the ack, redeliver; assert the effect count is one.
+
+</details>
+
+### G.7 A job is stuck in `running`
+
+**Scenario:** The worker died after claiming a job; the row still says `running`.
+
+<details><summary>What to inspect and prove</summary>
+
+- Reclaim by lease expiry (`locked_at + lease < now()`) with `FOR UPDATE SKIP LOCKED`.
+- Increment `attempts` on each claim and stop at `max_attempts`, then move the job to dead letter with a reason.
+- Alert on the age of the oldest `running` job; a silent stuck queue is worse than a loud failure.
+
+Prove it: claim a job, kill the worker, wait past the lease, start another worker; assert the job is reclaimed once and eventually completes or dead-letters.
+
+</details>
+
+### Active recall — Part G
+
+1. If Redis is down, which operations should degrade and which must still work?
+2. Why is `running` alone an unsafe job state after a worker crash?
+3. Where must the dedupe marker be written relative to the effect and the ack?
+4. Why does `SKIP LOCKED` not make a long-running job safe on its own?
+5. What is the difference between at-least-once delivery and exactly-once effects?
+
 ## When to use / when not to
 
 | Need | Use | Do not use |

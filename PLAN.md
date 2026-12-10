@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
-| Status | `00`–`10a` and `02a` are signed off and **Done** (Chapter 10a and Project P3 signed off 2026-12-10). Chapter `04` remains a folder of five topic files. |
+| Status | `00`–`10a` and `02a` are signed off and **Done** (Chapter 10a and Project P3 signed off 2026-12-10). Chapter `04` remains a folder of five topic files. Phase 20 technical-accuracy remediation is written and verified; awaiting sign-off. |
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
@@ -436,3 +436,43 @@ Chapters `00`–`04` were written against Template v1. Retrofit, in this order:
 10. **Chapter 10 written (2026-12-08):** `10-caching-jobs-messaging.md` adds a Redis cache-aside stats endpoint, a durable PostgreSQL `SKIP LOCKED` queue with resumable imports, retries/dead letter, a transactional outbox, a shared Redis rate limiter (M6), and a Celery comparison lab. Initial verification: `46 passed`; migration `91c2ab7d4e10`. Review blockers were closed in item 11, and the chapter is **Done**.
 11. **Chapter 10 remediation (2026-12-08) — closed and signed off:** Phase 18 added an outbox lease and terminal `dead_at`, fixed `ix_outbox_claim`, moved import stats invalidation to the worker, added `execute_job`/validation/worker settings, added M6 token-bucket Exercise 6 and the caching-pattern/lighter-alternative sections, and recategorized the cumulative recall (5/5/3/2/1). Re-verified: `49 passed`, ruff/mypy/`alembic check` clean, live Redis 6380 queue/outbox/dead/429/token-bucket checks pass. Chapter is **Done** (2026-12-08).
 12. **Chapter 10a and P3 signed off (2026-12-10):** `10a-realtime-websockets-sse.md` adds durable chat history, WebSocket and SSE delivery, Redis Pub/Sub fan-out, expiring presence, `Last-Event-ID` replay, and Project P3. Verified `61 passed` (12 realtime), ruff/mypy/`alembic check` clean, migration `13d5815978dc` round-trip, a live SSE test, and a final two-instance WS smoke. Status: **Done; Phase 19 closed**.
+13. **Technical accuracy remediation (written and verified; awaiting sign-off):** run the four-task remediation phase in section 23. This is a correction and production-readiness pass over existing chapters, not a new chapter.
+
+## 23. Phase — Technical Accuracy and Production-Scenario Remediation
+
+This phase strengthens correctness and practical depth in the existing course. It does not add a chapter. It is tracked as `TODO.md` Phase 20 and is complete only when the verification below passes.
+
+### Task 1 — Chapter 03: PostgreSQL UUID identity correction
+
+- Correct the invalid `UUID GENERATED ALWAYS AS IDENTITY` question/example.
+- Explain the difference between UUID defaults (`DEFAULT gen_random_uuid()`) and sequence-backed integer identity columns (`BIGINT GENERATED ALWAYS AS IDENTITY`).
+- Verify every affected example against the official PostgreSQL documentation.
+- Add a short active-recall question that tests the distinction.
+
+### Task 2 — Chapter 09: Modern Python GIL and free-threading
+
+- Clarify the behavior of the default, GIL-enabled CPython build.
+- Explain free-threaded CPython support introduced in Python 3.13 and its evolution in Python 3.14, including that it is not the default.
+- Explain third-party extension compatibility and that the GIL may be enabled or disabled per build.
+- Distinguish async concurrency, CPU parallelism, and free-threading as different answers to different problems.
+
+### Task 3 — Chapter 03: Realistic e-commerce database scenarios
+
+- Add exercises and guidance for inventory reservation versus deduction, order cancellation and refunds, partial payments and multiple payment attempts, product price and name snapshots at purchase time, and customer address changes after checkout.
+- Add retention, soft-deletion, and anonymization policies that preserve financial and audit history.
+- Reinforce that `ON DELETE CASCADE` must not be applied blindly to financial or audit relationships.
+
+### Task 4 — Chapters 10 and 10a: Distributed-systems failure scenarios
+
+- Add practical exercises for Redis and PostgreSQL outages.
+- Cover worker crashes during external payment processing, duplicate payment webhooks, and concurrent workers processing the same business operation.
+- Cover lost acknowledgments after event delivery.
+- Cover WebSocket disconnections, API process restarts, and client reconnection.
+
+### Verification
+
+- Validate SQL examples against the supported PostgreSQL version.
+- Verify Python version-specific claims against official Python documentation.
+- Run relevant exercises and tests where practical.
+- Check internal links, navigation, and progress counts.
+- Update `PROGRESS.md` only after the relevant work is verified.

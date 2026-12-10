@@ -543,6 +543,26 @@ Line by line:
 >
 > Email uniqueness is case-sensitive by default. For real systems, use `citext` or a unique index on `lower(email)`.
 
+> **UUID keys use a default, not an identity column.** `GENERATED ALWAYS AS IDENTITY` is only valid for sequence-backed integer types such as `SMALLINT`, `INTEGER`, and `BIGINT`. A `UUID` column cannot use it. For a UUID primary key, generate the value with `DEFAULT gen_random_uuid()`:
+>
+> ```sql
+> CREATE TABLE users (
+>     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+>     email TEXT NOT NULL UNIQUE
+> );
+> ```
+>
+> For an integer key, use an identity column:
+>
+> ```sql
+> CREATE TABLE products (
+>     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+>     name TEXT NOT NULL
+> );
+> ```
+>
+> An identity column draws from a database sequence, so the database assigns the next number. `gen_random_uuid()` generates a random 128-bit UUID in the default expression. The two mechanisms solve different problems: sequences give compact, ordered integers; UUIDs give non-guessable identifiers that are safe to generate across systems. See the PostgreSQL documentation on [identity columns](https://www.postgresql.org/docs/current/ddl-identity-columns.html) and [UUID functions](https://www.postgresql.org/docs/current/functions-uuid.html).
+
 ### C.2 Projects
 
 `RUN IN: psql`
@@ -797,7 +817,7 @@ Answer with the book closed.
 **Basic (5)**
 1. What does `SERIAL` do in PostgreSQL?
 2. What is the difference between `TIMESTAMP` and `TIMESTAMPTZ`?
-3. What does `UUID GENERATED ALWAYS AS IDENTITY` do?
+3. Why is `UUID GENERATED ALWAYS AS IDENTITY` invalid, and what should a UUID primary key use instead?
 4. What is a check constraint?
 5. What does `ON DELETE CASCADE` do?
 
@@ -2188,7 +2208,18 @@ Create `docs/ecommerce-schema.md` with:
 
 `EXPECTED:` a document a new engineer can read before changing the schema. If an invariant is not written down, it will be broken.
 
-### I.12 Practice
+### I.12 Business rules the schema must survive
+
+The `shop` schema is a starting point. Production commerce adds rules that a demo usually skips. Write each rule down before you change the DDL; if it is not enforced by a constraint, it must be enforced by a transaction and tested.
+
+- **Reservation is not deduction.** `inventory.quantity` is stock on hand. A checkout that only reserves stock needs a second number (`quantity_reserved`) or a `reservations` table with an expiry. Deduct on capture, release on expiry or cancellation. Never let a reservation silently reduce `quantity`, or abandoned carts will look like sales.
+- **Cancellation and refunds preserve history.** Cancel by changing `orders.status`; refund by inserting a `refunds` row tied to the captured payment. Do not delete or edit the original order, item, or payment rows. A refund must not exceed the captured amount, and a partial refund is a new row, not an overwrite.
+- **Partial payments and multiple attempts are normal.** One order can have several `payments` rows: failed attempts, a deposit now, the balance later. Derive paid state from the sum of captured amounts, and keep `UNIQUE (provider, provider_ref)` so a repeated webhook cannot double-count a charge.
+- **Snapshot price and name at purchase time.** `order_items.unit_price_cents` already freezes price. Also store `product_name` (and currency) on the line so an old receipt does not change when the catalog is renamed. The order must never depend on `products.price_cents` at read time.
+- **Addresses can change after checkout.** `orders.shipping_address_id` points at a mutable address row. Either make addresses append-only (edit creates a new row) or snapshot the shipping fields onto the order. A history report must show where the parcel actually went.
+- **Soft delete and retain financial records.** Add `deleted_at` to `customers` and `products`; hide them from normal reads but keep their rows. Anonymize PII when retention expires, but keep the order and payment rows needed for accounting and tax. Do not put `ON DELETE CASCADE` on financial or audit relationships: a customer deletion must not erase revenue.
+
+### I.13 Practice
 
 Extend the schema and prove each choice:
 
@@ -2197,12 +2228,18 @@ Extend the schema and prove each choice:
 3. **Refunds.** Add a `refunds` table tied to a captured payment. Write the two statements that record a full refund without deleting or editing the original payment row.
 4. **Active products.** Add a partial index that serves `WHERE active` catalog listings, and explain why a full index is worse.
 5. **Reconciliation.** Write a query that returns orders whose captured payment total differs from `sum(quantity * unit_price_cents)`.
+6. **Reservations.** Add `quantity_reserved` to `inventory` and a conditional `UPDATE` that reserves stock. Write the release statement for an abandoned reservation. Explain why the same row lock must cover both reserve and deduct.
+7. **Order snapshots.** Add `product_name` to `order_items`, backfill it from `products`, and write the checkout `INSERT` that copies it. Then rename a product and prove the old order total and name do not change.
+8. **Partial payments.** Record a 50% deposit and a later balance for one order. Write the query that decides the order is fully paid, and explain why the check is not `SELECT status FROM payments LIMIT 1`.
+9. **Address change.** Change a customer's default address after an order. Show that the order still reports the address used at checkout, using either an append-only address table or snapshot columns on `orders`.
+10. **Retention.** Add `deleted_at` to `customers`. Write the soft-delete statement, the anonymization statement that clears `email` and `full_name` after the retention period, and a query proving the order and payment rows still exist.
+11. **Cascade audit.** List every `ON DELETE CASCADE` in the schema and classify it as safe (owned child data) or unsafe (financial/audit history). Replace the unsafe ones with `RESTRICT` or a soft-delete policy.
 
 Acceptance: each change has a written invariant, the DDL enforces what it can, and the queries run on PostgreSQL 19.
 
 ### Checkpoint I
 
-You can explain why `order_items` stores `unit_price_cents`, why inventory needs a conditional update, why money is not a float, and which index serves customer order history.
+You can explain why `order_items` stores `unit_price_cents`, why inventory needs a conditional update, why money is not a float, which index serves customer order history, why reservation differs from deduction, and why financial history must survive a customer deletion.
 
 ## Active recall — Part I
 

@@ -92,7 +92,7 @@ Async is not automatically faster for every workload:
 | **Parallelism** | Doing many things at the same instant on many cores | four worker processes |
 | **I/O-bound** | Work dominated by waiting for input/output | database, HTTP, disk |
 | **CPU-bound** | Work dominated by computation | hashing, image processing |
-| **GIL** | CPython's global lock; one thread executes Python bytecode at a time | threads help I/O, not pure Python CPU |
+| **GIL** | The default CPython build's global lock; one thread executes Python bytecode at a time. Free-threaded builds can disable it | threads help I/O, not pure Python CPU on the default build |
 | **Thread pool** | A set of worker threads for blocking calls | `run_in_threadpool` |
 | **Process pool** | Separate Python processes for CPU work | `ProcessPoolExecutor` |
 | **`AsyncSession`** | SQLAlchemy session whose methods are awaitable | `await db.commit()` |
@@ -461,18 +461,55 @@ A thread is a good place for *blocking* work because the operating system can pa
 
 Do not spawn a process per request. Process startup is expensive. Use a bounded executor or a job queue (Chapter 10).
 
+### A.6 Free-threaded CPython: the GIL is not permanent
+
+Everything above describes the **default CPython build**, which has the GIL enabled. That is still the build you get unless you explicitly install or build the free-threaded variant. The GIL is not a law of Python; it is a property of the build you run.
+
+| Question | Default build | Free-threaded build |
+|---|---|---|
+| Is the GIL enabled? | Yes | Usually no, but it can be re-enabled |
+| Python bytecode on many cores at once? | No | Yes, when the GIL is disabled and the code is thread-safe |
+| Availability | Every CPython install | Optional install/build |
+| Maturity | Long-standing default | Python 3.13 experimental, official but optional from 3.14 |
+
+Timeline and behavior:
+
+- **Python 3.13** introduced a free-threaded build (PEP 703) as an **experimental** option. It is a separate binary, often named `python3.13t`.
+- **Python 3.14** makes the free-threaded build **officially supported but still optional**; the GIL-enabled build remains the default. The single-threaded slowdown in free-threaded mode is roughly 5–10% on 3.14, down from earlier releases.
+- A free-threaded interpreter can run with the GIL **re-enabled** at runtime. Setting `PYTHON_GIL=0` or `-X gil=0` asks it to stay disabled, but importing a C extension that is not marked free-threading-safe can turn the GIL back on (Python prints a warning).
+- Third-party extension compatibility is the practical limit. A package whose compiled extension is not built for the free-threaded ABI may not load, may require the GIL, or may not be thread-safe. Check the package's documentation and the free-threading compatibility trackers before assuming parallel speedups in a real backend.
+
+Why this matters for a backend engineer:
+
+- **Async is still the right default for I/O.** `asyncio` overlaps waits on one thread; it does not need or replace free-threading. Most FastAPI bottlenecks are database or network waits, not Python bytecode.
+- **Free-threading is about CPU parallelism.** It lets threads execute Python code on multiple cores, which the default build cannot do. It does not make a process pool obsolete, and it does not make unsafe shared mutable state safe: you still need locks or immutability.
+- **Do not assume threads are parallel.** On the default build, a pure-Python CPU loop in a thread still contends for one GIL. Profile before choosing threads, processes, or a free-threaded interpreter.
+
+You can inspect a running interpreter:
+
+```python
+import sys
+import sysconfig
+
+print(sysconfig.get_config_var("Py_GIL_DISABLED"))  # 1 on a free-threaded build
+print(sys._is_gil_enabled())  # False when the GIL is actually disabled (3.13+)
+```
+
+See the official [free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html) and PEP 779 for the supported-status criteria.
+
 ### Checkpoint A
 
 - You can explain why `asyncio.gather` makes three 0.2-second sleeps finish in about 0.2 seconds.
 - You can identify the blocking call in a route.
 - You know that `asyncio.run()` belongs in scripts and tests, not inside a running loop.
 - You can choose async, thread pool, or process pool for a given workload.
+- You can explain that the GIL belongs to the default build, and that free-threaded CPython is optional and still needs thread-safe code.
 
 ### Active recall — Part A
 
 1. What does `await` actually do to the event loop?
 2. Why is `time.sleep()` inside `async def` worse than `time.sleep()` inside a normal route?
-3. When does a thread pool help despite the GIL?
+3. When does a thread pool help despite the GIL, and what changes with a free-threaded build?
 4. What is the difference between `TaskGroup` and `gather(return_exceptions=True)`?
 5. What happens to a database transaction when its task is cancelled?
 
@@ -1139,7 +1176,7 @@ def test_integration_timeout_becomes_a_partial_failure(client: TestClient) -> No
 
 ### D.1 The GIL in one page
 
-CPython runs one thread of Python bytecode at a time. The GIL is released during many blocking system calls and inside libraries such as NumPy, but pure-Python number crunching does not scale with threads.
+CPython runs one thread of Python bytecode at a time in the **default GIL-enabled build**. The GIL is released during many blocking system calls and inside libraries such as NumPy, but pure-Python number crunching does not scale with threads. A free-threaded CPython build (experimental in 3.13, officially supported but optional in 3.14) can run threads on multiple cores when the GIL is disabled; it does not change the advice to use async for I/O, and it still requires thread-safe code.
 
 | Task | Event loop | Thread pool | Process pool |
 |---|---|---|---|
@@ -1262,6 +1299,7 @@ On Windows, process pools need an importable module and the `if __name__ == "__m
 - Make background jobs durable before adding more async.
 - Watch pool wait time, not only query time.
 - Use a load test to find the concurrency where p95 latency crosses the SLO.
+- Treat free-threaded CPython as a deployment decision: pin the interpreter version, verify that every native extension loads without re-enabling the GIL, and benchmark the workload before and after. It is not a drop-in performance win for I/O-bound services.
 
 ### Security notes — Part D
 
@@ -1671,7 +1709,7 @@ Deck export: [`book/revision/09-async-python-concurrency.tsv`](revision/09-async
 | 09-006 | Parallelism | Simultaneous execution on multiple cores |
 | 09-007 | I/O-bound | Work dominated by waiting |
 | 09-008 | CPU-bound | Work dominated by computation |
-| 09-009 | GIL | CPython lock allowing one thread of bytecode at a time |
+| 09-009 | GIL | Default-build lock allowing one thread of bytecode at a time; free-threaded builds can disable it |
 | 09-010 | Thread pool | Workers for blocking calls such as SMTP or Argon2 |
 | 09-011 | Process pool | Separate interpreters for CPU-heavy work |
 | 09-012 | `AsyncSession` | SQLAlchemy session with awaitable database methods |
@@ -1785,6 +1823,8 @@ Chapter 10 adds the durable layer: Redis, caching, Celery or a lighter queue, Po
 | [AnyIO — cancellation](https://anyio.readthedocs.io/en/stable/cancellation.html) | Structured cancellation semantics | Cancellation safety | 🟡 |
 | [Python docs — `concurrent.futures`](https://docs.python.org/3/library/concurrent.futures.html) | Thread and process pools | CPU vs blocking work | 🟡 |
 | [Real Python — GIL](https://realpython.com/python-gil/) | What the GIL does and does not prevent | Mental model | 🟢 |
+| [Python — free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html) | Free-threaded builds, `PYTHON_GIL`, extension compatibility | Modern GIL qualification | 🟡 |
+| [PEP 779](https://peps.python.org/pep-0779/) | Supported-status criteria for free-threading | Why 3.14 is official but optional | 🔵 |
 | [FastAPI — async](https://fastapi.tiangolo.com/async/) | When FastAPI runs async vs sync | Framework behaviour | 🟢 |
 | [PostgreSQL — `statement_timeout`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-STATEMENT-TIMEOUT) | Server-side query deadlines | Timeout ladder | 🟡 |
 

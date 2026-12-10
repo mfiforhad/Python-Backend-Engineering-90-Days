@@ -84,6 +84,16 @@ The reader **knows basic Python** (variables, types, collections, conditionals, 
 - The URLs in the resource section below are starting points. They have not all been re-verified in this revision; verify every one before publishing.
 - Use modern, maintained technologies and verify version-sensitive documentation.
 
+### 0.8 Technical accuracy and production-scenario requirements
+
+Every chapter must meet these requirements. They apply to new material and to remediation of existing material.
+
+- **Valid PostgreSQL syntax.** All PostgreSQL examples must use syntax that the supported PostgreSQL version actually accepts. Distinguish UUID defaults from integer identity columns: use `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` for UUID keys and `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY` for sequence-backed integer keys. `GENERATED ALWAYS AS IDENTITY` is not a valid UUID definition.
+- **Version-dependent Python behavior.** State the Python version and build when behavior depends on it. In particular, distinguish GIL-enabled CPython (the default) from free-threaded CPython (optional and not the default through Python 3.14), and note third-party extension compatibility.
+- **Real-world database design.** Database exercises must address business rules, financial records, inventory consistency, and historical data: price and name snapshots at purchase time, partial and multiple payments, refunds and cancellations, address changes after checkout, reservation versus deduction, and retention/soft-deletion/anonymization policies. Do not copy `ON DELETE CASCADE` into financial or audit relationships.
+- **Distributed-systems failure coverage.** Distributed-systems lessons must cover failures, retries, duplicate delivery, idempotency, concurrency, and recovery. Include outage, crash, duplicate-delivery, lost-acknowledgment, and reconnect scenarios, not only the happy path.
+- **Authority-first verification.** Check every technical claim against authoritative primary documentation (for example, the PostgreSQL and Python documentation) and against the exact software version the course supports. If a claim cannot be verified, label it `NOT YET RUN` or remove it rather than guessing.
+
 Act as an exceptional Senior Python Backend Engineer, Software Architect, Technical Mentor, and Curriculum Designer.
 
 Your mission is to create a comprehensive, project-based learning curriculum that transforms an absolute beginner into a professional Python Backend Engineer capable of designing, developing, testing, securing, deploying, monitoring, scaling, and maintaining production-grade backend systems.

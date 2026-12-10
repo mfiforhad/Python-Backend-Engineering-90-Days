@@ -428,3 +428,43 @@ A deep review of the Phase 15 additions found 6 blockers and several important d
 - [x] Update `PROGRESS.md` and `PLAN.md` verification evidence
 - [x] Request user sign-off for Chapter 10a and P3 (2026-12-10)
 - [x] After approval, commit/push book and task-api repos; close Phase 19
+
+## Phase 20 — Technical accuracy and production-scenario remediation (2026-12-10)
+
+See `PLAN.md` §23. This is a correction and production-readiness pass, not a new chapter.
+
+### 20a — Chapter 03 PostgreSQL UUID identity correction
+- [x] Replace the invalid `UUID GENERATED ALWAYS AS IDENTITY` active-recall question
+- [x] Add a short explanation and examples: `UUID DEFAULT gen_random_uuid()` vs `BIGINT GENERATED ALWAYS AS IDENTITY`
+- [x] Add an active-recall question that tests the distinction
+- [x] Verify all affected examples against the official PostgreSQL documentation
+
+### 20b — Chapter 09 modern Python GIL and free-threading
+- [x] Clarify the default GIL-enabled CPython build
+- [x] Explain free-threaded CPython in 3.13/3.14, including that it is not the default
+- [x] Explain extension compatibility and per-build GIL state
+- [x] Distinguish async concurrency, CPU parallelism, and free-threading
+
+### 20c — Chapter 03 realistic e-commerce scenarios
+- [x] Add inventory reservation versus deduction
+- [x] Add order cancellation and refunds
+- [x] Add partial payments and multiple payment attempts
+- [x] Add product price/name snapshots at purchase time
+- [x] Add customer address changes after checkout
+- [x] Add retention, soft-deletion, and anonymization policies
+- [x] Reinforce that `ON DELETE CASCADE` is unsafe for financial/audit history
+
+### 20d — Chapters 10 and 10a distributed-systems failures
+- [x] Add Redis and PostgreSQL outage scenarios
+- [x] Add worker crash during external payment processing
+- [x] Add duplicate payment webhooks and concurrent duplicate processing
+- [x] Add lost acknowledgment after event delivery
+- [x] Add WebSocket disconnect, API restart, and client reconnect scenarios
+
+### 20e — Verify and close
+- [x] Validate SQL against the supported PostgreSQL version
+- [x] Verify Python version-specific claims against official Python documentation
+- [x] Run relevant exercises and tests where practical
+- [x] Check internal links, navigation, and progress counts
+- [x] Update `PROGRESS.md` only after verification passes
+- [ ] Request user sign-off and close Phase 20
