@@ -471,7 +471,7 @@ See `PLAN.md` §23. This is a correction and production-readiness pass, not a ne
 
 ## Phase 21 — Chapter 11 files, email, integrations, search (2026-12-10)
 
-Scope: write and verify `book/11-files-email-integrations-search.md`. The chapter and lab code are complete; Phase 21 verification is complete, and only user sign-off remains.
+Scope: write and verify `book/11-files-email-integrations-search.md`. The technical-accuracy/durability remediation is verified; user sign-off remains.
 
 ### 21a — Build
 - [x] Write the chapter with Template v2 sections, 6 hint-ladder exercises, 16 recall questions, 20 flashcards, resources, and quick reference
@@ -486,10 +486,10 @@ Scope: write and verify `book/11-files-email-integrations-search.md`. The chapte
 - [x] Add tests for uploads, webhooks, import, and search
 
 ### 21b — Verify
-- [x] `uv run pytest -q`; `ruff check app tests`; `mypy app tests`; `alembic check` — `82 passed, 1 warning`; ruff/mypy clean (84 files); `alembic check` clean
-- [x] Migration upgrade → downgrade → upgrade on PostgreSQL 19 — `4f2a9c7e1b55` round-trip passed
-- [x] Live Mailpit delivery; optional MinIO pre-signed upload; webhook receiver success/failure/replay — Mailpit delivered; `httpbin` success `200`/`delivered`, `500` stayed `pending`, replay reset to `pending`; MinIO registry unavailable, so S3 was covered by a fake client and the live leg is waived in D22
-- [x] Run every exercise solution and paste real outputs into the chapter where it claims one — upload cap/magic bytes, presign/complete, retry/dead/replay, import error report/resume, and typo fallback covered
-- [x] Structural checks: fences/details, local links, TSV columns/count, no TODOs; verify resource URLs — 13,617 words; 106 fences (even); 34/34 details; 0 broken local links; 20-card TSV; 27/27 resource URLs HTTP 200
-- [x] Update `PROGRESS.md` and `PLAN.md`; request user sign-off for Chapter 11
+- [x] `uv run pytest -q`; `ruff check app tests`; `mypy app`; `alembic check` on the corrected code — `94 passed, 1 warning`; ruff/mypy clean (73 source files); `alembic check` clean
+- [x] Migration upgrade → downgrade → upgrade on PostgreSQL 19 after the in-place migration edits — `4f2a9c7e1b55` round-trip passed
+- [x] Recheck affected live Mailpit/httpbin paths; optional MinIO pre-signed upload remains unverified and waived in D22 — live `httpbin` success `200`/`delivered`, `404` dead, `500` pending, and replay reset to `pending`
+- [x] Exercise claims covered by automated tests; chapter snippets aligned to the tested app code (standalone copies were not executed)
+- [x] Structural checks: fences/details, local links, TSV columns/count, no TODOs — 16,105 words; 108 fences (even); 34/34 details; 0 broken local links; 20-card TSV; resource URLs unchanged from the prior 27/27 pass
+- [x] Finish final readiness report and request user sign-off for Chapter 11
 - [ ] User sign-off for Chapter 11

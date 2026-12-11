@@ -253,6 +253,8 @@ class Attachment(Base):
     storage_key: Mapped[str] = mapped_column(String(500), unique=True, nullable=False)
     checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="ready", nullable=False)
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rejected_reason: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -261,7 +263,7 @@ class Attachment(Base):
 Two deliberate choices:
 
 1. `original_name` is **display data**, never a path. It is shown back to the user and sanitized again at download time.
-2. `status` separates `pending` (pre-signed URL issued, bytes not confirmed) from `ready` (verified). A pending row that is never completed is garbage-collected later.
+2. `status` separates `pending` (pre-signed URL issued, bytes not confirmed), `ready` (verified), `rejected` (upload existed but failed validation), `missing` (the metadata exists but the object vanished), and `expired` (pending too long). Validation sets `rejected`; reconciliation sets `missing` and `expired`, so a pending row that is never completed is cleaned up later.
 
 ### A.3 A storage abstraction
 
@@ -293,12 +295,20 @@ class Storage(Protocol):
 
     async def delete(self, key: str) -> None: ...
 
+    async def read_prefix(self, key: str, size: int) -> bytes: ...
+
+    async def checksum(self, key: str) -> str: ...
+
+    async def list_keys(self, prefix: str = "") -> list[str]: ...
+
+    async def modified_at(self, key: str) -> datetime: ...
+
     def download_url(self, key: str, expires_in: int) -> str: ...
 
     def path_for(self, key: str) -> Path: ...
 ```
 
-`head` is the first few bytes, used for magic-byte validation. The local implementation writes to a temporary file and renames it at the end, so a failed upload never leaves a half-written object at the real key:
+`StoredObject.head` holds the first bytes seen during an upload, used for magic-byte validation. `read_prefix` is the equivalent for an object that already exists in S3: it performs a ranged read rather than trusting metadata. S3's synchronous `head` returns object metadata (size and content type), so wrap it with `anyio.to_thread.run_sync`. `checksum` is used to prove an import file did not change after upload, and `list_keys`/`modified_at` power reconciliation. The local implementation writes to a temporary file and renames it at the end, so a failed upload never leaves a half-written object at the real key:
 
 ```python
 import codecs
@@ -413,62 +423,74 @@ This rejects an `.exe` renamed `avatar.png`, but it is not antivirus. A polyglot
 `app/api/v1/attachments.py`:
 
 ```python
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, UploadFile
 
-from app.api.deps import CurrentUser, DbSession, SettingsDep
-from app.core.exceptions import BadRequestError, NotFoundError
-from app.models import Attachment, Task
-from app.schemas.attachment import AttachmentRead
+from app.api.deps import CurrentUser, DbSession, SettingsDep, StorageDep
+from app.core.exceptions import BadRequestError
+from app.models import Attachment
 from app.services.storage import matches_magic
 
 router = APIRouter(prefix="/attachments", tags=["attachments"])
+TEXT_TYPES = {"text/csv", "text/plain"}
 
 
-@router.post("", response_model=AttachmentRead, status_code=201)
+@router.post("", status_code=201)
 async def upload_attachment(
-    request: Request,
     file: Annotated[UploadFile, File()],
     db: DbSession,
+    storage: StorageDep,
     settings: SettingsDep,
     current_user: CurrentUser,
 ) -> Attachment:
     if file.content_type not in settings.allowed_upload_types:
         raise BadRequestError("Unsupported file type")
-    if not file.filename:
-        raise BadRequestError("Filename is required")
 
-    key = f"{current_user.id}/{uuid4().hex}"
-    storage = request.app.state.storage
-    stored = await storage.save(
-        iterate_upload(file), key, settings.max_upload_bytes
-    )
-    if not matches_magic(file.content_type, stored.head):
+    head = await file.read(16)
+    if file.content_type not in TEXT_TYPES and not matches_magic(
+        file.content_type, head
+    ):
+        raise BadRequestError("File content does not match its content type")
+    await file.seek(0)
+
+    suffix = Path(file.filename or "").suffix.lower()[:10]
+    key = f"{current_user.id}/attachments/{uuid4()}{suffix}"
+
+    async def chunks():
+        while chunk := await file.read(64 * 1024):
+            yield chunk
+
+    stored = await storage.save(chunks(), key, settings.max_upload_bytes)
+    if stored.size == 0:
         await storage.delete(key)
-        raise BadRequestError("File content does not match its type")
+        raise BadRequestError("File is empty")
 
     attachment = Attachment(
         owner_id=current_user.id,
-        original_name=file.filename[:255],
-        content_type=file.content_type,
+        original_name=(file.filename or "upload")[:255],
+        content_type=file.content_type or "application/octet-stream",
         size_bytes=stored.size,
-        storage_key=stored.key,
+        storage_key=key,
         checksum_sha256=stored.checksum,
+        status="ready",
     )
     db.add(attachment)
-    await db.commit()
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        await storage.delete(key)
+        raise
     await db.refresh(attachment)
     return attachment
-
-
-async def iterate_upload(file: UploadFile):
-    while chunk := await file.read(64 * 1024):
-        yield chunk
 ```
 
-The size limit and the type check are enforced **before** the metadata row exists. If anything fails, there is nothing to clean up in the database.
+The size limit and the magic check are enforced **before** the metadata row exists. If anything fails, there is nothing to clean up in the database.
+
+There is still a two-system gap: the object write and the database commit cannot be one atomic transaction. If the commit fails, the `except` block deletes the object. If the process dies between the two steps, reconciliation cleans up the orphan. Do not pretend the `except` block removes every failure mode; write down the age threshold and run reconciliation on a schedule.
 
 ### A.6 Download and authorization
 
@@ -541,8 +563,8 @@ Try an oversized file and confirm a `413`; try an executable renamed `.png` and 
 - [ ] The size limit is enforced while reading, not after `await file.read()`.
 - [ ] The storage key is generated, not derived from the filename.
 - [ ] Magic bytes are checked.
-- [ ] Failed uploads leave neither a database row nor a partial file.
-- [ ] Download requires authentication and object-level authorization.
+- [ ] Failed uploads leave neither a database row nor a partial file; a database commit failure deletes the stored object, and reconciliation catches the remaining crash window.
+- [ ] Download requires authentication, object-level authorization, and `status = ready`.
 - [ ] Responses carry `X-Content-Type-Options: nosniff`.
 
 ---
@@ -583,11 +605,11 @@ sequenceDiagram
     C->>S: PUT bytes to upload_url
     S-->>C: 200 OK
     C->>A: POST /attachments/{id}/complete
-    A->>S: HEAD object (size, type)
+    A->>S: HEAD object (size, type) + ranged read (magic)
     A-->>C: {status: ready}
 ```
 
-The danger is the same as a physical claim ticket: **anyone who has the URL has the credential until it expires**. Mitigate with a short TTL, a random key, and a server-side `HEAD` check after upload.
+The danger is the same as a physical claim ticket: **anyone who has the URL has the credential until it expires**. Mitigate with a short TTL, a random key, and a server-side `HEAD` plus ranged-read content check after upload.
 
 ### B.3 Issuing the URL
 
@@ -632,47 +654,81 @@ class S3Storage:
 
 ### B.4 Completing the upload
 
-The client controls the bytes, so the server verifies before flipping `pending → ready`:
+The client controls the bytes, so the server verifies **both metadata and content**
+before flipping `pending → ready`. A `HEAD` request is not enough: the caller can
+declare `image/png` and store an HTML document with a matching length.
 
 ```python
+from datetime import UTC, datetime
+
 import anyio
+from sqlalchemy import select
 
 from app.core.exceptions import BadRequestError, NotFoundError
+from app.services.storage import has_magic, matches_magic
 
 
 @router.post("/{attachment_id}/complete", response_model=AttachmentRead)
 async def complete_upload(
-    request: Request,
     attachment_id: UUID,
     db: DbSession,
-    settings: SettingsDep,
+    storage: StorageDep,
     current_user: CurrentUser,
 ) -> Attachment:
-    attachment = await db.get(Attachment, attachment_id)
+    attachment = await db.scalar(
+        select(Attachment)
+        .where(Attachment.id == attachment_id)
+        .with_for_update()
+    )
     if attachment is None or attachment.owner_id != current_user.id:
         raise NotFoundError("Attachment not found")
-    if attachment.status != "pending":
+    if attachment.status == "ready":
         return attachment
+    if attachment.status == "rejected":
+        raise BadRequestError(attachment.rejected_reason or "Upload was rejected")
 
-    storage = request.app.state.storage
-    meta = await anyio.to_thread.run_sync(storage.head, attachment.storage_key)
-    if meta["ContentLength"] > settings.max_upload_bytes:
+    try:
+        meta = await anyio.to_thread.run_sync(
+            storage.head, attachment.storage_key
+        )
+        head = await storage.read_prefix(attachment.storage_key, 32)
+    except Exception as exc:
+        raise BadRequestError("Uploaded object was not found") from exc
+
+    reason = None
+    if meta["ContentLength"] != attachment.size_bytes:
+        reason = "Uploaded object size does not match the declared size"
+    elif meta.get("ContentType") != attachment.content_type:
+        reason = "Uploaded object type does not match"
+    elif not has_magic(attachment.content_type):
+        reason = "Presigned uploads require a binary file type"
+    elif not matches_magic(attachment.content_type, head):
+        reason = "Uploaded object content does not match its declared type"
+
+    if reason:
         await storage.delete(attachment.storage_key)
-        raise BadRequestError("Uploaded object exceeds the size limit")
-    if meta.get("ContentType") != attachment.content_type:
-        raise BadRequestError("Uploaded object type does not match")
+        attachment.status = "rejected"
+        attachment.rejected_reason = reason
+        attachment.validated_at = datetime.now(UTC)
+        await db.commit()
+        raise BadRequestError(reason)
 
     attachment.size_bytes = meta["ContentLength"]
     attachment.status = "ready"
+    attachment.validated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(attachment)
     return attachment
 ```
 
+Why the lock? Two `complete` requests can arrive together. `SELECT ... FOR UPDATE`
+serializes them on the attachment row; the second sees `ready` and returns the same
+result instead of validating twice.
+
 Two gaps remain, and you should say them out loud:
 
-1. **The size is not enforceable at signing time** with a plain PUT URL. A malicious client can upload more than it declared. Enforce with a bucket policy that rejects objects above a size, a `POST` policy with `content-length-range`, or a cleanup rule. Always `HEAD` before trusting.
-2. **`Content-Type` can lie too.** For images, run a worker that opens, re-encodes, and replaces the object; then the stored file is guaranteed to be what you think it is.
+1. **The size is not enforceable at signing time** with a plain PUT URL. A malicious client can upload more than it declared. Enforce with a bucket policy that rejects objects above a size, a `POST` policy with `content-length-range`, or a cleanup rule. Always compare the actual object size before trusting it.
+2. **`Content-Type` can lie too.** The ranged magic check catches the obvious mismatch, but it is not antivirus or a decoder. For images, run a worker that opens, re-encodes, and replaces the object; then the stored file is guaranteed to be what you think it is. A rejected object is deleted and the row is marked `rejected`; an object that never arrives is cleaned up by reconciliation.
 
 ### B.5 Serving private objects
 
@@ -685,6 +741,61 @@ Keep the bucket private. There are three safe ways to serve a file:
 | CDN + signed cookies | edge caches, signed access | best at scale; more moving parts |
 
 Never make the bucket public and rely on an unguessable key. Keys leak through logs, referrers, and shared links.
+
+**Reconciliation is part of the design, not an afterthought.** `app/services/reconciliation.py`
+lists storage keys, deletes untracked objects older than a threshold, marks tracked
+objects whose bytes vanished as `missing`, and expires old `pending` rows (deleting
+their object if it exists). Run it on a schedule with a dry-run mode first; never
+delete a fresh object just because the database transaction is still in flight.
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+
+
+async def reconcile_storage(db, storage, *, older_than_seconds=3600, dry_run=False):
+    keys = set(await storage.list_keys())
+    rows = (await db.scalars(select(Attachment))).all()
+    known = {row.storage_key for row in rows}
+    cutoff = datetime.now(UTC) - timedelta(seconds=older_than_seconds)
+
+    orphaned = 0
+    for key in sorted(keys - known):
+        if await storage.modified_at(key) >= cutoff:
+            continue
+        orphaned += 1
+        if not dry_run:
+            await storage.delete(key)
+
+    missing = expired = 0
+    for row in rows:
+        if row.status == "pending" and row.created_at < cutoff:
+            expired += 1
+            if not dry_run:
+                if row.storage_key in keys:
+                    await storage.delete(row.storage_key)
+                row.status = "expired"
+                row.rejected_reason = "Pending upload expired"
+                row.validated_at = datetime.now(UTC)
+            continue
+        if row.storage_key in keys:
+            continue
+        if row.status in {"ready", "pending"}:
+            missing += 1
+            if not dry_run:
+                row.status = "missing"
+                row.rejected_reason = "Stored object is missing"
+                row.validated_at = datetime.now(UTC)
+    if not dry_run:
+        await db.commit()
+    return {"orphaned": orphaned, "missing": missing, "expired": expired}
+```
+
+Use the same age threshold for both the crash-window orphan and the abandoned
+pending upload. A too-small threshold races an in-flight upload; a too-large one
+wastes storage. Make it configurable per environment and alarm on the number of
+objects awaiting deletion.
 
 ### B.6 MinIO for local practice
 
@@ -713,8 +824,9 @@ Point `S3_ENDPOINT_URL=http://localhost:9000` at it. Create the bucket once (`aw
 - [ ] The bucket is private.
 - [ ] Keys are random and scoped to the owner.
 - [ ] Upload and download URLs expire quickly.
-- [ ] The object is `HEAD`-verified before `status` becomes `ready`.
-- [ ] A pending row that is never completed has a cleanup path.
+- [ ] The object size and content type are verified before `status` becomes `ready`.
+- [ ] A ranged read checks magic bytes; failed validation deletes the object and marks the row `rejected`.
+- [ ] A pending row and its object are expired by a scheduled reconciliation job, not left forever.
 
 ---
 
@@ -991,7 +1103,11 @@ class WebhookEndpoint(Base):
         nullable=False,
     )
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
-    secret: Mapped[str] = mapped_column(String(64), nullable=False)
+    secret_ciphertext: Mapped[str] = mapped_column(String(1000), nullable=False)
+    previous_secret_ciphertext: Mapped[str | None] = mapped_column(String(1000))
+    previous_secret_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -1002,7 +1118,12 @@ class WebhookDelivery(Base):
     __tablename__ = "webhook_deliveries"
     __table_args__ = (
         UniqueConstraint("endpoint_id", "event_id", name="uq_webhook_event"),
-        Index("ix_webhook_due", "status", "next_attempt_at"),
+        Index(
+            "ix_webhook_due",
+            "status",
+            "next_attempt_at",
+            "lease_expires_at",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -1018,6 +1139,9 @@ class WebhookDelivery(Base):
     payload: Mapped[dict] = mapped_column(JSON, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    claim_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_attempt_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -1030,7 +1154,9 @@ class WebhookDelivery(Base):
     dead_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 ```
 
-The unique constraint is the idempotency guarantee: the same logical event cannot create two deliveries for one endpoint, no matter how many times the fan-out worker runs.
+The unique constraint prevents duplicate **delivery rows**: the same logical event cannot create two deliveries for one endpoint, no matter how many times the fan-out worker runs. It is not an exactly-once HTTP guarantee. Delivery is at-least-once, and a lease that expires after a send but before the result is committed can produce a duplicate request. Receivers must deduplicate on the event id.
+
+Secrets are encrypted at rest with a Fernet key derived from `SECRET_KEY` (or a dedicated `WEBHOOK_SECRET_ENCRYPTION_KEY`). The API returns a new secret once on create/rotation and never in list responses. Rotation keeps the previous ciphertext until `previous_secret_expires_at`; during the grace window outgoing signatures include both `v1` values so a receiver that has not yet rotated still verifies.
 
 ### E.3 Signing
 
@@ -1050,104 +1176,239 @@ def sign(secret: str, timestamp: int, body: bytes) -> str:
 def verify(
     secret: str, header: str, body: bytes, tolerance: int = 300
 ) -> bool:
+    parts: dict[str, list[str]] = {}
+    for item in header.split(","):
+        key, _, value = item.strip().partition("=")
+        if key and value:
+            parts.setdefault(key, []).append(value)
     try:
-        parts = dict(part.split("=", 1) for part in header.split(","))
-        timestamp = int(parts["t"])
-        received = parts["v1"]
-    except (KeyError, ValueError):
+        timestamp = int(parts["t"][0])
+    except (KeyError, IndexError, ValueError):
         return False
     if abs(time.time() - timestamp) > tolerance:
         return False
     expected = sign(secret, timestamp, body)
-    return hmac.compare_digest(expected, received)
+    return any(
+        hmac.compare_digest(expected, candidate)
+        for candidate in parts.get("v1", [])
+    )
 ```
 
-Send it as `X-Webhook-Signature: t=1700000000,v1=<hex>`. The receiver must verify the **raw** bytes before parsing JSON; re-serializing changes whitespace and breaks the hash. Use `hmac.compare_digest`, not `==`, to avoid a timing side channel.
+Send it as `X-Webhook-Signature: t=1700000000,v1=<hex>`. During rotation, send
+`t=...,v1=<new>,v1=<old>` and accept **any** `v1` that verifies, so a receiver can
+rotate without downtime. The receiver must verify the **raw** bytes before parsing
+JSON; re-serializing changes whitespace and breaks the hash. Use
+`hmac.compare_digest`, not `==`, to avoid a timing side channel.
 
 Sign exactly the bytes you will send. If `payload` can contain UUIDs or datetimes, use a JSON encoder that serializes them deterministically (or store the already-serialized body), otherwise the signing and sending paths can produce different bytes.
 
-### E.4 Delivering with retries and a dead letter
+### E.4 Delivering with leases, retries, and a dead letter
+
+Do not hold a database lock while calling somebody else's server. A slow receiver
+would block a row, a connection, and every worker waiting on that lock. Split the
+work into three phases:
+
+1. **Claim** due rows in a short transaction with `SKIP LOCKED`, assign a random
+   `claim_token`, and set `status = processing` plus `lease_expires_at`.
+2. **Send** outside any transaction. The lease is the only thing stopping another
+   worker for the lease duration.
+3. **Record** the result with a conditional update on `(id, claim_token,
+   status = processing)`. A stale worker whose lease expired cannot overwrite the
+   newer claim.
 
 ```python
-import asyncio
 import random
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import and_, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import WebhookDelivery, WebhookEndpoint
 from app.services.webhook_delivery import sign
 
+MAX_BACKOFF = 3600
 
-async def deliver_due(
-    db: AsyncSession, client: httpx.AsyncClient, *, limit: int = 20
-) -> int:
+
+async def claim_due(
+    db: AsyncSession, settings, *, limit: int = 20
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
     now = datetime.now(UTC)
-    due = (
-        await db.execute(
+    due = or_(
+        and_(
+            WebhookDelivery.status == "pending",
+            WebhookDelivery.next_attempt_at <= now,
+        ),
+        and_(
+            WebhookDelivery.status == "processing",
+            WebhookDelivery.lease_expires_at.is_not(None),
+            WebhookDelivery.lease_expires_at < now,
+        ),
+    )
+    rows = (
+        await db.scalars(
             select(WebhookDelivery)
-            .where(
-                WebhookDelivery.status == "pending",
-                WebhookDelivery.next_attempt_at <= now,
-            )
+            .where(due)
             .order_by(WebhookDelivery.next_attempt_at)
             .limit(limit)
             .with_for_update(skip_locked=True)
         )
-    ).scalars().all()
-
-    sent = 0
-    for delivery in due:
-        endpoint = await db.get(WebhookEndpoint, delivery.endpoint_id)
-        if endpoint is None or not endpoint.active:
-            delivery.status = "dead"
-            delivery.dead_at = now
-            continue
-
-        body = json_canonical(delivery.payload)
-        timestamp = int(now.timestamp())
-        headers = {
-            "Content-Type": "application/json",
-            "X-Webhook-Id": str(delivery.event_id),
-            "X-Webhook-Timestamp": str(timestamp),
-            "X-Webhook-Signature": f"t={timestamp},v1={sign(endpoint.secret, timestamp, body)}",
-        }
-        delivery.attempts += 1
-        try:
-            response = await client.post(
-                endpoint.url, content=body, headers=headers, follow_redirects=False
-            )
-            delivery.response_status = response.status_code
-            if 200 <= response.status_code < 300:
-                delivery.status = "delivered"
-                delivery.delivered_at = now
-                sent += 1
-                continue
-            delivery.last_error = f"HTTP {response.status_code}"
-        except httpx.HTTPError as exc:
-            delivery.last_error = type(exc).__name__
-
-        if delivery.attempts >= 8:
-            delivery.status = "dead"
-            delivery.dead_at = now
-        else:
-            backoff = min(3600, 2 ** delivery.attempts)
-            jitter = random.uniform(0, backoff * 0.2)
-            delivery.next_attempt_at = now + timedelta(seconds=backoff + jitter)
-
+    ).all()
+    claims = []
+    for row in rows:
+        token = uuid.uuid4()
+        row.status = "processing"
+        row.claim_token = token
+        row.lease_expires_at = now + timedelta(seconds=settings.webhook_lease_seconds)
+        row.last_attempt_at = now
+        row.attempts += 1
+        claims.append((row.id, token))
     await db.commit()
-    return sent
+    return claims
 
 
-def json_canonical(payload: dict) -> bytes:
-    import json
+async def send_claim(
+    session_factory: async_sessionmaker[AsyncSession],
+    delivery_id: uuid.UUID,
+    token: uuid.UUID,
+    client: httpx.AsyncClient,
+    settings,
+) -> None:
+    async with session_factory() as db:
+        row = await db.scalar(
+            select(WebhookDelivery).where(
+                WebhookDelivery.id == delivery_id,
+                WebhookDelivery.status == "processing",
+                WebhookDelivery.claim_token == token,
+            )
+        )
+        if row is None:
+            return
+        endpoint = await db.get(WebhookEndpoint, row.endpoint_id)
+        body = canonical_json(
+            {"id": str(row.event_id), "type": row.event_type, "data": row.payload}
+        )
+        if endpoint is None or not endpoint.active:
+            await db.rollback()
+            await record_result(session_factory, delivery_id, token, settings,
+                                success=False, dead=True, error="inactive endpoint")
+            return
+        url = endpoint.url
+        event_type = row.event_type
+        secrets = [decrypt_secret(settings, endpoint.secret_ciphertext)]
+        if endpoint.previous_secret_ciphertext and endpoint.previous_secret_expires_at:
+            if endpoint.previous_secret_expires_at > datetime.now(UTC):
+                secrets.append(
+                    decrypt_secret(settings, endpoint.previous_secret_ciphertext)
+                )
+        await db.rollback()
 
-    return json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
+    timestamp = int(datetime.now(UTC).timestamp())
+    try:
+        assert_safe_url(url, resolve=True)
+        response = await client.post(
+            url,
+            content=body,
+            headers={
+                "Content-Type": "application/json",
+                "X-Webhook-Signature": ",".join(
+                    [f"t={timestamp}"]
+                    + [f"v1={sign(value, timestamp, body)}" for value in secrets]
+                ),
+                "X-Webhook-Event": event_type,
+                "X-Webhook-Delivery": str(delivery_id),
+            },
+            timeout=httpx.Timeout(settings.webhook_timeout_seconds),
+            follow_redirects=False,
+        )
+    except Exception as exc:  # network failures are retried
+        await record_result(session_factory, delivery_id, token, settings,
+                            success=False, error=str(exc))
+        return
+
+    permanent = (
+        400 <= response.status_code < 500
+        and response.status_code not in {408, 429}
+    )
+    await record_result(
+        session_factory,
+        delivery_id,
+        token,
+        settings,
+        success=response.is_success,
+        status_code=response.status_code,
+        retry_after=response.headers.get("Retry-After"),
+        error=None if response.is_success else f"HTTP {response.status_code}",
+        dead=permanent,
+    )
+
+
+async def record_result(
+    session_factory,
+    delivery_id,
+    token,
+    settings,
+    *,
+    success: bool,
+    status_code: int | None = None,
+    retry_after: str | None = None,
+    error: str | None = None,
+    dead: bool = False,
+) -> None:
+    async with session_factory() as db:
+        row = await db.scalar(
+            select(WebhookDelivery).where(
+                WebhookDelivery.id == delivery_id,
+                WebhookDelivery.status == "processing",
+                WebhookDelivery.claim_token == token,
+            )
+        )
+        if row is None:  # stale lease: another worker owns it now
+            return
+        row.claim_token = None
+        row.lease_expires_at = None
+        row.response_status = status_code
+        if success:
+            row.status = "delivered"
+            row.delivered_at = datetime.now(UTC)
+            row.last_error = None
+        elif dead or row.attempts >= settings.webhook_max_attempts:
+            row.status = "dead"
+            row.dead_at = datetime.now(UTC)
+            row.last_error = (error or "delivery failed")[:1000]
+        else:
+            row.status = "pending"
+            delay: float | None = None
+            if retry_after:
+                try:
+                    delay = min(MAX_BACKOFF, max(0.1, float(retry_after)))
+                except ValueError:
+                    pass  # HTTP-date parsing omitted here; use parsedate_to_datetime
+            if delay is None:
+                delay = min(
+                    MAX_BACKOFF,
+                    settings.webhook_backoff_seconds * 2 ** (row.attempts - 1),
+                )
+                delay *= random.uniform(0.8, 1.2)
+            row.next_attempt_at = datetime.now(UTC) + timedelta(seconds=delay)
+            row.last_error = (error or "delivery failed")[:1000]
+        await db.commit()
 ```
 
-The worker calls `deliver_due` on a loop or on a schedule. Because rows are claimed with `SKIP LOCKED`, two workers never send the same delivery at the same moment.
+The worker loops `claim_due` and `send_claim`. A crash after the send but before
+`record_result` leaves the row `processing`; when the lease expires it is claimed
+again and the request may be delivered twice. That is the honest contract:
+**at-least-once, receiver deduplicates by event id**. The unique `(endpoint_id,
+event_id)` row prevents duplicate fan-out, not duplicate HTTP.
+
+An inactive endpoint or an undecryptable secret is terminal: set `dead` without
+sending. Retry `5xx`, `408`, `429`, timeouts, and connection errors; treat other
+`4xx` responses as permanent and dead-letter them immediately. Honour
+`Retry-After` in seconds or HTTP-date form when present; otherwise use capped
+exponential backoff with jitter. Replay resets
+the row to `pending`, clears the claim/lease fields, and is an explicit operator
+action.
 
 ### E.5 Protecting against SSRF
 
@@ -1196,7 +1457,9 @@ async def assert_public_https(url: str) -> None:
         raise ValueError("webhook URL resolves to a non-public address")
 ```
 
-Also disable redirects (`follow_redirects=False`). If you allow them, you must re-run the check on every hop. Resolving an IP and then letting the HTTP client resolve it again leaves a DNS-rebinding window; the strongest fix is to connect to the validated IP and set the `Host` header/SNI yourself. For most products, HTTPS-only + no redirects + a block on private ranges is a reasonable baseline, documented as such.
+Also disable redirects (`follow_redirects=False`). If you allow them, you must re-run the check on every hop. Resolving an IP and then letting the HTTP client resolve it again leaves a DNS-rebinding window; the strongest fix is to connect to the validated IP and set the `Host` header/SNI yourself, or force outbound traffic through an egress proxy/firewall that denies private ranges. The URL check in the application is a useful layer, not a proof: document the residual DNS-rebinding risk and choose an egress control for your deployment. For most products, HTTPS-only + no redirects + a block on private ranges + egress filtering is a reasonable baseline.
+
+Do the check before every attempt, not only at endpoint creation, because DNS can change after registration. Endpoint creation still validates the scheme and rejects obvious literals so a bad URL fails fast.
 
 ### E.6 Receiving webhooks
 
@@ -1213,20 +1476,22 @@ Respond `2xx` quickly and do the slow work asynchronously; providers treat timeo
 
 **Functional requirements.**
 
-- Create/list/disable endpoints; the secret is shown once and stored encrypted or in a secrets manager.
-- Fan out each event to every active endpoint exactly once per endpoint (unique constraint).
+- Create/list endpoints; show the secret once, encrypt it at rest, and support rotation with a grace window.
+- Fan out each event to every active endpoint once per endpoint (unique delivery row).
 - Sign with HMAC-SHA256 over `timestamp.body`; include event id and timestamp headers.
-- Retry `5xx`, `429`, timeouts, and connection errors with exponential backoff + jitter; honour `Retry-After`.
-- Move to `dead` after a configurable attempt cap; expose a replay endpoint for an admin.
-- Deliver in a worker with `SKIP LOCKED`, never in the request path.
-- Record status code, latency, attempt count, and the last error.
+- Deliver at-least-once. Retry `5xx`, `429`, timeouts, and connection errors with exponential backoff + jitter; honour `Retry-After`.
+- Move to `dead` after a configurable attempt cap; expose a replay endpoint for the owner.
+- Claim work with `SKIP LOCKED`, commit the claim, send outside the transaction, and record the result with a claim token.
+- Recover expired leases so a worker crash does not strand a delivery.
+- Record status code, attempt count, and the last error.
 
 **Non-functional requirements.**
 
 - A slow receiver must not slow other receivers (per-endpoint concurrency limit).
-- Delivery must survive an API restart.
-- No request to a private, loopback, or link-local address.
-- Replay a delivery only on explicit admin action, and re-sign it with the current timestamp.
+- Delivery must survive an API restart, including a crash between claim and result.
+- No request to a private, loopback, or link-local address; document DNS-rebinding residual risk and use egress controls in production.
+- Replay a delivery only on explicit operator action, and re-sign it with the current timestamp.
+- Receivers can deduplicate on the event id because duplicate HTTP attempts are possible.
 
 **Acceptance tests.**
 
@@ -1235,8 +1500,9 @@ Respond `2xx` quickly and do the slow work asynchronously; providers treat timeo
 3. A replayed old signature is rejected outside the tolerance.
 4. A `500` response schedules a retry with a later `next_attempt_at`.
 5. After the attempt cap, `status = dead` and `dead_at` is set.
-6. Two workers do not double-send one delivery.
+6. Two workers cannot claim the same unexpired lease; after a lease expires another worker can reclaim it, and a stale result cannot overwrite the new claim.
 7. A URL resolving to `127.0.0.1` is rejected before any request.
+8. The endpoint secret is ciphertext at rest and is never returned by list/detail; rotation returns a new secret once.
 
 ---
 
@@ -1251,14 +1517,22 @@ flowchart LR
     A[POST /imports multipart] --> B[Store file, validate header]
     B --> C[Create job, return 202]
     C --> D[Worker streams rows]
-    D --> E[Validate each row]
-    E --> F[Insert valid rows in batches]
-    E --> G[Collect row errors]
-    F --> H[Progress + stats]
-    G --> I[Error report CSV]
+    D --> E[Parse logical records with csv.reader]
+    E --> F[Validate each row]
+    F --> G[Insert task + import_row + checkpoint in one transaction]
+    F --> H[Persist row errors and cumulative counters]
+    G --> I[Progress + stats]
+    H --> J[Error report CSV]
 ```
 
 Chapter 07 added a JSON import of a title list, and Chapter 10 made imports resumable by committing each task with `job.processed`. This chapter adds a file-based import: an uploaded CSV or Excel file, per-row validation, and a downloadable error report. It is a new `POST /imports` resource; the Chapter 07 endpoint can stay for small JSON batches or be retired once clients move.
+
+For a file import, `job.processed` alone is not enough. A crash after a task insert
+but before the checkpoint must not duplicate the row, and errors from an earlier
+run must survive the restart. Commit the task, an `import_rows` record with a
+unique `(job_id, row_number)`, and the new checkpoint in **one transaction**. The
+row record is the per-row idempotency key; the checkpoint is a fast skip. Counters
+are derived from `import_rows`, so a retry does not reset them.
 
 ### F.2 Upload validation
 
@@ -1266,90 +1540,123 @@ Check before you enqueue:
 
 - **size** (while streaming, same as Part A);
 - **encoding** (`utf-8-sig` tolerates Excel's BOM);
-- **header** exactly once, with required columns;
+- **header** exactly once, with the exact `title,description,status` columns;
 - **row cap** (reject a 2-million-row file you cannot finish);
 - **null bytes** and binary junk.
 
 ```python
-REQUIRED = {"title", "status"}
+import csv
+
+REQUIRED = ["title", "description", "status"]
 
 
-def validate_header(line: str) -> list[str]:
-    columns = next(csv.reader([line]))
-    cleaned = [column.strip().lower() for column in columns]
-    missing = REQUIRED - set(cleaned)
-    if missing:
-        raise ValueError(f"missing columns: {sorted(missing)}")
-    if len(cleaned) != len(set(cleaned)):
-        raise ValueError("duplicate column names")
+def validate_header(values: list[str] | tuple[object, ...]) -> list[str]:
+    cleaned = [str(value or "").strip().lower() for value in values]
+    if cleaned != REQUIRED:
+        raise ValueError("header must be exactly: title,description,status")
     return cleaned
+
+
+# The file is bounded by the upload/row caps; csv.reader handles quoted newlines.
+reader = csv.reader(lines)
+header = validate_header(next(reader))
+for row_number, values in enumerate(reader, start=2):
+    values = list(values)
+    if len(values) != len(header):
+        row = {"__row_error": f"expected {len(header)} columns, got {len(values)}"}
+    else:
+        row = dict(zip(header, values, strict=True))
 ```
+
+Do not feed one physical line at a time to `csv.reader([line])`. A quoted field can
+contain a newline, so the parser must own the complete line iterator. Excel rows
+use the same header validation and the same logical row numbers.
 
 ### F.3 The worker
 
-Stream, validate, insert in batches, and keep progress durable:
+Parse logical records, validate, and commit the task, the row record, and the
+checkpoint together:
 
 ```python
-import csv
-from datetime import UTC, datetime
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestError
-from app.models import Job, Task
-
-STATUSES = {"todo", "in_progress", "done"}
-MAX_ERRORS = 1000
-
+from app.models import Attachment, ImportRow, Job, Task
+from app.services.jobs import _clean_row, _import_counts, _rows
+from app.services.storage import build_storage
 
 async def run_csv_import(
-    job: Job, db: AsyncSession, storage, attachment
+    job: Job, db: AsyncSession, settings
 ) -> dict:
-    errors: list[dict] = []
-    created = 0
-    processed = job.processed
+    attachment = await db.get(Attachment, job.payload["attachment_id"])
+    storage = build_storage(settings)
+    if await storage.checksum(attachment.storage_key) != job.import_hash:
+        raise ValueError("import source changed after upload")
 
-    async for line in storage.iter_lines(attachment.storage_key):
-        processed += 1
-        if processed <= job.processed:
-            continue
-        try:
-            row = next(csv.reader([line]))
-            title = row[0].strip()
-            status = row[1].strip() if len(row) > 1 else "todo"
-            if not title or len(title) > 200:
-                raise ValueError("title must be 1–200 characters")
-            if status not in STATUSES:
-                raise ValueError(f"unknown status: {status!r}")
-            db.add(Task(owner_id=job.owner_id, title=title, status=status))
-            created += 1
-        except (ValueError, IndexError) as exc:
-            if len(errors) < MAX_ERRORS:
-                errors.append({"row": processed, "error": str(exc)})
+    start = job.processed
+    rows_seen = 0
+    async for row_number, row in _rows(
+        storage, attachment.storage_key, attachment.original_name
+    ):
+        rows_seen += 1
+        if rows_seen <= job.processed:
+            continue  # committed by an earlier run
 
-        job.processed = processed
-        if processed % 100 == 0:
-            await db.commit()
+        cleaned = _clean_row(row)
+        if isinstance(cleaned, str):
+            db.add(
+                ImportRow(
+                    job_id=job.id,
+                    row_number=row_number,
+                    status="error",
+                    error=cleaned,
+                )
+            )
+        else:
+            title, description, status = cleaned
+            task = Task(
+                owner_id=job.owner_id,
+                title=title,
+                description=description,
+                status=status,
+            )
+            db.add(task)
+            await db.flush()
+            db.add(
+                ImportRow(
+                    job_id=job.id,
+                    row_number=row_number,
+                    status="created",
+                    task_id=task.id,
+                )
+            )
+        job.processed = rows_seen
+        await db.commit()  # task/error + row record + checkpoint atomically
 
-    await db.commit()
-    return {
-        "created": created,
-        "errors": errors,
-        "error_count": len(errors),
-        "finished_at": datetime.now(UTC).isoformat(),
-    }
+    if rows_seen != job.total:
+        raise ValueError("import row count changed")
+    created, error_count = await _import_counts(db, job.id)
+    return {"created": created, "error_count": error_count, "skipped": start}
 ```
 
-The reopen-and-skip loop (`processed <= job.processed`) is what makes a retry resumable. Committing every 100 rows is a trade-off: faster than one commit per row, but a crash replays up to 99 rows. Use the unique constraint from Chapter 10 or a natural key to make that replay harmless.
+`_rows` reads the bounded file and gives `csv.reader` the complete line iterator,
+so quoted newlines are one logical record. The physical line number is not the
+row number; count logical records from the header. `_counts` runs
+`GROUP BY import_rows.status`, not a local counter, so a restart reports cumulative
+results. `/imports/{job_id}/errors.csv` reads `import_rows` too, so errors written
+before a crash remain downloadable while the job is still running.
 
-The code above parses one line at a time, which is fine for the lab but breaks on a quoted field that contains a newline. In production, feed the whole line iterator to a single `csv.reader(lines)` (or use `csv.DictReader`) so quoting is handled correctly, and still commit `job.processed` with the batch.
+The unique `(job_id, row_number)` constraint is the per-row idempotency guard. If a
+future change commits the task but loses the checkpoint, the retry cannot silently
+insert the same row twice. For very large files, batch the inserts and checkpoint
+per batch, but keep the same invariant: the batch and its checkpoint commit
+together.
 
 ### F.4 Idempotent retries
 
 Uploads get retried by users and clients. Two mechanisms:
 
-1. **Content hash:** store `sha256(file)` on the job and return the existing job for the same owner and hash within a window. A double-click cannot create two imports.
-2. **Row identity:** if the import has a meaningful key (SKU, email), enforce a unique constraint and use `ON CONFLICT DO NOTHING`. For task titles, a per-job `import_key` column is the honest choice.
+1. **Content hash:** store `sha256(file)` in `jobs.import_hash` with a unique `(owner_id, import_hash)` constraint and return the existing job for the same owner and bytes. A double-click cannot create two imports; a concurrent duplicate gets an integrity error and returns the winner.
+2. **Row identity:** enforce unique `(job_id, row_number)` in `import_rows`; insert the task, row record, and checkpoint in one transaction. If the file has a meaningful business key (SKU, email), add a second unique constraint/upsert for that key. For free-form task titles, do not pretend the title is a key — the job row number is the honest identity.
 
 ### F.5 Export without CSV injection
 
@@ -1358,10 +1665,14 @@ Spreadsheet apps execute cells that begin with `=`, `+`, `-`, or `@`. A task tit
 ```python
 def safe_cell(value: object) -> str:
     text = "" if value is None else str(value)
-    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+    stripped = text.lstrip(" \t\r\n")
+    if stripped.startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")):
         return "'" + text
     return text
 ```
+
+A leading space or tab can hide the payload from a naive `startswith` check, so
+strip whitespace first; the test covers `"  =HYPERLINK(...)"`.
 
 Stream with a BOM so Excel detects UTF-8, and set an explicit filename:
 
@@ -1397,7 +1708,11 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
     title, status = row[0], row[1]
 ```
 
-Excel files are ZIP archives: enforce a compressed-size limit **and** a decompressed-size/row limit, or a 1 MB file can expand into gigabytes. Prefer CSV for imports you control; accept Excel only because your users demand it.
+Excel files are ZIP archives: enforce a compressed-size limit **and** a decompressed-size/row limit, or a 1 MB file can expand into gigabytes. The lab checks the ZIP directory's total uncompressed size before `openpyxl` parses it, then applies `IMPORT_MAX_ROWS`. Prefer CSV for imports you control; accept Excel only because your users demand it.
+
+The CSV path also catches `UnicodeDecodeError` and turns it into a `400`/failed
+validation instead of a stack trace, and `_clean_row` rejects NUL characters that
+PostgreSQL text columns cannot store.
 
 ### F.7 Project M2 specification
 
@@ -1406,10 +1721,10 @@ Excel files are ZIP archives: enforce a compressed-size limit **and** a decompre
 **Functional requirements.**
 
 - `POST /api/v1/imports` accepts multipart, validates header and size, stores the file, returns `202` with a `job_id`.
-- The worker streams the file, validates each row, inserts valid rows, and records per-row errors.
+- The worker parses logical records, validates each row, inserts valid rows, and commits the row record plus checkpoint transactionally.
 - `GET /api/v1/jobs/{id}` reports `queued/running/succeeded/failed`, `processed`, `total`, and `result`.
-- `GET /api/v1/jobs/{id}/errors.csv` returns the row errors.
-- Re-uploading the same content within 24 hours returns the original job.
+- `GET /api/v1/imports/{id}/errors.csv` returns persisted row errors, including errors written before a crash.
+- Re-uploading the same content returns the original job via the unique owner/hash constraint.
 - `GET /api/v1/tasks/export.csv` streams with a BOM and neutralizes formula injection.
 
 **Acceptance tests.**
@@ -1418,9 +1733,11 @@ Excel files are ZIP archives: enforce a compressed-size limit **and** a decompre
 2. A file with five bad rows creates the good rows and reports five errors with row numbers.
 3. A file missing the `title` header returns `400` before a job is created.
 4. A file over the row cap returns `413`.
-5. Re-uploading the same bytes returns the same job id.
-6. Exporting a title that starts with `=` produces a cell beginning with `'`.
-7. Killing the worker mid-import and restarting resumes without duplicating rows.
+5. Re-uploading the same bytes returns the same job id, including under concurrent uploads.
+6. Exporting a title that starts with `=`, or with leading whitespace then `=`, produces a cell beginning with `'`; the test is repeated in the spreadsheet(s) you support.
+7. Killing the worker mid-import and restarting resumes without duplicating rows; per-row errors and cumulative counters survive the restart.
+8. A quoted field containing a newline is parsed as one row, not two.
+9. A malformed column count is recorded as a row error, not a lost row.
 
 ---
 
@@ -1738,7 +2055,7 @@ Record what actually happened in `PROGRESS.md`; an untested failure drill is a s
 
 **Cause:** progress was committed after the inserts, or the rows have no natural key and no idempotency mechanism.
 
-**Fix:** commit the insert and `job.processed` together (Chapter 10 pattern), or add a unique key and `ON CONFLICT DO NOTHING`. Test by killing the worker mid-import.
+**Fix:** commit the task, the `import_rows` record, and `job.processed` together; add unique `(job_id, row_number)` and, when you have a business key, a second unique constraint/upsert. Do not rely on a checkpoint committed after the inserts. Test by killing the worker mid-import and inspecting both task count and `import_rows`.
 
 ### 7. Search returns nothing after adding an index
 
@@ -1761,7 +2078,7 @@ Do not call `file.read()` without a size. Iterate `file.read(64 * 1024)`, count 
 </details>
 
 <details><summary>Hint 2 — specific approach</summary>
-Wrap the `UploadFile` in an async generator, pass it to `storage.save`, and have `save` raise `PayloadTooLargeError`. After saving, compare `stored.head` with the magic table and delete the object on a mismatch.
+Read the first 16 bytes, check them with the magic table, and `seek(0)` before passing the async generator to `storage.save`; the save loop enforces the byte cap and raises `PayloadTooLargeError`. If the database commit fails, delete the saved object and re-raise.
 </details>
 
 <details><summary>Full solution</summary>
@@ -1802,11 +2119,14 @@ async def upload(
 ):
     if file.content_type not in ALLOWED:
         raise BadRequestError("Unsupported file type")
-    key = f"{current_user.id}/{uuid4().hex}"
-    stored = await request.app.state.storage.save(chunks(file), key, MAX_BYTES)
-    if not matches_magic(file.content_type, stored.head):
-        await request.app.state.storage.delete(key)
+    head = await file.read(16)
+    if not matches_magic(file.content_type, head):
         raise BadRequestError("File content does not match its type")
+    await file.seek(0)
+
+    key = f"{current_user.id}/{uuid4().hex}"
+    storage = request.app.state.storage
+    stored = await storage.save(chunks(file), key, MAX_BYTES)
     attachment = Attachment(
         owner_id=current_user.id,
         original_name=(file.filename or "upload")[:255],
@@ -1816,31 +2136,37 @@ async def upload(
         checksum_sha256=stored.checksum,
     )
     db.add(attachment)
-    await db.commit()
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        await storage.delete(key)
+        raise
     await db.refresh(attachment)
     return attachment
 ```
 
-**Expected output:** a 1.5 MB PNG returns `201`; a 3 MB file returns `413`; an `.exe` renamed `.png` returns `400` and leaves no object.
+**Expected output:** a 1.5 MB PNG returns `201`; a 3 MB file returns `413`; an `.exe` renamed `.png` returns `400` and leaves no object; a forced commit failure leaves no object.
 
 **Common wrong turns:** reading the whole file first, checking `file.size` (it can be `None` and is not authoritative), and trusting `file.content_type` without the magic check.
 </details>
 
 ### Exercise 2 — Pre-signed upload + completion (time-box: 50 minutes)
 
-Add `POST /attachments/presign` and `POST /attachments/{id}/complete`. The complete step must `HEAD` the object, verify the size and type, and only then set `status = ready`.
+Add `POST /attachments/presign` and `POST /attachments/{id}/complete`. The complete step must `HEAD` the object, read the first bytes with a ranged GET, verify the size, type, and magic bytes, and only then set `status = ready`.
 
 <details><summary>Hint 1 — direction</summary>
-Create a `pending` row before signing. Sign a `put_object` URL for that key. On completion, call `head_object` and compare `ContentLength` and `ContentType`.
+Create a `pending` row before signing. Sign a `put_object` URL for that key. On completion, call `head_object` for size/type and a ranged `get_object` for the first 32 bytes.
 </details>
 
 <details><summary>Hint 2 — specific approach</summary>
-Call `boto3` from `anyio.to_thread.run_sync` because it is synchronous. If `head_object` raises `ClientError` with a `404`, the client never uploaded; return `409` or delete the pending row.
+Call `boto3` from `anyio.to_thread.run_sync` because it is synchronous. If `head_object` raises `ClientError` with a `404`, the client never uploaded; return `409` or leave the pending row for reconciliation. Use `get_object(..., Range="bytes=0-31")` for the magic check; metadata alone is not content validation.
 </details>
 
 <details><summary>Full solution</summary>
 
 ```python
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import anyio
@@ -1850,6 +2176,7 @@ from app.api.deps import CurrentUser, DbSession, SettingsDep
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.models import Attachment
 from app.schemas.attachment import AttachmentRead, PresignRequest, PresignedUpload
+from app.services.storage import matches_magic
 
 
 @router.post("/presign", response_model=PresignedUpload)
@@ -1902,29 +2229,40 @@ async def complete(
         raise NotFoundError("Attachment not found")
     if attachment.status == "ready":
         return attachment
+    if attachment.status == "rejected":
+        raise BadRequestError(attachment.rejected_reason or "Upload was rejected")
 
     storage = request.app.state.storage
     try:
         meta = await anyio.to_thread.run_sync(storage.head, attachment.storage_key)
+        prefix = await storage.read_prefix(attachment.storage_key, 32)
     except Exception as exc:  # narrow to botocore ClientError in real code
         raise BadRequestError("Upload was not found") from exc
 
-    if meta["ContentLength"] > attachment.size_bytes:
+    reason = None
+    if meta["ContentLength"] != attachment.size_bytes:
+        reason = "Uploaded object size does not match the declared size"
+    elif meta.get("ContentType") != attachment.content_type:
+        reason = "Uploaded object type does not match"
+    elif not matches_magic(attachment.content_type, prefix):
+        reason = "Uploaded object content does not match its declared type"
+    if reason:
         await storage.delete(attachment.storage_key)
-        raise BadRequestError("Uploaded object is larger than declared")
-    if meta.get("ContentType") != attachment.content_type:
-        raise BadRequestError("Uploaded object type does not match")
+        attachment.status = "rejected"
+        attachment.rejected_reason = reason
+        await db.commit()
+        raise BadRequestError(reason)
 
-    attachment.size_bytes = meta["ContentLength"]
     attachment.status = "ready"
+    attachment.validated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(attachment)
     return attachment
 ```
 
-**Expected output:** the client PUTs to the returned URL, calls `complete`, and receives `{"status": "ready"}`. A missing object returns `400`.
+**Expected output:** the client PUTs to the returned URL, calls `complete`, and receives `{"status": "ready"}`. A missing object returns `400`; a mismatched length or magic prefix returns `400`, deletes the object, and marks the row `rejected`.
 
-**Common wrong turns:** trusting the pre-signed URL's declared size, marking `ready` without a `HEAD`, and leaving the secret key in client code (it belongs only on the server).
+**Common wrong turns:** trusting the pre-signed URL's declared size, marking `ready` after only a `HEAD`, deleting the object but leaving the row `pending`, and leaving the secret key in client code (it belongs only on the server).
 </details>
 
 ### Exercise 3 — Verify a webhook signature with replay protection (time-box: 45 minutes)
@@ -1953,18 +2291,24 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 
 def verify(secret: str, header: str, body: bytes, tolerance: int = 300) -> bool:
+    parts: dict[str, list[str]] = {}
+    for item in header.split(","):
+        key, _, value = item.strip().partition("=")
+        if key and value:
+            parts.setdefault(key, []).append(value)
     try:
-        parts = dict(item.split("=", 1) for item in header.split(","))
-        timestamp = int(parts["t"])
-        signature = parts["v1"]
-    except (KeyError, ValueError):
+        timestamp = int(parts["t"][0])
+    except (KeyError, IndexError, ValueError):
         return False
     if abs(time.time() - timestamp) > tolerance:
         return False
     expected = hmac.new(
         secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256
     ).hexdigest()
-    return hmac.compare_digest(expected, signature)
+    return any(
+        hmac.compare_digest(expected, candidate)
+        for candidate in parts.get("v1", [])
+    )
 
 
 @router.post("/inbound/payments")
@@ -1993,158 +2337,258 @@ Test with a tampered body (expect `401`), an old timestamp (expect `401`), and t
 **Common wrong turns:** verifying `json.dumps(json.loads(raw))` instead of `raw`, comparing with `==`, and applying the effect before inserting the dedupe key.
 </details>
 
-### Exercise 4 — Idempotent webhook delivery with retries (time-box: 60 minutes)
+### Exercise 4 — Leased webhook delivery with retries (time-box: 60 minutes)
 
-Deliver each event once per endpoint, retry `5xx`/timeouts with backoff, and dead-letter after the cap.
+Deliver each event at least once per endpoint, claim work with short transactions,
+recover expired leases, retry `5xx`/timeouts with backoff, and dead-letter after
+the cap.
 
 <details><summary>Hint 1 — direction</summary>
-Use a `webhook_deliveries` row with a unique `(endpoint_id, event_id)`. Claim due rows with `FOR UPDATE SKIP LOCKED`, send, then update the row in the same transaction.
+Use a `webhook_deliveries` row with a unique `(endpoint_id, event_id)`. Claim due
+rows with `FOR UPDATE SKIP LOCKED`, set `status = processing`, a random
+`claim_token`, and `lease_expires_at`, then commit before any HTTP call.
 </details>
 
 <details><summary>Hint 2 — specific approach</summary>
-On success set `delivered_at` and `status = delivered`. On failure increment `attempts` and set `next_attempt_at = now + min(3600, 2 ** attempts) + jitter`. At the cap, set `status = dead` and `dead_at`.
+Send outside the transaction. Record the result with a conditional update on
+`(id, claim_token, status = processing)` so a stale worker cannot overwrite a
+newer claim. On failure increment `attempts` at claim time and set
+`next_attempt_at = now + min(3600, base * 2 ** (attempts - 1)) * jitter`; honour
+`Retry-After` when present. At the cap, set `status = dead` and `dead_at`.
+Reclaim `processing` rows whose lease has expired.
 </details>
 
 <details><summary>Full solution</summary>
 
 ```python
 import random
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.crypto import decrypt_secret
 from app.models import WebhookDelivery, WebhookEndpoint
-from app.services.webhook_delivery import sign
+from app.services.webhook_delivery import canonical_json, sign
 
 
-async def deliver_due(
-    db: AsyncSession, client: httpx.AsyncClient, *, limit: int = 20
-) -> int:
+async def deliver_due(db: AsyncSession, client: httpx.AsyncClient, settings, limit=20):
     now = datetime.now(UTC)
-    rows = (
-        await db.execute(
-            select(WebhookDelivery)
-            .where(
-                WebhookDelivery.status == "pending",
-                WebhookDelivery.next_attempt_at <= now,
-            )
-            .order_by(WebhookDelivery.next_attempt_at)
-            .limit(limit)
-            .with_for_update(skip_locked=True)
-        )
-    ).scalars().all()
+    due = or_(
+        and_(WebhookDelivery.status == "pending",
+             WebhookDelivery.next_attempt_at <= now),
+        and_(WebhookDelivery.status == "processing",
+             WebhookDelivery.lease_expires_at.is_not(None),
+             WebhookDelivery.lease_expires_at < now),
+    )
+    rows = (await db.scalars(
+        select(WebhookDelivery).where(due)
+        .order_by(WebhookDelivery.next_attempt_at)
+        .limit(limit).with_for_update(skip_locked=True)
+    )).all()
+    claims = []
+    for row in rows:
+        token = uuid.uuid4()
+        row.status = "processing"
+        row.claim_token = token
+        row.lease_expires_at = now + timedelta(seconds=settings.webhook_lease_seconds)
+        row.attempts += 1
+        claims.append((row.id, token))
+    await db.commit()
 
     delivered = 0
-    for delivery in rows:
-        endpoint = await db.get(WebhookEndpoint, delivery.endpoint_id)
-        if endpoint is None or not endpoint.active:
-            delivery.status = "dead"
-            delivery.dead_at = now
-            continue
-
-        body = json_canonical(delivery.payload)
-        timestamp = int(now.timestamp())
-        headers = {
-            "X-Webhook-Id": str(delivery.event_id),
-            "X-Webhook-Timestamp": str(timestamp),
-            "X-Webhook-Signature": (
-                f"t={timestamp},v1={sign(endpoint.secret, timestamp, body)}"
-            ),
-            "Content-Type": "application/json",
-        }
-        delivery.attempts += 1
+    for delivery_id, token in claims:
+        async with db.begin():
+            row = await db.scalar(
+                select(WebhookDelivery).where(
+                    WebhookDelivery.id == delivery_id,
+                    WebhookDelivery.status == "processing",
+                    WebhookDelivery.claim_token == token,
+                )
+            )
+            if row is None:
+                continue
+            endpoint = await db.get(WebhookEndpoint, row.endpoint_id)
+            if endpoint is None or not endpoint.active:
+                row.status = "dead"
+                row.dead_at = now
+                row.claim_token = None
+                row.lease_expires_at = None
+                continue
+            url, event_type, event_id = endpoint.url, row.event_type, row.event_id
+            body = canonical_json(
+                {"id": str(event_id), "type": event_type, "data": row.payload}
+            )
+            secrets = [decrypt_secret(settings, endpoint.secret_ciphertext)]
+            if endpoint.previous_secret_ciphertext and endpoint.previous_secret_expires_at:
+                if endpoint.previous_secret_expires_at > datetime.now(UTC):
+                    secrets.append(
+                        decrypt_secret(settings, endpoint.previous_secret_ciphertext)
+                    )
+        # The transaction is closed here; no database lock during HTTP.
+        timestamp = int(datetime.now(UTC).timestamp())
         try:
             response = await client.post(
-                endpoint.url, content=body, headers=headers, follow_redirects=False
+                url,
+                content=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Webhook-Signature": ",".join(
+                        [f"t={timestamp}"]
+                        + [f"v1={sign(value, timestamp, body)}" for value in secrets]
+                    ),
+                    "X-Webhook-Event": event_type,
+                },
+                timeout=settings.webhook_timeout_seconds,
+                follow_redirects=False,
             )
-            delivery.response_status = response.status_code
-            if response.is_success:
-                delivery.status = "delivered"
-                delivery.delivered_at = now
-                delivered += 1
-                continue
-            delivery.last_error = f"HTTP {response.status_code}"
+            success = response.is_success
+            status_code = response.status_code
+            retry_after = response.headers.get("Retry-After")
+            error = None if success else f"HTTP {status_code}"
         except httpx.HTTPError as exc:
-            delivery.last_error = type(exc).__name__
+            success, status_code, retry_after = False, None, None
+            error = type(exc).__name__
 
-        if delivery.attempts >= 8:
-            delivery.status = "dead"
-            delivery.dead_at = now
-        else:
-            backoff = min(3600, 2 ** delivery.attempts)
-            delivery.next_attempt_at = now + timedelta(
-                seconds=backoff + random.uniform(0, backoff * 0.2)
+        async with db.begin():
+            row = await db.scalar(
+                select(WebhookDelivery).where(
+                    WebhookDelivery.id == delivery_id,
+                    WebhookDelivery.status == "processing",
+                    WebhookDelivery.claim_token == token,
+                )
             )
-
-    await db.commit()
+            if row is None:
+                continue  # stale lease; somebody else owns it now
+            row.claim_token = None
+            row.lease_expires_at = None
+            row.response_status = status_code
+            if success:
+                row.status = "delivered"
+                row.delivered_at = datetime.now(UTC)
+                row.last_error = None
+                delivered += 1
+            elif (
+                row.attempts >= settings.webhook_max_attempts
+                or (
+                    status_code is not None
+                    and 400 <= status_code < 500
+                    and status_code not in {408, 429}
+                )
+            ):
+                row.status = "dead"
+                row.dead_at = datetime.now(UTC)
+                row.last_error = (error or "delivery failed")[:1000]
+            else:
+                row.status = "pending"
+                if retry_after and retry_after.isdigit():
+                    delay = min(3600, max(1, int(retry_after)))
+                else:
+                    delay = min(3600, 2 ** (row.attempts - 1))
+                    delay *= random.uniform(0.8, 1.2)
+                row.next_attempt_at = datetime.now(UTC) + timedelta(seconds=delay)
+                row.last_error = (error or "delivery failed")[:1000]
     return delivered
 ```
 
-**Expected output:** a failing endpoint moves from `pending` to `dead` after eight attempts; a duplicate event never creates a second row; a successful attempt sets `delivered_at`.
+**Expected output:** a failing `5xx` endpoint moves from `pending` to `dead` after
+the configured attempts, while a `404` is dead immediately; a successful attempt
+sets `delivered_at`; two workers cannot hold the same unexpired lease; after expiry
+another worker can reclaim the row and a stale result is discarded; a crash after
+send can produce a duplicate HTTP request, so the receiver deduplicates on event id.
 
-**Common wrong turns:** sending inside the request path, committing before the send (losing the attempt count), and retrying without jitter.
+**Common wrong turns:** sending while holding the row lock, committing the result
+without checking the claim token, incrementing attempts only after a successful
+send, retrying without jitter, and claiming exactly-once delivery from a unique
+row constraint.
 </details>
 
 ### Exercise 5 — CSV import with an error report (time-box: 60 minutes)
 
-Accept a CSV with `title,status`, create valid tasks in a job, and expose the per-row errors.
+Accept a CSV with `title,description,status`, create valid tasks in a job, and
+expose the per-row errors.
 
 <details><summary>Hint 1 — direction</summary>
-Validate the header before creating the job. In the worker, use `csv.reader` per line, validate the title length and the status enum, and collect `{row, error}` entries.
+Validate the header before creating the job. In the worker, use one
+`csv.reader(lines)` over the complete file iterator, validate the title length and
+status enum, and collect `{row, error}` entries.
 </details>
 
 <details><summary>Hint 2 — specific approach</summary>
-Commit `job.processed` with each batch so a retry resumes. Store the first 1,000 errors in `job.result`; write the full report to storage if you need every row.
+Commit the task or error row, the `import_rows` record, and `job.processed` in one
+transaction. The unique `(job_id, row_number)` constraint makes the checkpoint
+safe; derive cumulative counts and the error report from `import_rows`, not from a
+per-run list.
 </details>
 
 <details><summary>Full solution</summary>
 
 ```python
 import csv
-
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Job, Task
+from app.models import ImportRow, Job, Task
 
 STATUSES = {"todo", "in_progress", "done"}
+HEADER = ["title", "description", "status"]
 
 
 async def run_csv_import(job: Job, db: AsyncSession, lines) -> dict:
-    errors: list[dict] = []
-    created = 0
-    processed = job.processed
+    reader = csv.reader(lines)
+    header = [value.strip().lower() for value in next(reader, [])]
+    if header != HEADER:
+        raise ValueError("header must be exactly: title,description,status")
 
-    for line in lines:
-        processed += 1
-        if processed <= job.processed:
-            continue
-        try:
-            row = next(csv.reader([line]))
-            title = (row[0] if row else "").strip()
-            status = (row[1] if len(row) > 1 else "todo").strip()
-            if not 1 <= len(title) <= 200:
-                raise ValueError("title must be 1–200 characters")
-            if status not in STATUSES:
-                raise ValueError(f"unknown status: {status!r}")
-            db.add(Task(owner_id=job.owner_id, title=title, status=status))
-            created += 1
-        except (ValueError, IndexError) as exc:
-            if len(errors) < 1000:
-                errors.append({"row": processed, "error": str(exc)})
+    start = job.processed
+    for row_number, values in enumerate(reader, start=2):
+        if row_number - 1 <= job.processed:
+            continue  # already committed by an earlier run
+        values = list(values)
+        error = None
+        if len(values) != 3:
+            error = f"expected 3 columns, got {len(values)}"
+        else:
+            title = values[0].strip()
+            description = values[1].strip() or None
+            status = (values[2].strip() or "todo").lower()
+            if not title or len(title) > 200:
+                error = "title must be 1–200 characters"
+            elif status not in STATUSES:
+                error = f"unknown status: {status!r}"
 
-        job.processed = processed
-        if processed % 100 == 0:
-            await db.commit()
+        if error:
+            db.add(ImportRow(job_id=job.id, row_number=row_number,
+                             status="error", error=error))
+        else:
+            task = Task(owner_id=job.owner_id, title=title,
+                        description=description, status=status)
+            db.add(task)
+            await db.flush()
+            db.add(ImportRow(job_id=job.id, row_number=row_number,
+                             status="created", task_id=task.id))
+        job.processed = row_number - 1
+        await db.commit()
 
-    await db.commit()
-    return {"created": created, "errors": errors}
+    rows = (await db.execute(
+        select(ImportRow.status, func.count()).where(ImportRow.job_id == job.id)
+        .group_by(ImportRow.status)
+    )).all()
+    counts = dict(rows)
+    return {"created": counts.get("created", 0),
+            "error_count": counts.get("error", 0),
+            "skipped": start}
 ```
 
-**Expected output:** a valid file reports `created: N`; a file with bad rows reports the row numbers and still creates the good rows; a re-run resumes.
+**Expected output:** a valid file reports `created: N`; a file with bad rows
+reports the row numbers and still creates the good rows; a re-run resumes; a
+quoted newline is one row; errors written before a crash remain in the report.
 
-**Common wrong turns:** loading the whole file into memory, committing after every row (slow), and reporting only the first error.
+**Common wrong turns:** `csv.reader([line])` per physical line, committing after
+every row without the row record, reporting only the first error, and resetting
+counters on retry.
 </details>
 
 ### Exercise 6 — Ranked search with a typo fallback (time-box: 45 minutes)
