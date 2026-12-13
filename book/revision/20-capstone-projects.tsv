@@ -1,0 +1,21 @@
+id	source	front	back
+20-001	20-capstone-projects.md	Capstone	An end-to-end project judged as a whole
+20-002	20-capstone-projects.md	Portfolio	The curated set of projects and evidence you show
+20-003	20-capstone-projects.md	Multi-tenancy	One deployment serving many isolated customers
+20-004	20-capstone-projects.md	Tenant isolation	Guarantee tenant A cannot read or affect tenant B
+20-005	20-capstone-projects.md	RLS	Database-enforced row filtering by tenant/user
+20-006	20-capstone-projects.md	FORCE ROW LEVEL SECURITY	Makes RLS apply even to the table owner
+20-007	20-capstone-projects.md	Noisy neighbor	One tenant's load degrading others
+20-008	20-capstone-projects.md	Metering	Recording usage per tenant for billing/limits
+20-009	20-capstone-projects.md	Outbox	Events written in the same transaction as data
+20-010	20-capstone-projects.md	SKIP LOCKED	Lets relay workers claim disjoint rows
+20-011	20-capstone-projects.md	Saga	Multi-step workflow with compensating actions
+20-012	20-capstone-projects.md	Compensation	The undo step for a completed saga step
+20-013	20-capstone-projects.md	Idempotent consumer	Same message twice yields the same effect once
+20-014	20-capstone-projects.md	Exactly-once effects	At-least-once delivery plus idempotent handles
+20-015	20-capstone-projects.md	DLQ	Holding area for repeatedly failing messages
+20-016	20-capstone-projects.md	Contract test	Pins the shape two components agree on
+20-017	20-capstone-projects.md	Distributed monolith	Separately deployed but tightly coupled
+20-018	20-capstone-projects.md	Strangler extraction	Move one capability out behind a contract
+20-019	20-capstone-projects.md	Runbook	Steps to handle one operational event
+20-020	20-capstone-projects.md	Evidence	Measured proof, not a claim

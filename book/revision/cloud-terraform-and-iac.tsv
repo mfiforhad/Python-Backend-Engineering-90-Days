@@ -1,0 +1,21 @@
+id	source	front	back
+tf-001	optional/cloud-terraform-and-iac.md	IaC	Infrastructure defined in files
+tf-002	optional/cloud-terraform-and-iac.md	Provider	Plugin for a cloud API
+tf-003	optional/cloud-terraform-and-iac.md	Resource	One managed object
+tf-004	optional/cloud-terraform-and-iac.md	State	Terraform's record of resources
+tf-005	optional/cloud-terraform-and-iac.md	Remote state	Shared encrypted state store
+tf-006	optional/cloud-terraform-and-iac.md	State lock	Prevents concurrent applies
+tf-007	optional/cloud-terraform-and-iac.md	Module	Reusable resource group
+tf-008	optional/cloud-terraform-and-iac.md	Variable	Input to config
+tf-009	optional/cloud-terraform-and-iac.md	Output	Exported value
+tf-010	optional/cloud-terraform-and-iac.md	Plan	Preview of changes
+tf-011	optional/cloud-terraform-and-iac.md	Apply	Execute the plan
+tf-012	optional/cloud-terraform-and-iac.md	Destroy-recreate	Shown as minus-plus in a plan
+tf-013	optional/cloud-terraform-and-iac.md	Drift	Real infra differs from config
+tf-014	optional/cloud-terraform-and-iac.md	Import	Adopt an existing resource
+tf-015	optional/cloud-terraform-and-iac.md	moved block	Rename without recreate
+tf-016	optional/cloud-terraform-and-iac.md	Sensitive output	Hidden in CLI output
+tf-017	optional/cloud-terraform-and-iac.md	tfvars	Variable values file
+tf-018	optional/cloud-terraform-and-iac.md	Provider pin	Reproducible versions
+tf-019	optional/cloud-terraform-and-iac.md	Destroy	Tears down resources
+tf-020	optional/cloud-terraform-and-iac.md	Plan in CI	Review before apply

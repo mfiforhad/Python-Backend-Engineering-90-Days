@@ -1,0 +1,21 @@
+id	source	front	back
+jinja-001	optional/jinja2-server-rendered-frontend.md	Jinja2	Python templating engine
+jinja-002	optional/jinja2-server-rendered-frontend.md	Autoescaping	HTML-escapes variables by default
+jinja-003	optional/jinja2-server-rendered-frontend.md	extends directive	Inherit a base layout
+jinja-004	optional/jinja2-server-rendered-frontend.md	block directive	Overridable named region
+jinja-005	optional/jinja2-server-rendered-frontend.md	Template context	Variables passed to a template
+jinja-006	optional/jinja2-server-rendered-frontend.md	TemplateResponse	Renders a template with context
+jinja-007	optional/jinja2-server-rendered-frontend.md	request in context	Required by FastAPI templates
+jinja-008	optional/jinja2-server-rendered-frontend.md	303 redirect	Redirect after POST, re-fetch with GET
+jinja-009	optional/jinja2-server-rendered-frontend.md	CSRF token	Per-session secret in forms
+jinja-010	optional/jinja2-server-rendered-frontend.md	safe filter	Disables escaping and is dangerous
+jinja-011	optional/jinja2-server-rendered-frontend.md	CSP	Restricts resource sources
+jinja-012	optional/jinja2-server-rendered-frontend.md	StaticFiles	Serves CSS, JS, and images
+jinja-013	optional/jinja2-server-rendered-frontend.md	url_for	Builds static URLs
+jinja-014	optional/jinja2-server-rendered-frontend.md	HTMX	HTML-over-the-wire partial updates
+jinja-015	optional/jinja2-server-rendered-frontend.md	Progressive enhancement	Works without JS, better with it
+jinja-016	optional/jinja2-server-rendered-frontend.md	SameSite	Cookie cross-site sending policy
+jinja-017	optional/jinja2-server-rendered-frontend.md	HTTP-only cookie	Not readable by JavaScript
+jinja-018	optional/jinja2-server-rendered-frontend.md	Secure cookie	Sent only over HTTPS
+jinja-019	optional/jinja2-server-rendered-frontend.md	Flash message	One-time notice after a redirect
+jinja-020	optional/jinja2-server-rendered-frontend.md	SSR vs SPA	Server HTML vs client-rendered app

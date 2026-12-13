@@ -1,0 +1,21 @@
+id	source	front	back
+k8s-001	optional/kubernetes-concepts.md	Cluster	Machines Kubernetes manages
+k8s-002	optional/kubernetes-concepts.md	Node	A worker machine
+k8s-003	optional/kubernetes-concepts.md	Pod	Smallest schedulable unit
+k8s-004	optional/kubernetes-concepts.md	Deployment	Replica and rollout manager
+k8s-005	optional/kubernetes-concepts.md	Service	Stable network endpoint
+k8s-006	optional/kubernetes-concepts.md	Ingress	External HTTP routing
+k8s-007	optional/kubernetes-concepts.md	ConfigMap	Non-secret config
+k8s-008	optional/kubernetes-concepts.md	Secret	Sensitive config object
+k8s-009	optional/kubernetes-concepts.md	Readiness probe	Can it take traffic
+k8s-010	optional/kubernetes-concepts.md	Liveness probe	Is it deadlocked
+k8s-011	optional/kubernetes-concepts.md	Request	Guaranteed resources
+k8s-012	optional/kubernetes-concepts.md	Limit	Maximum resources
+k8s-013	optional/kubernetes-concepts.md	HPA	Horizontal Pod Autoscaler
+k8s-014	optional/kubernetes-concepts.md	StatefulSet	Stable identity workload
+k8s-015	optional/kubernetes-concepts.md	Rollout	Gradual pod replacement
+k8s-016	optional/kubernetes-concepts.md	Rollback	Return to previous revision
+k8s-017	optional/kubernetes-concepts.md	Pending	No node fits
+k8s-018	optional/kubernetes-concepts.md	OOMKilled	Exceeded memory limit
+k8s-019	optional/kubernetes-concepts.md	RBAC	Access control
+k8s-020	optional/kubernetes-concepts.md	NetworkPolicy	Pod traffic rules

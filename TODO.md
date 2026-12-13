@@ -580,3 +580,47 @@ Scope: write the final Stage 5 chapters (`17`–`19`) to Template v2. They are w
 - [x] Re-run the Markdown structural validation across the three chapters and record counts in `PROGRESS.md`
 - [ ] Clear V17–V19 when a running database, backup target, and multi-node environment are available, then promote the drafts to **Review**
 - [ ] User sign-off for chapters `17`–`19`
+
+## Phase 24 — Chapter 20, optional chapters, and appendices (2026-12-13)
+
+Scope: finish the remaining book — the capstone chapter (`20`) plus its P4/P5 project specs, the nine optional specialization chapters, and Appendices A–I. Written as **Draft** to Template v2 (appendices use a lighter reference format). Anything that needs Docker, cloud, a broker, or a cluster is `NOT YET RUN` and queued.
+
+### 24a — Chapter 20: capstone projects
+- [x] Write `book/20-capstone-projects.md` (nav over the full course, project ladder, portfolio, retros, day-90 demo, rubric)
+- [x] Write `book/projects/P4-scalable-saas.md` (multi-tenant SaaS spec)
+- [x] Write `book/projects/P5-order-processing.md` (modular monolith + two services spec)
+- [x] Export `book/revision/20-capstone-projects.tsv` (20 cards) and link from `book/README.md`
+- [x] Structural checks + capstone-completeness probe
+
+### 24b — Appendices A–I
+- [x] Write `book/appendices/A-command-cheat-sheet.md`
+- [x] Write `book/appendices/B-glossary-and-analogies.md`
+- [x] Write `book/appendices/C-spaced-repetition.md`
+- [x] Write `book/appendices/D-resources.md`
+- [x] Write `book/appendices/E-learner-tracker-and-assessments.md`
+- [x] Write `book/appendices/F-python-bridge.md`
+- [x] Write `book/appendices/G-framework-literacy-django-flask-fastapi.md`
+- [x] Write `book/appendices/H-career-and-job-readiness.md`
+- [x] Write `book/appendices/I-shell-compatibility-card.md`
+- [x] Link all appendices from `book/README.md`; structural checks
+
+### 24c — Optional chapters
+- [x] Write `book/optional/elasticsearch-search-engineering.md`
+- [x] Write `book/optional/messaging-brokers-kafka-rabbitmq.md`
+- [x] Write `book/optional/cloud-terraform-and-iac.md`
+- [x] Write `book/optional/secrets-vault-and-kms.md`
+- [x] Write `book/optional/kubernetes-concepts.md`
+- [x] Write `book/optional/microservices-build.md`
+- [x] Write `book/optional/llm-apis-and-pgvector.md`
+- [x] Write `book/optional/dev-containers.md`
+- [x] Write `book/optional/jinja2-server-rendered-frontend.md`
+- [x] Export 20-card TSV decks for each optional chapter; link from `book/README.md`
+
+### 24d — Tracker sync and verification
+- [x] Update `book/README.md` status rows for `20`, optional, and appendices
+- [x] Update `PROGRESS.md` (status, D26, V20+, chapter/optional/appendix rows, session log, Next action)
+- [x] Update `PLAN.md` status and Next action
+- [x] Re-run the Markdown structural validator across all new files; record counts in `PROGRESS.md`
+- [x] Run a capstone-completeness / appendix-link probe and record the real output
+- [ ] Clear V20+ and promote drafts to **Review** when Docker/cloud/broker/cluster are available
+- [ ] User sign-off for chapter `20`, optional chapters, and appendices

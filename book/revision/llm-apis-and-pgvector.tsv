@@ -1,0 +1,21 @@
+id	source	front	back
+llm-001	optional/llm-apis-and-pgvector.md	Token	Unit of text driving cost
+llm-002	optional/llm-apis-and-pgvector.md	Embedding	Vector of meaning
+llm-003	optional/llm-apis-and-pgvector.md	pgvector	Postgres vector extension
+llm-004	optional/llm-apis-and-pgvector.md	Cosine distance	Vector similarity measure
+llm-005	optional/llm-apis-and-pgvector.md	HNSW	Approximate nearest-neighbor index
+llm-006	optional/llm-apis-and-pgvector.md	IVFFlat	Cluster-based vector index
+llm-007	optional/llm-apis-and-pgvector.md	Chunk	Retrieved passage
+llm-008	optional/llm-apis-and-pgvector.md	Overlap	Shared text between chunks
+llm-009	optional/llm-apis-and-pgvector.md	RAG	Retrieve then generate
+llm-010	optional/llm-apis-and-pgvector.md	Hybrid search	Keyword plus vector
+llm-011	optional/llm-apis-and-pgvector.md	Reranker	Reorders candidates
+llm-012	optional/llm-apis-and-pgvector.md	Grounding	Answer only from context
+llm-013	optional/llm-apis-and-pgvector.md	Citation	Answer to source pointer
+llm-014	optional/llm-apis-and-pgvector.md	Prompt injection	Hostile text hijacks instructions
+llm-015	optional/llm-apis-and-pgvector.md	Tenant filter	Restrict retrieval by tenant
+llm-016	optional/llm-apis-and-pgvector.md	Recall@k	Fraction of relevant chunks found
+llm-017	optional/llm-apis-and-pgvector.md	MRR	Ranking quality metric
+llm-018	optional/llm-apis-and-pgvector.md	Embedding cache	Reuse vectors
+llm-019	optional/llm-apis-and-pgvector.md	Refusal	Say unknown without evidence
+llm-020	optional/llm-apis-and-pgvector.md	Provider fallback	Non-LLM path when down

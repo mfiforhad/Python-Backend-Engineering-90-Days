@@ -1,0 +1,21 @@
+id	source	front	back
+mq-001	optional/messaging-brokers-kafka-rabbitmq.md	Broker	Middleware that delivers messages
+mq-002	optional/messaging-brokers-kafka-rabbitmq.md	Queue	Work distributed to consumers
+mq-003	optional/messaging-brokers-kafka-rabbitmq.md	Topic	Named Kafka stream
+mq-004	optional/messaging-brokers-kafka-rabbitmq.md	Partition	Ordered shard of a topic
+mq-005	optional/messaging-brokers-kafka-rabbitmq.md	Offset	Position in a partition
+mq-006	optional/messaging-brokers-kafka-rabbitmq.md	Consumer group	Consumers sharing partitions
+mq-007	optional/messaging-brokers-kafka-rabbitmq.md	Exchange	RabbitMQ router
+mq-008	optional/messaging-brokers-kafka-rabbitmq.md	Binding	Rule linking exchange to queue
+mq-009	optional/messaging-brokers-kafka-rabbitmq.md	Ack	Consumer confirms processing
+mq-010	optional/messaging-brokers-kafka-rabbitmq.md	Prefetch	Unacked message limit
+mq-011	optional/messaging-brokers-kafka-rabbitmq.md	DLX	Dead-letter exchange
+mq-012	optional/messaging-brokers-kafka-rabbitmq.md	Retention	How long messages persist
+mq-013	optional/messaging-brokers-kafka-rabbitmq.md	Replay	Re-read past messages
+mq-014	optional/messaging-brokers-kafka-rabbitmq.md	At-least-once	Duplicates possible, loss not
+mq-015	optional/messaging-brokers-kafka-rabbitmq.md	Idempotent consumer	Dedupe by event id
+mq-016	optional/messaging-brokers-kafka-rabbitmq.md	Outbox	Atomic DB plus event write
+mq-017	optional/messaging-brokers-kafka-rabbitmq.md	Consumer lag	Unprocessed backlog
+mq-018	optional/messaging-brokers-kafka-rabbitmq.md	Partition key	Preserves per-key order
+mq-019	optional/messaging-brokers-kafka-rabbitmq.md	Rebalance	Consumers reassigned partitions
+mq-020	optional/messaging-brokers-kafka-rabbitmq.md	Simplest first	DB queue before a broker

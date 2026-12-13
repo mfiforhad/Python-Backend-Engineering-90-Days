@@ -1,0 +1,21 @@
+id	source	front	back
+es-001	optional/elasticsearch-search-engineering.md	Inverted index	Term to documents map
+es-002	optional/elasticsearch-search-engineering.md	Mapping	Field types and indexing rules
+es-003	optional/elasticsearch-search-engineering.md	Analyzer	Tokenizer plus filters
+es-004	optional/elasticsearch-search-engineering.md	Refresh	Makes writes searchable
+es-005	optional/elasticsearch-search-engineering.md	BM25	Default relevance scoring
+es-006	optional/elasticsearch-search-engineering.md	match query	Analyzed full-text search
+es-007	optional/elasticsearch-search-engineering.md	term query	Exact non-analyzed match
+es-008	optional/elasticsearch-search-engineering.md	bool query	Combines must/should/filter/must_not
+es-009	optional/elasticsearch-search-engineering.md	filter context	Cached and unscored
+es-010	optional/elasticsearch-search-engineering.md	Aggregation	Facets and metrics
+es-011	optional/elasticsearch-search-engineering.md	Shard	Index partition
+es-012	optional/elasticsearch-search-engineering.md	Replica	Copy for availability and reads
+es-013	optional/elasticsearch-search-engineering.md	Alias	Stable name over indices
+es-014	optional/elasticsearch-search-engineering.md	Reindex	Copy data into a new index
+es-015	optional/elasticsearch-search-engineering.md	Outbox sync	Reliable DB to index updates
+es-016	optional/elasticsearch-search-engineering.md	Idempotent indexer	Upsert by id
+es-017	optional/elasticsearch-search-engineering.md	text vs keyword	Analyzed vs exact
+es-018	optional/elasticsearch-search-engineering.md	Snapshot	Backup of indices
+es-019	optional/elasticsearch-search-engineering.md	Cluster yellow	Replicas unassigned
+es-020	optional/elasticsearch-search-engineering.md	Postgres FTS first	Simplest tool first

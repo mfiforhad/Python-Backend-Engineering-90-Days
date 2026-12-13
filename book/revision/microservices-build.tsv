@@ -1,0 +1,21 @@
+id	source	front	back
+msa-001	optional/microservices-build.md	Service boundary	Capability a service owns
+msa-002	optional/microservices-build.md	Contract	Agreed message shape
+msa-003	optional/microservices-build.md	Gateway	Edge router with auth and limits
+msa-004	optional/microservices-build.md	Service discovery	How services find each other
+msa-005	optional/microservices-build.md	Circuit breaker	Stop calling a failing dependency
+msa-006	optional/microservices-build.md	Bulkhead	Isolate resources
+msa-007	optional/microservices-build.md	Data ownership	One writer per database
+msa-008	optional/microservices-build.md	Saga	Workflow with compensation
+msa-009	optional/microservices-build.md	Distributed monolith	Deployed separately, coupled
+msa-010	optional/microservices-build.md	Strangler extraction	Move a capability out gradually
+msa-011	optional/microservices-build.md	Contract test	Pins cross-service shape
+msa-012	optional/microservices-build.md	Trace propagation	Carry trace id across hops
+msa-013	optional/microservices-build.md	Idempotent consumer	Dedupe by event id
+msa-014	optional/microservices-build.md	Outbox	Reliable event publish
+msa-015	optional/microservices-build.md	Retry with jitter	Avoid synchronized retries
+msa-016	optional/microservices-build.md	Timeout	Bound waiting
+msa-017	optional/microservices-build.md	Graceful degradation	Reduced function, not failure
+msa-018	optional/microservices-build.md	Capability vs layer	Split by what, not by how
+msa-019	optional/microservices-build.md	Independent deploy	The core benefit
+msa-020	optional/microservices-build.md	Stay monolith	Default unless a force exists

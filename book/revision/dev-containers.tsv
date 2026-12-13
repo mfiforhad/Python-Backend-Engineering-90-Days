@@ -1,0 +1,21 @@
+id	source	front	back
+dc-001	optional/dev-containers.md	Dev container	Editor-attached container-defined dev environment
+dc-002	optional/dev-containers.md	devcontainer.json	Config for image, features, ports, hooks
+dc-003	optional/dev-containers.md	Feature	Prebuilt add-on for a dev container
+dc-004	optional/dev-containers.md	postCreateCommand	Runs after the container is created
+dc-005	optional/dev-containers.md	postStartCommand	Runs every start
+dc-006	optional/dev-containers.md	onCreateCommand	Runs once on first create
+dc-007	optional/dev-containers.md	forwardPorts	Ports forwarded to the host
+dc-008	optional/dev-containers.md	Compose integration	dockerComposeFile plus service keys
+dc-009	optional/dev-containers.md	Service name DNS	Containers reach each other by service name
+dc-010	optional/dev-containers.md	Codespaces	GitHub-hosted dev containers
+dc-011	optional/dev-containers.md	DevPod	Open-source dev-container client
+dc-012	optional/dev-containers.md	Idempotent hook	Safe to run more than once
+dc-013	optional/dev-containers.md	Workspace mount	Binds the repo into the container
+dc-014	optional/dev-containers.md	Dev vs prod image	Dev has tools; prod is minimal and non-root
+dc-015	optional/dev-containers.md	Version pinning	Reproducibility across rebuilds
+dc-016	optional/dev-containers.md	Docker socket risk	Privileged access; treat as trusted
+dc-017	optional/dev-containers.md	.env caution	Never commit secrets
+dc-018	optional/dev-containers.md	Forward vs expose	Forward to host vs internal only
+dc-019	optional/dev-containers.md	Rebuild trigger	Config changes require a rebuild
+dc-020	optional/dev-containers.md	When to skip	Solo dev with a stable environment

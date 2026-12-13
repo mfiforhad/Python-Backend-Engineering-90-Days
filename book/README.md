@@ -21,7 +21,7 @@ You will install real tools, run real commands, see real output, fix real errors
 - You may not know the terminal, Git, SQL, Docker, Linux, or deployment.
 - You want to build and understand, not just copy code.
 
-Intermediate Python that backend work needs (decorators, generators, context managers, type hints, dataclasses, logging) is taught **just in time** in the chapter that first uses it, and summarized in Appendix F (planned).
+Intermediate Python that backend work needs (decorators, generators, context managers, type hints, dataclasses, logging) is taught **just in time** in the chapter that first uses it, and summarized in [Appendix F](appendices/F-python-bridge.md).
 
 ### Prerequisite self-check
 
@@ -46,7 +46,7 @@ You are ready if you can do all of these without looking anything up. If two or 
 6. Do each exercise **before** opening hints: try for the time-box, then open Hint 1, then Hint 2, then the full solution.
 7. Answer the recall questions with the book closed.
 8. Review with the spaced-repetition schedule (day 1, 3, 7, 14, 30, 60).
-9. Update your own tracker (Appendix E, planned) when you finish a chapter.
+9. Update your own tracker ([Appendix E](appendices/E-learner-tracker-and-assessments.md)) when you finish a chapter.
 
 ## Tiers
 
@@ -77,7 +77,7 @@ You may use **PowerShell, CMD, Git Bash, or WSL2 (Ubuntu)**. Every command says 
 | `CHECKPOINT:` | Stop and verify before continuing |
 | `NOT YET RUN:` | Documented, but the author has not executed it yet |
 
-Differences between shells (environment variables, line continuation, quoting, `curl`, path separators, virtual environment activation) are collected in Appendix I (planned).
+Differences between shells (environment variables, line continuation, quoting, `curl`, path separators, virtual environment activation) are collected in [Appendix I](appendices/I-shell-compatibility-card.md).
 
 ## Before you start
 
@@ -166,35 +166,35 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Disaster Recovery | [17-disaster-recovery.md](17-disaster-recovery.md) | 🟡 | [Part 17](../Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | **Draft** (written; backup/PITR/failover steps `NOT YET RUN`) |
 | Advanced Architecture | [18-advanced-architecture.md](18-advanced-architecture.md) | 🟡 | [Part 18](../Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | **Draft** (written; domain/service and import probes ran) |
 | System Design & Distributed Systems | [19-system-design-distributed-systems.md](19-system-design-distributed-systems.md) | 🟡 | [Part 19](../Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | **Draft** (written; estimation probe ran; cluster/cloud `NOT YET RUN`) |
-| Capstone Projects | `20-capstone-projects.md` | 🟡 | [Part 20](../Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | Planned |
+| Capstone Projects | [20-capstone-projects.md](20-capstone-projects.md) | 🟡 | [Part 20](../Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | **Draft** (written; capstone proof `NOT YET RUN`) |
 
 ### 🔵 Optional chapters
 
 | Chapter | File | Status |
 |---|---|---|
-| Elasticsearch and search engineering (after PostgreSQL full-text search) | `optional/elasticsearch-search-engineering.md` | Planned |
-| Messaging brokers: Kafka and RabbitMQ | `optional/messaging-brokers-kafka-rabbitmq.md` | Planned |
-| Cloud and Terraform | `optional/cloud-terraform-and-iac.md` | Planned |
-| Secrets, Vault, and KMS | `optional/secrets-vault-and-kms.md` | Planned |
-| Kubernetes concepts | `optional/kubernetes-concepts.md` | Planned |
-| Microservices build | `optional/microservices-build.md` | Planned |
-| LLM APIs and pgvector | `optional/llm-apis-and-pgvector.md` | Planned |
-| Dev containers | `optional/dev-containers.md` | Planned |
-| Jinja2 server-rendered frontend | `optional/jinja2-server-rendered-frontend.md` | Planned |
+| Elasticsearch and search engineering (after PostgreSQL full-text search) | [optional/elasticsearch-search-engineering.md](optional/elasticsearch-search-engineering.md) | **Draft** (written; cluster steps `NOT YET RUN`) |
+| Messaging brokers: Kafka and RabbitMQ | [optional/messaging-brokers-kafka-rabbitmq.md](optional/messaging-brokers-kafka-rabbitmq.md) | **Draft** (written; broker steps `NOT YET RUN`) |
+| Cloud and Terraform | [optional/cloud-terraform-and-iac.md](optional/cloud-terraform-and-iac.md) | **Draft** (written; plan/apply `NOT YET RUN`) |
+| Secrets, Vault, and KMS | [optional/secrets-vault-and-kms.md](optional/secrets-vault-and-kms.md) | **Draft** (written; Vault steps `NOT YET RUN`) |
+| Kubernetes concepts | [optional/kubernetes-concepts.md](optional/kubernetes-concepts.md) | **Draft** (written; cluster steps `NOT YET RUN`) |
+| Microservices build | [optional/microservices-build.md](optional/microservices-build.md) | **Draft** (written; multi-service run `NOT YET RUN`) |
+| LLM APIs and pgvector | [optional/llm-apis-and-pgvector.md](optional/llm-apis-and-pgvector.md) | **Draft** (written; LLM calls `NOT YET RUN`) |
+| Dev containers | [optional/dev-containers.md](optional/dev-containers.md) | **Draft** (written; Docker steps `NOT YET RUN`) |
+| Jinja2 server-rendered frontend | [optional/jinja2-server-rendered-frontend.md](optional/jinja2-server-rendered-frontend.md) | **Draft** (written) |
 
 ### Appendices
 
 | Appendix | File | Status |
 |---|---|---|
-| A. Command Cheat Sheet | `appendices/A-command-cheat-sheet.md` | Planned |
-| B. Glossary and Analogies | `appendices/B-glossary-and-analogies.md` | Planned |
-| C. Spaced Repetition Deck | `appendices/C-spaced-repetition.md` | Planned |
-| D. Resource Library | `appendices/D-resources.md` | Planned |
-| E. Learner Tracker and Assessments | `appendices/E-learner-tracker-and-assessments.md` | Planned |
-| F. Python Bridge | `appendices/F-python-bridge.md` | Planned |
-| G. Framework Literacy: Django, Flask, FastAPI | `appendices/G-framework-literacy-django-flask-fastapi.md` | Planned |
-| H. Career and Job Readiness | `appendices/H-career-and-job-readiness.md` | Planned |
-| I. Shell Compatibility Card | `appendices/I-shell-compatibility-card.md` | Planned |
+| A. Command Cheat Sheet | [appendices/A-command-cheat-sheet.md](appendices/A-command-cheat-sheet.md) | **Draft** |
+| B. Glossary and Analogies | [appendices/B-glossary-and-analogies.md](appendices/B-glossary-and-analogies.md) | **Draft** |
+| C. Spaced Repetition Deck | [appendices/C-spaced-repetition.md](appendices/C-spaced-repetition.md) | **Draft** |
+| D. Resource Library | [appendices/D-resources.md](appendices/D-resources.md) | **Draft** |
+| E. Learner Tracker and Assessments | [appendices/E-learner-tracker-and-assessments.md](appendices/E-learner-tracker-and-assessments.md) | **Draft** |
+| F. Python Bridge | [appendices/F-python-bridge.md](appendices/F-python-bridge.md) | **Draft** |
+| G. Framework Literacy: Django, Flask, FastAPI | [appendices/G-framework-literacy-django-flask-fastapi.md](appendices/G-framework-literacy-django-flask-fastapi.md) | **Draft** |
+| H. Career and Job Readiness | [appendices/H-career-and-job-readiness.md](appendices/H-career-and-job-readiness.md) | **Draft** |
+| I. Shell Compatibility Card | [appendices/I-shell-compatibility-card.md](appendices/I-shell-compatibility-card.md) | **Draft** |
 
 ## Projects
 
@@ -204,8 +204,8 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | P1 | [Task Management API](projects/P1-task-management-api.md) | 05–07, deployed in 13 | 🟢 |
 | P2 | [Secure E-commerce Backend](projects/P2-secure-ecommerce.md) | 03 Part I, 08, extended in 10–11 | 🟢 → 🟡 |
 | P3 | [Real-time chat](projects/P3-realtime-chat.md) | `10a` | 🟢 |
-| P4 | Scalable multi-tenant SaaS backend | 15, 16, 20 | 🟡 |
-| P5 | Order processing: modular monolith plus two extracted services | 18, 19, 20 | 🟡 |
+| P4 | [Scalable multi-tenant SaaS backend](projects/P4-scalable-saas.md) | 15, 16, 20 | 🟡 |
+| P5 | [Order processing: modular monolith plus two extracted services](projects/P5-order-processing.md) | 18, 19, 20 | 🟡 |
 | X1 | Game day: break it, diagnose it, write the postmortem | 17 | 🟡 |
 | X2 | Document Q&A with pgvector | optional | 🔵 |
 
@@ -268,7 +268,7 @@ Optional chapters: take them when a job or project needs them.
 
 ## Assessment and mastery
 
-At the end of each Stage you take an assessment (see Appendix E, planned).
+At the end of each Stage you take an assessment (see [Appendix E](appendices/E-learner-tracker-and-assessments.md)).
 
 | Category | Weight |
 |---|---:|
@@ -307,7 +307,7 @@ You need **80%** to mark a Stage as mastered. Below 80%, review the weak areas, 
 | Sharding | Splitting a large library into branches |
 | Disaster recovery | Emergency backup plan |
 
-The full list lives in Appendix B (planned).
+The full list lives in [Appendix B](appendices/B-glossary-and-analogies.md).
 
 ## If you get stuck
 
