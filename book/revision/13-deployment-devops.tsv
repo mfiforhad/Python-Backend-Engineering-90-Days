@@ -1,0 +1,21 @@
+id	source	front	back
+13-001	13-deployment-devops.md	Multi-stage build	Build in one image, copy artifacts into a smaller runtime image
+13-002	13-deployment-devops.md	Image digest	Content hash that identifies an immutable image
+13-003	13-deployment-devops.md	Non-root container	Process runs without root inside the container
+13-004	13-deployment-devops.md	Liveness check	Shallow check that decides whether to restart the process
+13-005	13-deployment-devops.md	Readiness check	Check that decides whether an instance receives traffic
+13-006	13-deployment-devops.md	Reverse proxy	Server that terminates TLS and forwards to the app
+13-007	13-deployment-devops.md	SIGTERM	Graceful stop signal; finish in-flight work then exit
+13-008	13-deployment-devops.md	Grace period	Time allowed between SIGTERM and SIGKILL
+13-009	13-deployment-devops.md	Rolling deploy	Replace instances gradually behind a load balancer
+13-010	13-deployment-devops.md	Blue-green deploy	Two stacks; switch traffic atomically
+13-011	13-deployment-devops.md	Canary release	Send a small traffic share to the new version
+13-012	13-deployment-devops.md	Feature flag	Runtime switch for a risky or unfinished feature
+13-013	13-deployment-devops.md	Expand/contract	Add compatible schema, backfill, remove old last
+13-014	13-deployment-devops.md	Backfill	Populate new columns for existing rows, usually in batches
+13-015	13-deployment-devops.md	Lock timeout	Fail instead of waiting indefinitely on a database lock
+13-016	13-deployment-devops.md	CREATE INDEX CONCURRENTLY	Build an index without blocking writes
+13-017	13-deployment-devops.md	Immutable artifact	Build once and promote the same image everywhere
+13-018	13-deployment-devops.md	Smoke test	A few checks against a fresh deployment
+13-019	13-deployment-devops.md	IAM	Identity and least-privilege permission model
+13-020	13-deployment-devops.md	RTO / RPO	Recovery time objective / maximum data loss window

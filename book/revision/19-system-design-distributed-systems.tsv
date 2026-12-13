@@ -1,0 +1,21 @@
+id	source	front	back
+19-001	19-system-design-distributed-systems.md	Functional requirement	What the system must do
+19-002	19-system-design-distributed-systems.md	Non-functional requirement	Quality attributes: latency, availability, consistency
+19-003	19-system-design-distributed-systems.md	Back-of-the-envelope estimate	Rough capacity math to rule out designs
+19-004	19-system-design-distributed-systems.md	Little's law	Concurrency = throughput × latency
+19-005	19-system-design-distributed-systems.md	p95/p99 latency	Latency at the 95th/99th percentile
+19-006	19-system-design-distributed-systems.md	CDN	Edge cache close to users
+19-007	19-system-design-distributed-systems.md	L4 vs L7 balancing	TCP-level vs HTTP-aware balancing
+19-008	19-system-design-distributed-systems.md	API gateway	Edge auth, routing, quotas, observability
+19-009	19-system-design-distributed-systems.md	Cache-aside	App loads on miss, then caches
+19-010	19-system-design-distributed-systems.md	Cache stampede	Many requests rebuild a hot key at once
+19-011	19-system-design-distributed-systems.md	Cache penetration	Absent-key requests bypass the cache
+19-012	19-system-design-distributed-systems.md	Cache avalanche	Many keys expire together
+19-013	19-system-design-distributed-systems.md	Consistent hashing	Minimal key movement when nodes change
+19-014	19-system-design-distributed-systems.md	Token bucket	Refill tokens over time; allows bursts
+19-015	19-system-design-distributed-systems.md	Backpressure	Slow producers when consumers saturate
+19-016	19-system-design-distributed-systems.md	Graceful degradation	Serve reduced functionality instead of failing
+19-017	19-system-design-distributed-systems.md	CAP theorem	Under partition, choose consistency or availability
+19-018	19-system-design-distributed-systems.md	PACELC	Else (no partition), choose latency or consistency
+19-019	19-system-design-distributed-systems.md	Saga	Distributed workflow with compensating actions
+19-020	19-system-design-distributed-systems.md	Idempotency key	Makes retries safe and dedupes effects

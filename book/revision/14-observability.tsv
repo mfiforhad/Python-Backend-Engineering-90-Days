@@ -1,0 +1,21 @@
+id	source	front	back
+14-001	14-observability.md	Structured log	Log event emitted as key/value data, usually JSON
+14-002	14-observability.md	Correlation ID	ID linking all events for one request
+14-003	14-observability.md	Trace	Tree of spans for one distributed transaction
+14-004	14-observability.md	Span	One timed operation inside a trace
+14-005	14-observability.md	Counter	Metric that only increases
+14-006	14-observability.md	Gauge	Metric that goes up and down
+14-007	14-observability.md	Histogram	Bucketed distribution used for percentiles
+14-008	14-observability.md	Cardinality	Number of unique label combinations
+14-009	14-observability.md	RED	Rate, Errors, Duration
+14-010	14-observability.md	USE	Utilization, Saturation, Errors
+14-011	14-observability.md	SLI	The measurement used to judge reliability
+14-012	14-observability.md	SLO	Target for an SLI over a window
+14-013	14-observability.md	Error budget	Allowed unreliability: 1 − SLO
+14-014	14-observability.md	Burn rate	Speed of error-budget consumption
+14-015	14-observability.md	Symptom alert	Alert on user-visible failure, not a cause
+14-016	14-observability.md	Runbook	Executable steps for a known alert
+14-017	14-observability.md	OpenTelemetry	Vendor-neutral telemetry standard
+14-018	14-observability.md	Sampling	Keeping a fraction of telemetry data
+14-019	14-observability.md	Redaction	Masking secrets/PII before storage
+14-020	14-observability.md	py-spy	Sampling profiler for a running Python process

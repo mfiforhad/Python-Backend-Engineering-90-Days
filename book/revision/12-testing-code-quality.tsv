@@ -1,0 +1,21 @@
+id	source	front	back
+12-001	12-testing-code-quality.md	Test pyramid	Many fast unit tests, fewer integration, very few E2E
+12-002	12-testing-code-quality.md	Fixture	pytest-injected setup/teardown for a test
+12-003	12-testing-code-quality.md	Fixture scope	How often a fixture is created: function/class/module/session
+12-004	12-testing-code-quality.md	Parametrize	Run one test body over a table of inputs
+12-005	12-testing-code-quality.md	Arrange–Act–Assert	The three phases of a clear test
+12-006	12-testing-code-quality.md	Test double	A stand-in for a real dependency
+12-007	12-testing-code-quality.md	Fake	A small working implementation used in tests
+12-008	12-testing-code-quality.md	Factory	Helper that builds valid objects with overrides
+12-009	12-testing-code-quality.md	Characterization test	Records current behaviour before a refactor
+12-010	12-testing-code-quality.md	Golden master	Saved real output compared byte-for-byte
+12-011	12-testing-code-quality.md	Property-based test	Asserts an invariant over generated inputs
+12-012	12-testing-code-quality.md	Shrinking	Reducing a failing input to a minimal case
+12-013	12-testing-code-quality.md	Flaky test	Passes and fails without a code change
+12-014	12-testing-code-quality.md	Coverage	Which lines/branches tests executed
+12-015	12-testing-code-quality.md	Diff coverage	Coverage of lines changed in a PR
+12-016	12-testing-code-quality.md	Contract test	Guards the interface clients rely on
+12-017	12-testing-code-quality.md	Schemathesis	Generates requests from an OpenAPI schema
+12-018	12-testing-code-quality.md	Playwright	Browser automation for real user flows
+12-019	12-testing-code-quality.md	SQL injection	Untrusted input changing the shape of a query
+12-020	12-testing-code-quality.md	IDOR	Reading another user's object by guessing its id

@@ -153,19 +153,19 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
 | Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟢 | — | Done (signed off) |
 | Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
-| Testing & Code Quality | `12-testing-code-quality.md` | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | Planned |
-| Deployment & DevOps | `13-deployment-devops.md` | 🟢/🟡 | [Part 13](../Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | Planned |
-| Observability | `14-observability.md` | 🟢/🟡 | [Part 14](../Python-Backend-Engineering-90-Days.md#part-14-observability) | Planned |
+| Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (written; infra steps `NOT YET RUN`) |
+| Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Draft** (written; container/CI/cloud steps `NOT YET RUN`) |
+| Observability | [14-observability.md](14-observability.md) | 🟢/🟡 | [Part 14](../Python-Backend-Engineering-90-Days.md#part-14-observability) | **Draft** (written; collector/Prometheus/Sentry steps `NOT YET RUN`) |
 
 ### Stage 5 — Scale and capstones
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Performance & Load Testing | `15-performance-load-testing.md` | 🟡 | [Part 15](../Python-Backend-Engineering-90-Days.md#part-15-performance-and-load-testing) | Planned |
-| Database Scaling & HA | `16-database-scaling-ha.md` | 🟡 | [Part 16](../Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability) | Planned |
-| Disaster Recovery | `17-disaster-recovery.md` | 🟡 | [Part 17](../Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | Planned |
-| Advanced Architecture | `18-advanced-architecture.md` | 🟡 | [Part 18](../Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | Planned |
-| System Design & Distributed Systems | `19-system-design-distributed-systems.md` | 🟡 | [Part 19](../Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | Planned |
+| Performance & Load Testing | [15-performance-load-testing.md](15-performance-load-testing.md) | 🟡 | [Part 15](../Python-Backend-Engineering-90-Days.md#part-15-performance-and-load-testing) | **Draft** (written; load/DB runs `NOT YET RUN`) |
+| Database Scaling & HA | [16-database-scaling-ha.md](16-database-scaling-ha.md) | 🟡 | [Part 16](../Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability) | **Draft** (written; pooler/replica/failover steps `NOT YET RUN`) |
+| Disaster Recovery | [17-disaster-recovery.md](17-disaster-recovery.md) | 🟡 | [Part 17](../Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | **Draft** (written; backup/PITR/failover steps `NOT YET RUN`) |
+| Advanced Architecture | [18-advanced-architecture.md](18-advanced-architecture.md) | 🟡 | [Part 18](../Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | **Draft** (written; domain/service and import probes ran) |
+| System Design & Distributed Systems | [19-system-design-distributed-systems.md](19-system-design-distributed-systems.md) | 🟡 | [Part 19](../Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | **Draft** (written; estimation probe ran; cluster/cloud `NOT YET RUN`) |
 | Capstone Projects | `20-capstone-projects.md` | 🟡 | [Part 20](../Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | Planned |
 
 ### 🔵 Optional chapters

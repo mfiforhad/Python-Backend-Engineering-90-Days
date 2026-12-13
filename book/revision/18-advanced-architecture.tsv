@@ -1,0 +1,21 @@
+id	source	front	back
+18-001	18-advanced-architecture.md	Dependency rule	Source dependencies point inward to the domain
+18-002	18-advanced-architecture.md	Layered architecture	Group code by responsibility: api/services/repositories/models
+18-003	18-advanced-architecture.md	Clean architecture	Concentric layers with a framework-free core
+18-004	18-advanced-architecture.md	Ports and adapters	Business core behind interfaces with infrastructure adapters
+18-005	18-advanced-architecture.md	Repository	Persistence behind an intention-revealing interface
+18-006	18-advanced-architecture.md	Unit of work	One transaction across repositories
+18-007	18-advanced-architecture.md	Composition root	The single place that wires concrete implementations
+18-008	18-advanced-architecture.md	Dependency injection	Pass collaborators in instead of constructing them
+18-009	18-advanced-architecture.md	Inversion of control	The framework/container supplies dependencies
+18-010	18-advanced-architecture.md	Entity	Object whose identity persists across changes
+18-011	18-advanced-architecture.md	Value object	Immutable object defined by its values and invariants
+18-012	18-advanced-architecture.md	Aggregate	Consistency boundary accessed through a root
+18-013	18-advanced-architecture.md	Domain event	A past-tense fact that something happened
+18-014	18-advanced-architecture.md	Bounded context	A model valid within a boundary
+18-015	18-advanced-architecture.md	Modular monolith	One deployable with strong internal module boundaries
+18-016	18-advanced-architecture.md	Architecture test	An executable boundary rule enforced in CI
+18-017	18-advanced-architecture.md	ADR	Architecture Decision Record capturing why
+18-018	18-advanced-architecture.md	Anemic model	Data-only object with logic living elsewhere
+18-019	18-advanced-architecture.md	Distributed monolith	Separately deployed but tightly coupled services
+18-020	18-advanced-architecture.md	Strangler fig	Replace a monolith incrementally seam by seam

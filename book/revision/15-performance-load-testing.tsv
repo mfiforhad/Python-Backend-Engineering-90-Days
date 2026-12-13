@@ -1,0 +1,21 @@
+id	source	front	back
+15-001	15-performance-load-testing.md	Latency	Time for one request
+15-002	15-performance-load-testing.md	Throughput	Requests completed per unit time
+15-003	15-performance-load-testing.md	Little's law	Concurrency ≈ throughput × latency
+15-004	15-performance-load-testing.md	p95	Value below which 95% of requests fall
+15-005	15-performance-load-testing.md	Tail latency	The slow end of the distribution (p99+)
+15-006	15-performance-load-testing.md	Saturation	How close a resource is to its limit
+15-007	15-performance-load-testing.md	Headroom	Spare capacity kept for peaks and failure
+15-008	15-performance-load-testing.md	Open model	Fixed arrival rate independent of responses
+15-009	15-performance-load-testing.md	Closed model	Fixed users, each waiting for a response
+15-010	15-performance-load-testing.md	Coordinated omission	Under-measuring latency during pauses
+15-011	15-performance-load-testing.md	Soak test	Sustained load to find leaks and degradation
+15-012	15-performance-load-testing.md	Spike test	Sudden burst, then normal load
+15-013	15-performance-load-testing.md	Stress test	Ramp beyond capacity to find the knee
+15-014	15-performance-load-testing.md	cProfile	Deterministic Python function profiler
+15-015	15-performance-load-testing.md	py-spy	Sampling profiler for a live process
+15-016	15-performance-load-testing.md	Flame graph	Stack samples drawn as nested bars
+15-017	15-performance-load-testing.md	N+1 query	One query per row instead of one for the set
+15-018	15-performance-load-testing.md	EXPLAIN ANALYZE	Query plan plus actual rows and time
+15-019	15-performance-load-testing.md	pg_stat_statements	Cumulative query statistics
+15-020	15-performance-load-testing.md	Capacity	Safe load meeting the SLO with headroom

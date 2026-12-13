@@ -1,0 +1,21 @@
+id	source	front	back
+16-001	16-database-scaling-ha.md	Connection pool	Reusable database connections borrowed per unit of work
+16-002	16-database-scaling-ha.md	Pool exhaustion	All connections in use; requests wait or fail
+16-003	16-database-scaling-ha.md	PgBouncer	External pooler between app and PostgreSQL
+16-004	16-database-scaling-ha.md	Transaction pooling	Server connection returned after each transaction
+16-005	16-database-scaling-ha.md	Prepared statement trap	Cached statements break under some transaction poolers
+16-006	16-database-scaling-ha.md	Primary	The writable database node
+16-007	16-database-scaling-ha.md	Replica	Read-only copy that follows the primary
+16-008	16-database-scaling-ha.md	WAL	Write-ahead log shipped from primary to standby
+16-009	16-database-scaling-ha.md	Replication lag	How far a replica is behind the primary
+16-010	16-database-scaling-ha.md	Synchronous commit	Commit waits for a standby confirmation
+16-011	16-database-scaling-ha.md	Promotion	Turning a standby into the primary
+16-012	16-database-scaling-ha.md	Fencing	Preventing the old primary from writing
+16-013	16-database-scaling-ha.md	Split-brain	Two primaries accepting writes and diverging
+16-014	16-database-scaling-ha.md	Read-your-writes	A client sees its own committed write
+16-015	16-database-scaling-ha.md	Staleness budget	Allowed replica lag for a given read
+16-016	16-database-scaling-ha.md	Partition pruning	Skipping partitions not needed by a query
+16-017	16-database-scaling-ha.md	DETACH PARTITION	Remove a partition from the table for retention
+16-018	16-database-scaling-ha.md	Shard key	Column that determines which shard holds a row
+16-019	16-database-scaling-ha.md	CQRS	Separate write and read models
+16-020	16-database-scaling-ha.md	Projection	Derived read table built from events

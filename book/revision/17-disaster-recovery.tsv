@@ -1,0 +1,21 @@
+id	source	front	back
+17-001	17-disaster-recovery.md	Disaster recovery	Restoring service and data after a major failure
+17-002	17-disaster-recovery.md	RPO	Maximum acceptable data loss, expressed as time
+17-003	17-disaster-recovery.md	RTO	Maximum acceptable downtime before service returns
+17-004	17-disaster-recovery.md	Backup vs replica	Backup is a restorable past copy; replica mirrors changes including mistakes
+17-005	17-disaster-recovery.md	Logical backup	Object-level export via pg_dump; portable, selective
+17-006	17-disaster-recovery.md	Physical backup	Byte-level copy of the data directory (pg_basebackup)
+17-007	17-disaster-recovery.md	WAL archiving	Copying completed WAL segments to durable storage
+17-008	17-disaster-recovery.md	PITR	Base backup + WAL replay to a chosen target
+17-009	17-disaster-recovery.md	Recovery target	Time, LSN, xid, or named point where replay stops
+17-010	17-disaster-recovery.md	recovery_target_action	Action at target end, e.g. promote
+17-011	17-disaster-recovery.md	pg_rewind	Resync an old primary to a new one before rejoining
+17-012	17-disaster-recovery.md	3-2-1 rule	3 copies, 2 media, 1 off-site
+17-013	17-disaster-recovery.md	Object lock / WORM	Immutable storage resisting deletion or overwrite
+17-014	17-disaster-recovery.md	Blast radius	Scope a failure or compromise can damage
+17-015	17-disaster-recovery.md	Restore validation	Proving integrity, data invariants, and app correctness
+17-016	17-disaster-recovery.md	RTO budget	Per-phase time split (detect/decide/restore/verify/redirect)
+17-017	17-disaster-recovery.md	pg_stat_archiver	Shows archived/failed WAL counts and last archival
+17-018	17-disaster-recovery.md	Pilot light	Minimal core running, scaled up on disaster
+17-019	17-disaster-recovery.md	Warm standby	Scaled-down copy always running for fast recovery
+17-020	17-disaster-recovery.md	Blameless postmortem	Systems-focused review with owned, dated action items

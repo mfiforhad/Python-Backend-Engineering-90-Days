@@ -493,3 +493,90 @@ Scope: write and verify `book/11-files-email-integrations-search.md`. The techni
 - [x] Structural checks: fences/details, local links, TSV columns/count, no TODOs — 16,105 words; 108 fences (even); 34/34 details; 0 broken local links; 20-card TSV; resource URLs unchanged from the prior 27/27 pass
 - [x] Finish final readiness report and request user sign-off for Chapter 11
 - [ ] User sign-off for Chapter 11
+
+## Phase 22 — Chapters 12–16 (2026-12-12)
+
+Scope: write the remaining Stage 4 chapter (`12`) and the Stage 5 chapters (`13`–`16`) to Template v2. Chapters are written as **Draft** and move to **Review** only after the structural checks and the runnable parts are verified. Infrastructure that cannot run in the authoring environment (Docker engine remote API down, no cloud credentials) is labeled `NOT YET RUN` and tracked in the pending-verification queue instead of being claimed as tested.
+
+### 22a — Chapter 12: testing and code quality
+- [x] Write `book/12-testing-code-quality.md` with Template v2 sections
+- [x] Cover the test pyramid, pytest fixtures/parametrization, async tests, `TestClient`, transactional test databases, factories/Faker, mocking and dependency overrides, coverage, contract tests, Hypothesis, Schemathesis, Playwright, and CI checks
+- [x] Add the code-review practice section (correctness/requirements, readability, error handling/security, coverage, constructive comments, responding to feedback, reviewing AI-generated code)
+- [x] Add the flawed-PR guided exercise and the M7 inherited-codebase lab
+- [x] Export `book/revision/12-testing-code-quality.tsv` and link the chapter from `book/README.md`
+- [x] Run the runnable pure-Python/pytest snippets; label DB- and browser-dependent steps `NOT YET RUN` — `8 passed in 11.14s`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 12,400 words; 118 fences (even); 38/38 details; 0 broken links; 20-card TSV
+
+### 22b — Chapter 13: deployment and DevOps
+- [x] Write `book/13-deployment-devops.md` with Template v2 sections and 🟢/🟡 section labels
+- [x] Cover production Docker builds, multi-stage builds, container security, Compose, Nginx, HTTPS, Gunicorn/Uvicorn, GitHub Actions CI/CD, migration deployment with expand/contract, graceful shutdown and health checks, feature flags, blue-green and rolling deploys
+- [x] Cover one concrete cloud path and environment-specific configuration, and link the optional dev-containers tutorial
+- [x] Export `book/revision/13-deployment-devops.tsv` and link the chapter from `book/README.md`
+- [x] Label every unrun container/cloud/CI command `NOT YET RUN`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 10,000 words; 82 fences (even); 34/34 details; 0 broken links; 20-card TSV
+
+### 22c — Chapter 14: observability
+- [x] Write `book/14-observability.md` with Template v2 sections and 🟢/🟡 section labels
+- [x] Cover structured JSON logs, redaction, request/correlation IDs, metrics (RED/USE), health/readiness/liveness, Prometheus/Grafana, OpenTelemetry traces, Sentry, SLIs/SLOs/SLAs, alerting, incident management, blameless postmortems, runbooks, and py-spy
+- [x] Export `book/revision/14-observability.tsv` and link the chapter from `book/README.md`
+- [x] Label unrun Prometheus/Grafana/OTel/Sentry steps `NOT YET RUN`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 10,144 words; 70 fences (even); 34/34 details; 0 broken links; 20-card TSV
+
+### 22d — Chapter 15: performance and load testing
+- [x] Write `book/15-performance-load-testing.md` with Template v2 sections
+- [x] Cover latency vs throughput, percentiles, Little's law, `cProfile`, `py-spy`, database bottleneck analysis, query optimization, caching and pool tuning, Locust, k6, stress/spike/soak tests, capacity planning, and before/after benchmarking
+- [x] Add the P4 load-test milestone and a results template
+- [x] Export `book/revision/15-performance-load-testing.tsv` and link the chapter from `book/README.md`
+- [x] Label load-tool/container runs `NOT YET RUN` where the environment blocks them
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 8,373 words; 70 fences (even); 34/34 details; 0 broken links; 20-card TSV
+
+### 22e — Chapter 16: database scaling and high availability
+- [x] Write `book/16-database-scaling-ha.md` with Template v2 sections
+- [x] Cover pooling and PgBouncer, primary-replica replication, lag, read splitting, failover, partitioning, sharding fundamentals and shard-key selection, CQRS, and the "optimize first" ladder
+- [x] Revisit M4 ledger invariants under replicas and partition the audit table as a lab
+- [x] Export `book/revision/16-database-scaling-ha.tsv` and link the chapter from `book/README.md`
+- [x] Label multi-node/PgBouncer/replica steps `NOT YET RUN`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 9,848 words; 98 fences (even); 37/37 details; 0 broken links; 20-card TSV
+
+### 22f — Tracker sync and verification
+- [x] Update `book/README.md` status rows for `12`–`16`
+- [x] Update `PROGRESS.md` tracker, decision log (D24), and pending-verification queue (V12+)
+- [x] Update `PLAN.md` status and Next action
+- [x] Re-run the Markdown structural validation across all five chapters and record counts in `PROGRESS.md`
+
+## Phase 23 — Chapters 17–19 (2026-12-13)
+
+Scope: write the final Stage 5 chapters (`17`–`19`) to Template v2. They are written as **Draft** and move to **Review** only after structural checks and the runnable parts are verified. Infrastructure that cannot run in the authoring environment (Docker daemon down, no multi-node database, no cloud/backup target) is labeled `NOT YET RUN` and tracked in the pending-verification queue instead of being claimed as tested.
+
+### 23a — Chapter 17: disaster recovery and business continuity
+- [x] Write `book/17-disaster-recovery.md` with Template v2 sections and 🟡 labels
+- [x] Cover backup types, logical vs physical backups, WAL archiving and PITR, RPO/RTO, DR tiers, restore validation, failover and rejoin, backup security/retention (3-2-1, encryption, object lock), incident response, business continuity, the X1 game day, and blameless postmortems
+- [x] Add the DR drill build checklist for Project 4/P4 and the X1 game-day spec
+- [x] Export `book/revision/17-disaster-recovery.tsv` and link the chapter from `book/README.md`
+- [x] Label every unrun backup/restore/container/failover command `NOT YET RUN`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 9,462 words; 78 fences (even); 37/37 details; 0 broken links; 20-card TSV
+- [x] Run the runnable RPO/RTO arithmetic probe and record the real output — RTO budget 28 min vs 30 min target (2 min headroom); 20 h base backup ≈ 8,000 MB WAL replay
+
+### 23b — Chapter 18: advanced architecture
+- [x] Write `book/18-advanced-architecture.md` with Template v2 sections
+- [x] Cover the dependency rule, layered architecture, repository pattern, service layer and unit of work, dependency injection/composition root, domain entities/value objects/aggregates, domain events, modular monolith with enforced boundaries, architecture tests, ADRs, reusable patterns, microservices trade-offs, and a monolith-to-service extraction path
+- [x] Add the layered-refactor build checklist for Project P4/P5 and an ADR example
+- [x] Export `book/revision/18-advanced-architecture.tsv` and link the chapter from `book/README.md`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 9,087 words; 64 fences (even); 37/37 details; 0 broken links; 20-card TSV
+- [x] Run the pure-Python domain/service and architecture-import probes and record the real output — Money value object, Task entity, fake repo/UoW: 2 commits, double-complete and empty-title rejected
+
+### 23c — Chapter 19: system design and distributed systems
+- [x] Write `book/19-system-design-distributed-systems.md` with Template v2 sections
+- [x] Cover the seven-step design framework, back-of-the-envelope estimation and latency numbers, building blocks, load balancing, caching at scale (hot keys/stampedes/penetration), rate limiting at scale, backpressure and graceful degradation, CAP/PACELC, consistency models, ACID vs BASE, sagas and compensation, and the URL shortener, news feed, chat, checkout, and distributed-order-processing case studies
+- [x] Add the design-doc template, interview prompts, and the P5 distributed-order-processing milestone
+- [x] Export `book/revision/19-system-design-distributed-systems.tsv` and link the chapter from `book/README.md`
+- [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 9,028 words; 42 fences (even); 37/37 details; 0 broken links; 20-card TSV
+- [x] Run the estimation-math probe and record the real output — avg 347 RPS, peak 1,736 RPS (read 1,389 / write 347); 3.28×10^14 bytes ≈ 328 TB/year upper bound
+
+### 23d — Tracker sync and verification
+- [x] Update `book/README.md` status rows for `17`–`19`
+- [x] Update `PROGRESS.md` tracker, decision log (D25), pending-verification queue (V17+), and session log
+- [x] Update `PLAN.md` status and Next action
+- [x] Re-run the Markdown structural validation across the three chapters and record counts in `PROGRESS.md`
+- [ ] Clear V17–V19 when a running database, backup target, and multi-node environment are available, then promote the drafts to **Review**
+- [ ] User sign-off for chapters `17`–`19`
