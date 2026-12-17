@@ -527,7 +527,7 @@ If you forget the `with`, the lifespan does not run and `app.state` attributes a
 
 Authentication is a **fixture**, not a copy-paste in every test. The lab's `client` fixture is an admin; the `member_token` fixture creates a member and returns their header. That single design lets one test file cover both the happy path and authorization failures:
 
-```python
+```bash
 # RUN IN: Any shell
 uv run pytest tests/test_auth.py -q
 ```

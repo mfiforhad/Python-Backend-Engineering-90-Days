@@ -14,9 +14,8 @@ load_dotenv()
 config = context.config
 
 # Override sqlalchemy.url from environment variable if set
-database_url = os.getenv("DATABASE_URL")
-if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+database_url = os.getenv("DATABASE_URL", "postgresql+psycopg://app:app@localhost:5433/app")
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -30,7 +29,8 @@ if config.config_file_name is not None:
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from app.db.base import Base
+import app.models  # noqa: E402,F401  (registers all models on Base.metadata)
+from app.db.base import Base  # noqa: E402
 
 target_metadata = Base.metadata
 

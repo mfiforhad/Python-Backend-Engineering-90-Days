@@ -60,7 +60,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 
 ```bash
 # RUN IN: Any shell
-uv add openai psycopg[binary] pgvector
+uv add openai "psycopg[binary]" pgvector
 export OPENAI_API_KEY=...   # set in your environment, never commit
 ```
 

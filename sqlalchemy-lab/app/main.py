@@ -5,10 +5,7 @@ and cursor pagination.
 Run with: uv run python -m app.main
 """
 
-import os
-
-os.environ.setdefault("DATABASE_URL", "postgresql://app:app@localhost:5433/app")
-
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -155,8 +152,18 @@ def demo_cursor_pagination():
         repo._session.flush()
 
         # Create 25 tasks
+        # now() is the same for every row in one transaction, so set distinct times here.
+        start = datetime.now(UTC)
         for i in range(25):
-            repo.create(user.id, f"Task {i:02d}", f"Description {i}")
+            repo._session.add(
+                Task(
+                    owner_id=user.id,
+                    title=f"Task {i:02d}",
+                    description=f"Description {i}",
+                    created_at=start + timedelta(seconds=i),
+                )
+            )
+        repo._session.flush()
 
         print("Created 25 tasks")
 

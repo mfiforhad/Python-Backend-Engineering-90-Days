@@ -159,7 +159,7 @@ cd sqlalchemy-lab
 `RUN IN: Any shell` from inside `sqlalchemy-lab`:
 
 ```bash
-uv add sqlalchemy alembic psycopg "pydantic[email]" pydantic-settings python-dotenv
+uv add sqlalchemy alembic "psycopg[binary]" "pydantic[email]" pydantic-settings python-dotenv
 uv add --dev pytest ruff mypy
 ```
 
@@ -194,7 +194,7 @@ description = "Chapter 05 lab: SQLAlchemy 2.0 and Alembic"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.13",
-    "psycopg>=3.1",
+    "psycopg[binary]>=3.1",
     "pydantic-settings>=2.0",
     "pydantic[email]>=2.0",
     "python-dotenv>=1.0",
@@ -1238,37 +1238,38 @@ Between deploy and backfill, the app should write **both** `full_name` and `disp
 
 ### E.2 Migrate — backfill in batches
 
-Do not backfill millions of rows in one statement (long locks, huge transactions). Update in **batches** until none remain:
+Do not backfill millions of rows in one statement (long locks, huge transactions). Update in **batches** until none remain. A migration runs inside one transaction by default, which would hold every row lock until the end, so wrap the loop in `autocommit_block()`. Each batch then commits on its own. If the migration stops halfway, run it again: it only touches rows that are still `NULL`.
 
 `migrations/versions/…_backfill_display_name.py`:
 
 ```python
 def upgrade() -> None:
-    conn = op.get_bind()
-    batch_size = 10000
-    while True:
-        result = conn.execute(
-            sa.text(
-                """
-                UPDATE users
-                SET display_name = COALESCE(full_name, split_part(email, '@', 1))
-                WHERE display_name IS NULL
-                AND id IN (
-                    SELECT id FROM users
-                    WHERE display_name IS NULL
-                    ORDER BY id
-                    LIMIT :batch_size
-                )
-                """
-            ).bindparams(batch_size=batch_size)
-        )
-        if result.rowcount == 0:
-            break
+    """Backfill display_name from email in batches to avoid long locks."""
+    # autocommit_block() commits each batch, so row locks are released between batches.
+    with op.get_context().autocommit_block():
+        conn = op.get_bind()
+        batch_size = 10000
+        while True:
+            result = conn.execute(
+                sa.text(
+                    """
+                    UPDATE users
+                    SET display_name = COALESCE(full_name, split_part(email, '@', 1))
+                    WHERE id IN (
+                        SELECT id FROM users
+                        WHERE display_name IS NULL
+                        ORDER BY id
+                        LIMIT :batch_size
+                    )
+                    """
+                ).bindparams(batch_size=batch_size)
+            )
+            if result.rowcount == 0:
+                break
 
 
 def downgrade() -> None:
-    conn = op.get_bind()
-    conn.execute(sa.text("UPDATE users SET display_name = NULL"))
+    """Nothing to undo: clearing display_name would also erase values the app wrote."""
 ```
 
 ```bash

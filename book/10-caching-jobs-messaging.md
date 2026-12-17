@@ -1509,7 +1509,7 @@ Three things to notice:
 - **Workers are separate processes.** Celery does not use your FastAPI lifespan, your DI, or your request context. You pass IDs, not ORM objects.
 - **Scheduling is a separate process.** Celery Beat publishes periodic tasks on a schedule; it is not the worker. The `run_after` column covers delayed retries, but cron-like schedules need Beat (or a cron job that calls `.delay`).
 
-`tasks.py` lives at [`projects/backend-journey/task-api/labs/celery-lab/tasks.py`](../projects/backend-journey/task-api/labs/celery-lab/tasks.py) with a short README.
+Save the code above as `projects/backend-journey/task-api/labs/celery-lab/tasks.py` in your own workspace.
 
 ### F.2 Celery vs a PostgreSQL queue
 

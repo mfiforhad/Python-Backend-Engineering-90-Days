@@ -208,7 +208,7 @@ FastAPI routes can be `def` or `async def`. A `def` route is run in a threadpool
 `RUN IN: Any shell` from `task-api`:
 
 ```bash
-uv add sqlalchemy alembic psycopg pydantic-settings "pydantic[email]" python-dotenv "pwdlib[argon2]"
+uv add sqlalchemy alembic "psycopg[binary]" pydantic-settings "pydantic[email]" python-dotenv "pwdlib[argon2]"
 uv add --dev pytest httpx pytest-cov ruff mypy
 ```
 
@@ -2156,6 +2156,41 @@ Success: no issues found in 25 source files
 | **File uploads in the app** | Small files, local development, a prototype | Production scale, untrusted files, or multi-instance deployments — use object storage |
 
 ---
+
+## Debugging with breakpoints
+
+`print()` shows only what you thought to print. A debugger pauses the program so you can inspect every variable.
+
+**In the terminal.** Add `breakpoint()` inside a `def` endpoint, run the server without `--reload`, and send a request. The server terminal opens a `(Pdb)` prompt.
+
+| Command | Does |
+|---|---|
+| `p name` | Print a variable |
+| `n` | Run the next line |
+| `s` | Step into a function |
+| `c` | Continue running |
+| `q` | Quit |
+
+Remove `breakpoint()` before you commit.
+
+**In VS Code.** `NOT YET RUN:` install the Python extension, create `.vscode/launch.json` in your project folder, click left of a line number to set a breakpoint, then press **F5**.
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "FastAPI",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app"]
+    }
+  ]
+}
+```
+
+Never leave a debugger enabled in production: a paused request blocks, and the prompt can read secrets.
 
 ## Common errors and fixes
 
