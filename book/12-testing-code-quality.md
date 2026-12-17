@@ -34,7 +34,7 @@ task-api/
 │   │   └── test_contract.py           # NEW: OpenAPI + error-shape checks
 │   ├── e2e/
 │   │   └── test_task_flow.py          # NEW: one Playwright smoke test
-│   └── test_*.py                      # existing 94-test integration suite
+│   └── test_*.py                      # integration suite (94 baseline + 2 regressions)
 └── labs/
     └── inherited-service/             # NEW: M7 starting point (you create it)
 ```
@@ -101,9 +101,9 @@ And **coverage** is a smoke detector, not a fire sprinkler. It tells you where a
 
 ## Before you start
 
-Use the same `task-api` project from Chapters 05–11. The lab suite currently has **94 passing tests**; this chapter does not replace them, it explains them and adds layers.
+Use the same `task-api` project from Chapters 05–11. The lab starts from the **94 passing tests** built in earlier chapters; this chapter does not replace them, it explains them and adds layers (the reference lab ends at **96** after the two Exercise 5 regression tests).
 
-Commands are written for **Any shell** unless marked otherwise. The authoring environment runs Python 3.13.7, uv 0.12.7, pytest 9.2.0, Hypothesis 6.173.2, Ruff 0.17.6, and mypy 2.4.1.
+Commands are written for **Any shell** unless marked otherwise. The authoring environment runs Python 3.12.14 (lab `.python-version`), uv 0.12.7, pytest 9.2.0, Hypothesis 6.177.1, Schemathesis 4.36.3, pytest-playwright 0.10.0, Playwright 1.66.0, pre-commit 4.7.0, Ruff 0.17.6, and mypy 2.4.1, with Docker Desktop 29.8.2 running PostgreSQL 19.0 and Redis 7-alpine.
 
 ```bash
 # RUN IN: Any shell
@@ -133,7 +133,7 @@ docker compose ps
 
 **EXPECTED:** the `db` service is `healthy` on host port `5433`, and `redis` is `healthy`.
 
-If Docker is unavailable in your environment, the integration tests cannot run; do the pure-Python parts and label the rest `NOT YET RUN` in your tracker. (The authoring environment for this chapter had no Docker daemon, so every database, browser, container, and CI execution below is labeled `NOT YET RUN`; the pure pytest/Hypothesis output was captured.)
+If Docker is unavailable in your environment, the integration tests cannot run; do the pure-Python parts and label the rest `NOT YET RUN` in your tracker. (The authoring environment had Docker Desktop 29.8.2 with PostgreSQL 19.0 and Redis 7-alpine running, so the database, Alembic, full-suite, coverage, Schemathesis, and Playwright probe outputs below were captured locally. Only the GitHub Actions runner and cloud services were unavailable, so CI execution remains `NOT YET RUN`.)
 
 Run the existing suite once so you know the baseline before changing anything:
 
@@ -142,7 +142,7 @@ Run the existing suite once so you know the baseline before changing anything:
 uv run pytest -q
 ```
 
-**EXPECTED (baseline recorded in Chapter 11):** `94 passed, 1 warning`.
+**EXPECTED (captured in the authoring lab):** `94 passed, 1 warning` before Exercise 5's two regression tests; **96 passed** after (`96 passed, 1 warning in 206.48s` on the final full run). The full suite takes roughly 3–8 minutes locally because of Argon2 hashing and realtime tests. An earlier run saw `tests/test_realtime.py::test_websocket_presence_and_message` fail because presence cleanup waited on a canceled WebSocket sender task; the fix bounds that wait with `asyncio.wait(..., timeout=1.0)` before removing presence. Treat a repeating realtime-test failure as a bug to fix, not background noise.
 
 ## Part A — The test pyramid, and a test inventory
 
@@ -173,7 +173,7 @@ The pyramid is a **budget**, not a law. A payment ledger may deserve more integr
 uv run pytest --collect-only -q
 ```
 
-**EXPECTED shape:** a list ending with `94 tests collected`. The suite is organised by feature, not by layer:
+**EXPECTED shape:** a list ending with `96 tests collected` (94 in the baseline before Exercise 5's two regression tests). The suite is organised by feature, not by layer:
 
 | File | What it already proves |
 |---|---|
@@ -400,7 +400,7 @@ uv run alembic upgrade head
 uv run alembic check
 ```
 
-**NOT YET RUN** in the authoring environment for this chapter (no Docker daemon). In CI, run it against a service container.
+**Captured in the authoring lab:** `alembic upgrade head` followed by `alembic check` on a scratch PostgreSQL 19.0 database printed `No new upgrade operations detected.` Run this against a scratch database; never point `alembic upgrade` at production data.
 
 ### C.2 Factories instead of copy-pasted rows
 
@@ -532,7 +532,7 @@ Authentication is a **fixture**, not a copy-paste in every test. The lab's `clie
 uv run pytest tests/test_auth.py -q
 ```
 
-**EXPECTED:** the auth suite passes (part of the 94-test baseline). **NOT YET RUN** for this chapter's environment (no database).
+**Captured:** `19 passed, 1 warning in 38.68s` after adding the two Exercise 5 regression tests (17 tests in the 94-test baseline).
 
 Write authorization tests as a **matrix**, not as one offhand check:
 
@@ -615,7 +615,11 @@ In a second terminal:
 uv run schemathesis run http://127.0.0.1:8012/openapi.json --checks all
 ```
 
-**NOT YET RUN** in the authoring environment. The command name and flags move between major versions: Chapter 12 was written against the 4.x CLI, where `st run` is the short alias; if your installed version rejects a flag, run `uv run schemathesis --help` and use that version's spelling instead of copying a blog post.
+**Captured against the lab (Schemathesis 4.36.3, `--max-time 60`, no auth configured):** `50/50` operations selected and tested, `1065` cases generated, and `64` unique failures: `ST101 Server error: 1`, `ST202 Schema-valid request rejected: 5`, `ST105 Undocumented Content-Type: 8`, `ST103 Undocumented status code: 46`, `ST204 Wrong response to undeclared method: 4`, plus the warning `Authentication failed: 41 operations returned only 401/403 responses`.
+
+The single `ST101` was a real bug, exactly the kind the chapter says fuzzing finds: `POST /api/v1/auth/register` accepted a NUL byte (`\x00`) in `display_name`, PostgreSQL rejected the INSERT with `CharacterNotInRepertoireError: invalid byte sequence for encoding "UTF8": 0x00`, and the generic handler returned a `500`. The fix rejects NUL bytes in `display_name` and `full_name` at the Pydantic boundary with a `422`, guarded by `test_register_rejects_nul_bytes_in_profile_text` in `tests/test_auth.py`. The other failures are expected without auth or tighter schema: protected operations returned `401` while the schema documents only success/`422` (`ST202`/`ST103`), error responses use `application/problem+json` while operations document `application/json` (`ST105`), and undeclared methods return `405` (`ST204`). For a cleaner signal on protected routes, configure auth in `schemathesis.toml` or pass an `Authorization` header; do not chase every `401` as a bug.
+
+The command name and flags move between major versions: Chapter 12 was written against the 4.x CLI, where `st run` is the short alias; if your installed version rejects a flag, run `uv run schemathesis --help` and use that version's spelling instead of copying a blog post.
 
 What to expect: a list of generated cases per operation, then a summary of failures. A `500` is a bug in **your** error handling (unexpected input reached an unhandled path). A `4xx` is usually correct. Add `--auth` or an auth header for protected routes, and exclude destructive operations if you run it against a real environment; run it against a disposable lab app.
 
@@ -751,7 +755,7 @@ Rules that prevent a flaky browser suite:
 uv run pytest tests/e2e -q --tracing retain-on-failure --screenshot only-on-failure
 ```
 
-**NOT YET RUN** in the authoring environment (no browser/server session). CI should run this as a **separate job**; do not block the fast unit/integration feedback on a Chromium download.
+**Captured in the authoring lab:** this project is JSON-only (its only HTML is the email action template), so there is no `/login` page to drive. The probe under `labs/ch12/test_browser.py` uses Playwright's `page` fixture against a static `data:` page and `APIRequestContext` to hit the running API's health endpoint: `1 passed, 1 skipped in 18.27s` (the API test skips unless `TASK_API_BASE_URL` is set). Chromium's headless shell v1259 was installed with `uv run playwright install chromium`. The `tests/e2e/test_task_flow.py` example above assumes a UI this project does not have; it remains **NOT YET RUN** here. Run browser tests separately — a leftover `chrome.exe`/headless-shell process can hang the whole suite. CI should run E2E as a **separate job**; do not block the fast unit/integration feedback on a Chromium download.
 
 ### F.3 Checkpoint
 
@@ -770,9 +774,9 @@ uv run pytest tests/e2e -q --tracing retain-on-failure --screenshot only-on-fail
 uv run pytest -q --cov=app --cov-report=term-missing --cov-branch
 ```
 
-**EXPECTED shape (not run here):** a table per module with `Stmts`, `Miss`, `Cover`, `Missing`, and a `TOTAL` line. Do not chase `100%`. A sane policy:
+**Captured in the authoring lab:** a table per module with `Stmts`, `Miss`, `Cover`, `Missing`, and a `TOTAL` line; the captured `TOTAL` is **77%** with branch coverage across the 94-test baseline (96 tests after Exercise 5). Do not chase `100%`. A sane policy:
 
-1. **A floor, not a target**: fail under, for example, 85% total so a regression is visible.
+1. **A floor, not a target**: fail under a floor so a regression is visible. The 85% in the config snippet below is an example policy — the lab currently sits at 77%, so set the floor at or just under the current total and ratchet it up as tests are added.
 2. **Diff coverage**: new/changed lines must be covered (a PR gate), because total coverage always lags new code.
 3. **Exclusions are explicit**: `# pragma: no cover` for truly unreachable platform branches, with a reason in the PR.
 4. **Assertions over execution**: a covered line that no test asserts is decoration.
@@ -795,6 +799,7 @@ source = ["app"]
 omit = ["app/worker_entry.py"]
 
 [tool.coverage.report]
+# Example policy floor; the captured lab total is 77% — set just below it and ratchet up.
 fail_under = 85
 skip_covered = true
 ```
@@ -834,7 +839,7 @@ uv run ruff format --check app tests
 uv run mypy app
 ```
 
-**EXPECTED shape:** `All checks passed!` from Ruff and `Success: no issues found in N source files` from mypy. Exact counts change as the app grows; do not hard-code them in CI output checks.
+**Captured in the authoring lab:** `All checks passed!` and `88 files already formatted` from Ruff, and `Success: no issues found in 73 source files` from mypy. The first format check before the chapter's clean-up was not clean: 26 files needed formatting, fixed once with `uv run ruff format app tests`. Keep the gate; run the formatter once instead of loosening the check. Exact counts change as the app grows; do not hard-code them in CI output checks.
 
 Ruff and mypy see different worlds: Ruff finds style and likely bugs, mypy finds type contradictions. A green Ruff run says nothing about the type of `owner: User | None` when you dereference it.
 
@@ -917,7 +922,7 @@ jobs:
       DATABASE_URL: postgresql+psycopg://app:app@localhost:5433/ch12_test
       TEST_DATABASE_URL: postgresql+psycopg://app:app@localhost:5433/ch12_test
       REDIS_URL: redis://localhost:6379/0
-      JWT_SECRET: ci-only-not-a-real-secret-change-me
+      SECRET_KEY: ci-only-not-a-real-secret-change-me-0123456789
       ENVIRONMENT: test
 
     steps:
@@ -931,13 +936,15 @@ jobs:
       - run: uv run ruff format --check app tests
       - run: uv run mypy app
       - run: uv run alembic upgrade head
-      - run: uv run pytest -q -m "not e2e" --cov=app --cov-report=term-missing
+      - run: uv run pytest -q -m "not e2e" --cov=app --cov-branch --cov-report=term-missing
 ```
 
-**NOT YET RUN** in the authoring environment (no GitHub runner, no Docker daemon). Points that bite:
+**NOT YET RUN** in the authoring environment: Docker was available and every command in the job was run locally against PostgreSQL 19.0 and Redis, but there was no GitHub Actions runner, so the workflow itself is unexecuted. Validate the YAML locally before pushing. Points that bite:
 
 - The service publishes `5433:5432`; `DATABASE_URL` must use **5433** on the runner. Inside a job container the name resolves differently; the URL above is for steps running directly on the runner.
-- `JWT_SECRET` in CI must be a throwaway value. Never reuse production secrets; prefer repository/environment secrets for anything real.
+- The project's setting is `SECRET_KEY` (`app/core/config.py`), not `JWT_SECRET`. It must satisfy the 32-character minimum and be a throwaway value in CI. Never reuse production secrets; prefer repository/environment secrets for anything real.
+- `uv sync --frozen` fails unless `uv.lock` is committed and matches `pyproject.toml`; the lab commits its lockfile.
+- `alembic upgrade head` must target the CI database (`ch12_test`), not the default `app` database; the `DATABASE_URL` env var above overrides the default.
 - `uv sync --frozen` fails if `pyproject.toml` and `uv.lock` disagree. That is the point: commit both.
 - Migrations run **before** tests because the suite drops/creates metadata; the separate migration test proves the chain on a scratch DB.
 - Add branch protection so a red `quality` check cannot be merged.

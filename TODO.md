@@ -510,7 +510,11 @@ Scope: write the remaining Stage 4 chapter (`12`) and the Stage 5 chapters (`13`
 - [x] Add the code-review practice section (correctness/requirements, readability, error handling/security, coverage, constructive comments, responding to feedback, reviewing AI-generated code)
 - [x] Add the flawed-PR guided exercise and the M7 inherited-codebase lab
 - [x] Export `book/revision/12-testing-code-quality.tsv` and link the chapter from `book/README.md`
-- [x] Run the runnable pure-Python/pytest snippets; label DB- and browser-dependent steps `NOT YET RUN` — `8 passed in 11.14s`
+- [x] V12 local verification (2026-12-18): Docker PostgreSQL 19.0 + Redis; `ch12_scratch` migrate + `alembic check`; full suite `96 passed, 1 warning in 206.48s`; 77% branch coverage; ruff check/format and mypy clean; Schemathesis 50/50 operations; Playwright probe `1 passed, 1 skipped`
+- [x] Fix Schemathesis `ST101`: reject NUL bytes in register `display_name`/`full_name` at the schema boundary; add 2 regression tests in `tests/test_auth.py`
+- [x] Bound WebSocket cleanup wait (`asyncio.wait(..., timeout=1.0)`) to stop `test_websocket_presence_and_message` flaking on presence cleanup
+- [x] Add `.github/workflows/quality.yml` and pytest marker config; YAML validated; GitHub Actions runner `NOT YET RUN`
+- [x] Update Chapter 12 with captured versions/outputs, 77% total, Playwright API/static-page harness note, and `SECRET_KEY` (not `JWT_SECRET`) in CI
 - [x] Structural checks: fences/details, local links, TSV columns/count, Mermaid keywords, no TODOs — 12,400 words; 118 fences (even); 38/38 details; 0 broken links; 20-card TSV
 
 ### 22b — Chapter 13: deployment and DevOps

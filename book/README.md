@@ -153,7 +153,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
 | Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟢 | — | Done (signed off) |
 | Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
-| Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (written; infra steps `NOT YET RUN`) |
+| Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (V12 local proof complete 2026-12-18; CI runner `NOT YET RUN`) |
 | Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Draft** (written; container/CI/cloud steps `NOT YET RUN`) |
 | Observability | [14-observability.md](14-observability.md) | 🟢/🟡 | [Part 14](../Python-Backend-Engineering-90-Days.md#part-14-observability) | **Draft** (written; collector/Prometheus/Sentry steps `NOT YET RUN`) |
 
