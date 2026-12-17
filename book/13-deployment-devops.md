@@ -241,6 +241,8 @@ Pin the image in CI by **digest** for the base images if you need reproducibilit
 - [ ] The health check uses a tool that exists in the image.
 - [ ] `.dockerignore` excludes secrets, VCS, tests, and caches.
 
+> **Optional:** the production image above is the deployment-side container. For its development-side twin — a reproducible contributor environment defined in `.devcontainer/devcontainer.json` — see the optional [Dev Containers](optional/dev-containers.md) tutorial. It covers features, forwarded ports, mounts, and lifecycle hooks without repeating this deployment build.
+
 ---
 
 ## Part B — 🟢 A deployable stack
@@ -1080,6 +1082,9 @@ Record the result in `PROGRESS.md`; an untested drill is a story.
 
 **Use a feature flag when:**
 - you want to ship dark, roll out gradually, or kill a feature without a deploy.
+
+**Use a dev container when:**
+- contributors need an identical toolchain and you are tired of "works on my machine" setup docs; see the optional [Dev Containers](optional/dev-containers.md) tutorial. It is a development aid, not a production deployment substitute.
 
 **Do not:**
 - run migrations from every replica's startup;

@@ -225,9 +225,9 @@ M3 and M4 reuse the existing labs in chapters `03` and `04` and link to them rat
 
 ### Content additions
 
-- `02` — **Makefile/Taskfile** section and exercise for one-command workflows (done; `13` will reference it).
-- `12` — **code review practice** section, including reviewing AI-generated code and a guided flawed-PR exercise.
-- `13` — links to the optional **dev containers** tutorial.
+- `02` — **Makefile/Taskfile** section and exercise for one-command workflows (done; `13` references it in the CI pipeline).
+- `12` — **code review practice** section, including reviewing AI-generated code and a guided flawed-PR exercise (done).
+- `13` — links to the optional **dev containers** tutorial (done).
 
 ## Suggested routes
 

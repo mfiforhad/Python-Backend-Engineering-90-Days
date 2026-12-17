@@ -4,11 +4,11 @@ id	source	front	back
 12-003	12-testing-code-quality.md	Fixture scope	How often a fixture is created: function/class/module/session
 12-004	12-testing-code-quality.md	Parametrize	Run one test body over a table of inputs
 12-005	12-testing-code-quality.md	Arrange–Act–Assert	The three phases of a clear test
-12-006	12-testing-code-quality.md	Test double	A stand-in for a real dependency
-12-007	12-testing-code-quality.md	Fake	A small working implementation used in tests
+12-006	12-testing-code-quality.md	Test double	A stand-in for a real dependency; a fake is a small working one
+12-007	12-testing-code-quality.md	Four review axes	Correctness/requirements, readability/maintainability, error handling/security, test coverage
 12-008	12-testing-code-quality.md	Factory	Helper that builds valid objects with overrides
-12-009	12-testing-code-quality.md	Characterization test	Records current behaviour before a refactor
-12-010	12-testing-code-quality.md	Golden master	Saved real output compared byte-for-byte
+12-009	12-testing-code-quality.md	Characterization test / golden master	Records current behaviour; a golden master compares saved real output byte-for-byte
+12-010	12-testing-code-quality.md	Blocking comment vs nit	Blocking must be fixed before merge (e.g. injection); a nit is optional
 12-011	12-testing-code-quality.md	Property-based test	Asserts an invariant over generated inputs
 12-012	12-testing-code-quality.md	Shrinking	Reducing a failing input to a minimal case
 12-013	12-testing-code-quality.md	Flaky test	Passes and fails without a code change

@@ -178,24 +178,26 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Add a short section: why task runners, `make` vs `task`, and a minimal `Makefile` / `Taskfile.yml`
 - [x] Add a hint-ladder exercise that wraps `uv sync`, `ruff`, `mypy`, and `pytest`
 - [ ] Verify commands in PowerShell, CMD, Git Bash, and WSL2 Bash; label every shell
-  - Verified Task 3.54.0 and GNU Make 4.4.1 in CMD, Git Bash, and WSL2 (`make help`). PowerShell blocked third-party executables on the authoring machine, so it stays `NOT YET RUN`. V6 re-confirmed: PowerShell blocks `uv`, `python`, `git`, `make`, and `task` with `Access is denied`; built-in cmdlets such as `Resolve-DnsName` and `Get-NetTCPConnection` work.
-- [ ] Add pointers from `13` without duplicating the tutorial (blocked until `13` is written)
+  - **Blocked (environmental, not content):** Task 3.54.0 and GNU Make 4.4.1 verified in CMD, Git Bash, and WSL2 (`make help`). PowerShell blocks third-party executables on the authoring machine (`Access is denied` for `uv`, `python`, `git`, `make`, `task`); built-in cmdlets such as `Resolve-DnsName` and `Get-NetTCPConnection` work. Recorded in V6/D16. The chapter labels the PowerShell gap `NOT YET RUN`; this checkbox stays open until verified on a policy-permitting machine.
+- [x] Add pointers from `13` without duplicating the tutorial
 - [x] Update recall, flashcards/TSV, and quick reference
 
 ### 9b — Chapter `12`: code review practice
-- [ ] Add a section covering correctness/requirements; readability/maintainability; error handling/security; test coverage
-- [ ] Cover constructive comments (blocking vs nit) and responding to feedback
-- [ ] Cover reviewing AI-generated code (verification, secrets, licensing)
-- [ ] Add a guided exercise: review a deliberately flawed FastAPI PR and produce a review report
-- [ ] Add a review checklist, recall questions, and flashcards
+- [x] Add a section covering correctness/requirements; readability/maintainability; error handling/security; test coverage
+- [x] Cover constructive comments (blocking vs nit) and responding to feedback
+- [x] Cover reviewing AI-generated code (verification, secrets, licensing)
+- [x] Add a guided exercise: review a deliberately flawed FastAPI PR and produce a review report
+- [x] Add a review checklist, recall questions, and flashcards
 
 ### 9c — Optional dev containers (`book/optional/dev-containers.md`)
-- [ ] Explain what a dev container is
-- [ ] Explain the purpose of `devcontainer.json`
-- [ ] Configure a reproducible development environment and use it with VS Code and Docker
-- [ ] Contrast it with ordinary Docker application deployment
-- [ ] Link from `13`; mark the chapter 🔵
-- [ ] Test the configuration; label anything unrun as `NOT YET RUN`
+- [x] Explain what a dev container is
+- [x] Explain the purpose of `devcontainer.json`
+- [x] Configure a reproducible development environment and use it with VS Code and Docker
+- [x] Contrast it with ordinary Docker application deployment
+- [x] Link from `13`; mark the chapter 🔵
+- [x] Label anything unrun as `NOT YET RUN`
+- [ ] Test the configuration end to end (open the container and run the tests inside)
+  - **Blocked (infrastructure):** Docker daemon was down during authoring; queued with V21. The chapter explicitly says not to claim it works until opened and tested.
 
 ### 9d — M3/M4 standalone specs
 - [x] Write `book/projects/M3-booking-system.md`
@@ -203,12 +205,16 @@ Direction recorded in `PLAN.md` §9/§11, `PROMPT.md`, and `PROGRESS.md` D14. Th
 - [x] Add `book/projects/README.md` catalog
 - [x] Add `book/projects/solutions/README.md` policy; no solutions yet
 - [ ] Freeze the M3/M4 acceptance tests after learner review
+  - **Deferred gate:** requires an independent learner attempt; not actionable during authoring.
 - [ ] Later: publish reference solutions only after the independent attempt window
+  - **Deferred gate:** policy is published; solutions remain intentionally unpublished.
 
 ### 9e — Tracker sync
 - [x] `PLAN.md`, `PROMPT.md`, `PROGRESS.md`, and `book/README.md` updated
 - [x] Sign off `00`, `01`, `02a`, `03`, `04` (2026-12-02); `02` was already signed off
-- [ ] Keep the `PROGRESS.md` project tracker current as 9a–9c land
+- [x] Keep the `PROGRESS.md` project tracker current as 9a–9c land
+
+> **Phase 9 status (2026-12-13):** 9a–9c content is complete and linked; `12` carries the code-review section, flawed-PR exercise, checklist, recall, and two review flashcards, and `13` points to the optional dev-containers tutorial. Remaining items are open by design, not omission: PowerShell verification for 9a (blocked by host policy, recorded in V6/D16), the dev-container end-to-end test (Docker daemon down; queued in V21), and the M3/M4 freeze/reference-solution gates (9d), which require an independent learner attempt.
 
 ## Phase 10 — Chapter 06 (2026-12-02)
 

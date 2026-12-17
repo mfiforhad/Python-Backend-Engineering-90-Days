@@ -1815,11 +1815,11 @@ Before you ride a bike down a new hill, you practice on the flat part and have s
 | 12-003 | Fixture scope | How often a fixture is created: function/class/module/session |
 | 12-004 | Parametrize | Run one test body over a table of inputs |
 | 12-005 | Arrange–Act–Assert | The three phases of a clear test |
-| 12-006 | Test double | A stand-in for a real dependency |
-| 12-007 | Fake | A small working implementation used in tests |
+| 12-006 | Test double | A stand-in for a real dependency; a fake is a small working one |
+| 12-007 | Four review axes | Correctness/requirements, readability/maintainability, error handling/security, test coverage |
 | 12-008 | Factory | Helper that builds valid objects with overrides |
-| 12-009 | Characterization test | Records current behaviour before a refactor |
-| 12-010 | Golden master | Saved real output compared byte-for-byte |
+| 12-009 | Characterization test / golden master | Records current behaviour; a golden master compares saved real output byte-for-byte |
+| 12-010 | Blocking comment vs nit | Blocking must be fixed before merge (e.g. injection); a nit is optional |
 | 12-011 | Property-based test | Asserts an invariant over generated inputs |
 | 12-012 | Shrinking | Reducing a failing input to a minimal case |
 | 12-013 | Flaky test | Passes and fails without a code change |
