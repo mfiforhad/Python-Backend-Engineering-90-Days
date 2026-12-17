@@ -2,7 +2,7 @@
 
 > **You are here:** Stage 2 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → **05 Python, SQLAlchemy & Alembic** → 06 FastAPI Fundamentals
 >
-> **Roadmap reference:** [Part 5 — Python, SQLAlchemy and Alembic](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic)
+> **Roadmap reference:** [Part 5 — Python, SQLAlchemy and Alembic](../archive/Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic)
 >
 > **Tier:** 🟢 Core · **Time:** 3–5 hours · **Prerequisite chapters:** `00`, `03`
 

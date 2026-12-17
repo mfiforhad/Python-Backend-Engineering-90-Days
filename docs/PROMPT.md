@@ -3,7 +3,7 @@
 
 ## Master Curriculum Contract (v2 — 2026-11-24)
 
-> This file is the instruction set for whoever writes the course (a person or an AI). It is read together with [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), and [book/README.md](book/README.md).
+> This file is the instruction set for whoever writes the course (a person or an AI). It is read together with [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), and [book/README.md](../book/README.md).
 
 ### 0.1 Precedence and file roles
 

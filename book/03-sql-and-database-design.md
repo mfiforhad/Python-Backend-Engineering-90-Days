@@ -2,7 +2,7 @@
 
 > **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → **03 SQL & Database Design** → 04 PostgreSQL Engineering
 >
-> **Roadmap reference:** [Part 3 — SQL and Relational Database Design](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design)
+> **Roadmap reference:** [Part 3 — SQL and Relational Database Design](../archive/Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design)
 
 ## What you will build
 

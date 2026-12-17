@@ -4,8 +4,8 @@
 | -------------------------------- | ------------------------------------------------------------------------------ |
 | Plan (wins on conflicts)         | [PLAN.md](PLAN.md)                                                             |
 | Curriculum contract              | [PROMPT.md](PROMPT.md)                                                         |
-| Book index                       | [book/README.md](book/README.md)                                               |
-| Archival roadmap (not canonical) | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
+| Book index                       | [book/README.md](../book/README.md)                                               |
+| Archival roadmap (not canonical) | [Python-Backend-Engineering-90-Days.md](../archive/Python-Backend-Engineering-90-Days.md) |
 
 ## Current status
 
