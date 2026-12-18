@@ -346,8 +346,8 @@ class User(Base):
     totp_secret_ciphertext: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
     totp_last_used_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    oauth_issuer: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    oauth_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    oauth_issuer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    oauth_subject: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
     tasks: Mapped[list["Task"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
@@ -1611,7 +1611,7 @@ from app.models.user import User
 
 def _totp_key(key_setting: SecretStr) -> bytes:
     encoded = key_setting.get_secret_value()
-    key = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+    key = base64.b64decode(encoded + "=" * (-len(encoded) % 4), altchars=b"-_", validate=True)
     if len(key) != 32:
         raise ValueError("TOTP_ENCRYPTION_KEY must decode to exactly 32 bytes")
     return key
@@ -1962,7 +1962,9 @@ Register the provider in the application factory so secrets come from the same v
 
 ```python
 from datetime import UTC, datetime
+from typing import Annotated
 
+from fastapi import Depends
 from authlib.integrations.starlette_client import OAuth
 from fastapi import APIRouter, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
