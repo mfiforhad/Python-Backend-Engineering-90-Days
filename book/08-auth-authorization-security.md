@@ -1485,7 +1485,7 @@ Add the library:
 RUN IN: Git Bash (from `task-api`)
 
 ```bash
-uv add pyotp
+uv add pyotp cryptography
 ```
 
 `EXPECTED:` `pyotp` in `pyproject.toml` and `uv.lock`.
@@ -1496,7 +1496,7 @@ Add the schema with a migration:
 
 ```python
 def upgrade() -> None:
-    op.add_column("users", sa.Column("totp_secret", sa.Text(), nullable=True))
+    op.add_column("users", sa.Column("totp_secret_ciphertext", sa.Text(), nullable=True))
     op.add_column(
         "users",
         sa.Column("totp_enabled", sa.Boolean(), nullable=False, server_default=sa.false()),
@@ -1520,16 +1520,46 @@ def downgrade() -> None:
     op.drop_table("mfa_recovery_codes")
     op.drop_column("users", "totp_last_used_step")
     op.drop_column("users", "totp_enabled")
-    op.drop_column("users", "totp_secret")
+    op.drop_column("users", "totp_secret_ciphertext")
 ```
 
-Add the matching mapped attributes to `User` (`totp_secret`, `totp_enabled`, `totp_last_used_step`) and an `MfaRecoveryCode` model for the new table.
+Add the matching mapped attributes to `User` (`totp_secret_ciphertext`, `totp_enabled`, `totp_last_used_step`) and an `MfaRecoveryCode` model for the new table.
 
-The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. In a real deployment, encrypt the seed before persistence with envelope encryption (a data-encryption key protected by a KMS/key-encryption key), restrict decrypt permission to the auth service, rotate/version keys, and plan re-encryption. A KMS-backed field is a design boundary here, not a verified live integration. Never log the seed or provisioning URI.
+The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. This lab encrypts the seed before persistence with AES-256-GCM and stores only nonce+ciphertext. Generate a random 32-byte key for local practice, Base64URL-encode it into `TOTP_ENCRYPTION_KEY`, and keep it outside the database. Production should use envelope encryption (a data-encryption key protected by KMS), restrict decrypt permission to the auth service, include a key version, rotate keys, and re-encrypt existing values. The KMS integration is a design step, not a verified live integration. Never log the seed, key, ciphertext, or provisioning URI.
 
 `FILE: app/services/totp.py`
 
 ```python
+
+import base64
+import os
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from pydantic import SecretStr
+
+
+def _totp_key(key_setting: SecretStr) -> bytes:
+    encoded = key_setting.get_secret_value()
+    key = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+    if len(key) != 32:
+        raise ValueError("TOTP_ENCRYPTION_KEY must decode to exactly 32 bytes")
+    return key
+
+
+def encrypt_totp_secret(secret: str, key_setting: SecretStr) -> str:
+    key = _totp_key(key_setting)
+    nonce = os.urandom(12)
+    ciphertext = AESGCM(key).encrypt(nonce, secret.encode("utf-8"), b"task-api:totp:v1")
+    return base64.urlsafe_b64encode(nonce + ciphertext).decode("ascii").rstrip("=")
+
+
+def decrypt_totp_secret(envelope: str, key_setting: SecretStr) -> str:
+    raw = base64.urlsafe_b64decode(envelope + "=" * (-len(envelope) % 4))
+    if len(raw) <= 12:
+        raise ValueError("Invalid encrypted TOTP secret")
+    nonce, ciphertext = raw[:12], raw[12:]
+    plaintext = AESGCM(_totp_key(key_setting)).decrypt(nonce, ciphertext, b"task-api:totp:v1")
+    return plaintext.decode("utf-8")
 import secrets
 from datetime import datetime, timezone
 
@@ -1622,14 +1652,15 @@ def _consume_recovery_code(db: DbSession, user: User, code: str) -> bool:
 
 
 @router.post("/setup")
-def setup(current_user: CurrentUser, db: DbSession):
+def setup(current_user: CurrentUser, db: DbSession, settings: SettingsDep):
     if current_user.totp_enabled:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA already enabled")
-    current_user.totp_secret = new_secret()
+    secret = new_secret()
+    current_user.totp_secret_ciphertext = encrypt_totp_secret(secret, settings.totp_encryption_key)
     current_user.totp_enabled = False
     current_user.totp_last_used_step = None
     db.commit()
-    return {"otpauth_url": provisioning_uri(current_user, current_user.totp_secret)}
+    return {"otpauth_url": provisioning_uri(current_user, secret)}
 
 
 @router.post("/enable")
@@ -1644,7 +1675,7 @@ def enable(code: str, current_user: CurrentUser, db: DbSession):
         .where(
             User.id == current_user.id,
             User.totp_enabled.is_(False),
-            User.totp_secret == secret,
+            User.totp_secret_ciphertext == current_user.totp_secret_ciphertext,
             or_(User.totp_last_used_step.is_(None), User.totp_last_used_step < step),
         )
         .values(totp_enabled=True, totp_last_used_step=step)
@@ -1665,10 +1696,11 @@ def enable(code: str, current_user: CurrentUser, db: DbSession):
 def verify(payload: MfaVerify, db: DbSession, settings: SettingsDep):
     claims = decode_token(payload.mfa_token, settings, "mfa")
     user = db.get(User, claims["sub"])
-    if user is None or not user.totp_enabled or not user.totp_secret:
+    if user is None or not user.totp_enabled or not user.totp_secret_ciphertext:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA not enabled")
 
-    step = matching_step(user.totp_secret, payload.code)
+    secret = decrypt_totp_secret(user.totp_secret_ciphertext, settings.totp_encryption_key)
+    step = matching_step(secret, payload.code)
     if step is not None:
         # Atomic compare-and-set: only one concurrent request can consume a step.
         accepted = db.scalar(
@@ -1739,6 +1771,7 @@ uv add authlib itsdangerous
 Add these fields to `Settings`:
 
 ```dotenv
+TOTP_ENCRYPTION_KEY=BASE64URL_ENCODED_32_BYTE_RANDOM_KEY
 SESSION_SECRET=change-me-to-32-random-bytes
 OAUTH_CLIENT_ID=
 OAUTH_CLIENT_SECRET=
@@ -3406,6 +3439,7 @@ uv run uvicorn app.main:app --reload
 | `OAUTH_DISCOVERY_URL` | empty | provider OIDC metadata |
 | `OAUTH_ISSUER` | provider-specific | exact issuer URL from trusted discovery metadata |
 | `SESSION_SECRET` | empty | signs OAuth `state`/`nonce` session cookies; required by `SessionMiddleware` |
+| `TOTP_ENCRYPTION_KEY` | empty | Base64URL encoding of a random 32-byte local AES-GCM key; production should use envelope encryption/KMS |
 
 ## What just happened
 
