@@ -1881,6 +1881,99 @@ def verify(payload: MfaVerify, request: Request, response: Response, db: DbSessi
     return _token_response(user, access_token, settings)
 ```
 
+### Recent password/MFA re-authentication for sensitive account changes
+
+The OAuth account-link endpoint must not trust an old access token as proof of recent control. Add a short-lived re-authentication endpoint. It verifies the current password and, if MFA is enabled, consumes a fresh TOTP step or one recovery code before setting a five-minute session timestamp.
+
+Request schema in `app/schemas/auth.py`:
+
+```python
+class ReauthenticateRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    mfa_code: str | None = Field(default=None, min_length=6, max_length=64)
+```
+
+Endpoint in `app/api/v1/auth.py`:
+
+```python
+@router.post("/reauthenticate")
+def reauthenticate(
+    payload: ReauthenticateRequest,
+    request: Request,
+    current_user: CurrentUser,
+    db: DbSession,
+    settings: SettingsDep,
+):
+    ip = request.client.host if request.client else "unknown"
+    for key, limit in (
+        (f"reauth:ip:{ip}", settings.login_rate_limit_per_minute),
+        (f"reauth:user:{current_user.id}", settings.totp_rate_limit_per_minute),
+    ):
+        retry_after = login_limiter.hit(key, limit, window_seconds=60)
+        if retry_after is not None:
+            raise TooManyRequestsError(
+                "Too many re-authentication attempts.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+    if not current_user.is_active or not verify_password(payload.password, current_user.hashed_password):
+        raise UnauthorizedError("Re-authentication failed")
+
+    if current_user.totp_enabled:
+        if not payload.mfa_code or not current_user.totp_secret_ciphertext:
+            raise UnauthorizedError("A current MFA code is required")
+        secret = decrypt_totp_secret(current_user.totp_secret_ciphertext, settings.totp_encryption_key)
+        step = matching_step(secret, payload.mfa_code)
+        if step is not None:
+            consumed = db.scalar(
+                update(User)
+                .where(
+                    User.id == current_user.id,
+                    or_(
+                        User.totp_last_used_step.is_(None),
+                        User.totp_last_used_step < step,
+                    ),
+                )
+                .values(totp_last_used_step=step)
+                .returning(User.id)
+            )
+            if consumed is None:
+                raise UnauthorizedError("MFA code was already used")
+        else:
+            recovery_rows = db.scalars(
+                select(MfaRecoveryCode).where(
+                    MfaRecoveryCode.user_id == current_user.id,
+                    MfaRecoveryCode.used_at.is_(None),
+                )
+            ).all()
+            recovery_id = None
+            for row in recovery_rows:
+                if verify_password(payload.mfa_code, row.code_hash):
+                    recovery_id = db.scalar(
+                        update(MfaRecoveryCode)
+                        .where(
+                            MfaRecoveryCode.id == row.id,
+                            MfaRecoveryCode.user_id == current_user.id,
+                            MfaRecoveryCode.used_at.is_(None),
+                        )
+                        .values(used_at=func.now())
+                        .returning(MfaRecoveryCode.id)
+                    )
+                    break
+            if recovery_id is None:
+                raise UnauthorizedError("MFA code is invalid or already used")
+    elif payload.mfa_code is not None:
+        raise HTTPException(status_code=400, detail="MFA is not enabled for this account")
+
+    record_audit(db, action="auth.reauthenticate", outcome="success", user_id=current_user.id, request=request)
+    db.commit()
+    request.session["reauthenticated_at"] = int(datetime.now(UTC).timestamp())
+    return {"reauthenticated": True, "expires_in": 300}
+```
+
+Only this successful password-plus-MFA path (or password-only path for accounts without MFA) may set `reauthenticated_at`. The OAuth linking dependency checks that timestamp and expires it after five minutes. Clear it on logout and after successful linking.
+
+
 Login flow:
 
 1. Verify the password.
