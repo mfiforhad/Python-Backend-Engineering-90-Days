@@ -2175,6 +2175,14 @@ BEGIN
         END IF;
         RAISE NOTICE 'matching idempotent replay; return the stored order';
     ELSE
+        -- Claim the idempotency key BEFORE reserving inventory. A concurrent
+        -- duplicate blocks on the unique constraint and fails here, before stock changes.
+        INSERT INTO orders (id, customer_id, shipping_address_id, status, idempotency_key, request_hash)
+        VALUES ('00000000-0000-0000-0000-000000000201',
+                '00000000-0000-0000-0000-000000000001',
+                '00000000-0000-0000-0000-000000000101', 'pending',
+                'checkout-ada-001', 'sha256:example-normalized-request-hash');
+
         -- UPDATE locks the inventory row and succeeds only when stock exists.
         UPDATE inventory
         SET quantity = quantity - 2, updated_at = now()
@@ -2185,12 +2193,6 @@ BEGIN
         IF NOT FOUND THEN
             RAISE EXCEPTION 'insufficient inventory; checkout rolled back';
         END IF;
-
-        INSERT INTO orders (id, customer_id, shipping_address_id, status, idempotency_key, request_hash)
-        VALUES ('00000000-0000-0000-0000-000000000201',
-                '00000000-0000-0000-0000-000000000001',
-                '00000000-0000-0000-0000-000000000101', 'pending',
-                'checkout-ada-001', 'sha256:example-normalized-request-hash');
 
         INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
         VALUES ('00000000-0000-0000-0000-000000000201', reserved_product, 2, 1999);
@@ -2205,7 +2207,7 @@ END $$;
 COMMIT;
 ```
 
-If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing order ID is treated as a sequential replay and does not decrement stock twice. Two simultaneous submissions with the same order ID can both pass the initial existence check; the unique-key conflict aborts the second transaction (rolling its inventory update back). The application must catch that conflict after rollback, fetch by `(customer_id, idempotency_key)`, compare the stored hash of the normalized request, and return the stored result; mismatched requests return `409`. The unique constraint on `(customer_id, idempotency_key)` is the concurrency gate; production must persist both the key and normalized-request hash before returning success. The order is pending and the payment is only authorized in this local transaction. Do not mark an order paid or a payment captured until a verified provider response/webhook confirms capture; process that event idempotently in a separate transaction and reconcile provider state. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
+If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing idempotency key with the same request hash is treated as a replay. The order row claims the key before inventory is touched. Two simultaneous submissions can both pass the initial lookup, but the unique constraint on `(customer_id, idempotency_key)` makes the second insert wait and then fail before its inventory update. The application must catch that conflict after rollback, fetch by `(customer_id, idempotency_key)`, compare the stored hash of the normalized request, and return the stored result; mismatched requests return `409`. The unique constraint on `(customer_id, idempotency_key)` is the concurrency gate; production must persist both the key and normalized-request hash before returning success. The order is pending and the payment is only authorized in this local transaction. Do not mark an order paid or a payment captured until a verified provider response/webhook confirms capture; process that event idempotently in a separate transaction and reconcile provider state. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
 
 ### I.10 Report queries
 
