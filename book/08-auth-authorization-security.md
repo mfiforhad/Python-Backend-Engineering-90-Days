@@ -1970,7 +1970,7 @@ from fastapi import APIRouter, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentUser, RecentReauthenticatedUser, SettingsDep
+from app.api.deps import RecentReauthenticatedUser, SettingsDep
 from app.core.config import Settings
 from app.core.security import create_access_token, hash_password
 from app.models.user import User
@@ -1978,6 +1978,9 @@ from app.models.user import User
 def configure_oauth(settings: Settings) -> OAuth:
     if not all((settings.oauth_client_id, settings.oauth_client_secret, settings.oauth_discovery_url, settings.oauth_redirect_uri, settings.oauth_issuer)):
         raise RuntimeError("OIDC client settings are incomplete")
+    assert settings.oauth_client_id is not None
+    assert settings.oauth_client_secret is not None
+    assert settings.oauth_discovery_url is not None
     client = OAuth()
     client.register(
         name="provider",
@@ -1993,9 +1996,11 @@ oauth_router = APIRouter(prefix="/api/v1/auth/oauth", tags=["auth", "oauth"])
 
 
 @oauth_router.get("/login")
-async def oauth_login(request: Request):
+async def oauth_login(request: Request, settings: SettingsDep):
+    if settings.oauth_redirect_uri is None:
+        raise HTTPException(status_code=503, detail="OIDC is not configured")
     return await request.app.state.oauth.provider.authorize_redirect(
-        request, str(request.app.state.settings.oauth_redirect_uri)
+        request, str(settings.oauth_redirect_uri)
     )
 
 
@@ -2003,13 +2008,16 @@ async def oauth_login(request: Request):
 async def oauth_link_start(
     request: Request,
     current_user: RecentReauthenticatedUser,
+    settings: SettingsDep,
 ):
     # This dependency must require a password/MFA re-authentication within
     # the last five minutes, not merely an old access token.
     request.session["oauth_link_user_id"] = str(current_user.id)
     request.session["oauth_link_started_at"] = int(datetime.now(UTC).timestamp())
+    if settings.oauth_redirect_uri is None:
+        raise HTTPException(status_code=503, detail="OIDC is not configured")
     return await request.app.state.oauth.provider.authorize_redirect(
-        request, str(request.app.state.settings.oauth_redirect_uri)
+        request, str(settings.oauth_redirect_uri)
     )
 
 
@@ -2017,7 +2025,8 @@ async def oauth_link_start(
 async def oauth_callback(request: Request, settings: SettingsDep):
     token = await request.app.state.oauth.provider.authorize_access_token(request)
     userinfo = token["userinfo"]  # Authlib validates state, nonce, signature, audience and expiry.
-    if userinfo.get("iss") != settings.oauth_issuer or not userinfo.get("sub"):
+    issuer = settings.oauth_issuer
+    if not issuer or userinfo.get("iss") != issuer or not userinfo.get("sub"):
         raise HTTPException(status_code=401, detail="Unexpected or incomplete OIDC identity")
 
     link_user_id = request.session.pop("oauth_link_user_id", None)
@@ -2028,14 +2037,17 @@ async def oauth_callback(request: Request, settings: SettingsDep):
             raise HTTPException(status_code=401, detail="Account-link authorization expired")
 
     # A synchronous Session is created, used and closed in one worker thread.
-    return await run_in_threadpool(
+    result = await run_in_threadpool(
         link_or_create_user_with_factory,
         request.app.state.session_factory,
         settings,
-        settings.oauth_issuer,
+        issuer,
         userinfo,
         link_user_id,
     )
+    if link_user_id:
+        request.session.pop("reauthenticated_at", None)
+    return result
 
 
 # Include oauth_router separately from the MFA router.
