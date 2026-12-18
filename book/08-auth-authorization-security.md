@@ -1621,7 +1621,7 @@ from app.models.mfa import MfaRecoveryCode
 from app.models.token import RefreshToken
 from app.models.user import User
 from app.schemas.mfa import MfaVerify
-from app.services.totp import matching_step, new_recovery_codes, new_secret, provisioning_uri
+from app.services.totp import (\n    decrypt_totp_secret, encrypt_totp_secret, matching_step, new_recovery_codes, new_secret,\n    provisioning_uri,\n)
 
 router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
 
@@ -1664,8 +1664,11 @@ def setup(current_user: CurrentUser, db: DbSession, settings: SettingsDep):
 
 
 @router.post("/enable")
-def enable(code: str, current_user: CurrentUser, db: DbSession):
-    secret = current_user.totp_secret
+def enable(code: str, current_user: CurrentUser, db: DbSession, settings: SettingsDep):
+    secret = (
+        decrypt_totp_secret(current_user.totp_secret_ciphertext, settings.totp_encryption_key)
+        if current_user.totp_secret_ciphertext else None
+    )
     step = matching_step(secret, code) if secret else None
     if step is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
@@ -1894,7 +1897,7 @@ def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, u
         db.close()
 ```
 
-The `User` model must map both nullable fields (`oauth_issuer`, `oauth_subject`) and the composite unique constraint shown in the migration. `Settings.oauth_issuer` must match the issuer from the trusted discovery document. The callback compares the validated ID-token issuer to that configured value before using the `(issuer, sub)` pair.
+The `User` model must map nullable `totp_secret_ciphertext`, `oauth_issuer`, and `oauth_subject` fields, plus the composite OAuth unique constraint shown in the migration. `Settings` must expose `totp_encryption_key: SecretStr` and `oauth_issuer: str`. `Settings.oauth_issuer` must match the issuer from the trusted discovery document. The callback compares the validated ID-token issuer to that configured value before using the `(issuer, sub)` pair.
 
 Rules:
 
