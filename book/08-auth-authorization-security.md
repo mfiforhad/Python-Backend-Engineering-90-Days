@@ -1102,7 +1102,7 @@ The verification token is single-use. Sending it twice returns `400` with a prob
 On success, login returns a short-lived **access token** and sets a **refresh token** in an `HttpOnly` cookie:
 
 ```python
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse | MfaChallengeResponse)
 def login(
     payload: LoginRequest,
     request: Request,
@@ -1159,6 +1159,13 @@ def login(
         record_audit(db, action="auth.login", outcome="unverified", user_id=user.id, request=request)
         db.commit()
         raise ForbiddenError("Email address is not verified")
+
+    if user.totp_enabled:
+        mfa_token, mfa_jti, mfa_expires = create_mfa_challenge(str(user.id), settings)
+        db.add(MfaChallenge(user_id=user.id, token_jti=mfa_jti, expires_at=mfa_expires))
+        record_audit(db, action="auth.login", outcome="mfa_required", user_id=user.id, request=request)
+        db.commit()
+        return MfaChallengeResponse(mfa_token=mfa_token)
 
     user.failed_login_count = 0
     user.locked_until = None
@@ -1264,6 +1271,18 @@ def _claims(
     if extra:
         payload.update(extra)
     return payload
+
+
+def create_mfa_challenge(user_id: str, settings: Settings) -> tuple[str, str, datetime]:
+    now = datetime.now(UTC)
+    expires_at = now + timedelta(minutes=5)
+    jti = secrets.token_urlsafe(24)
+    token = jwt.encode(
+        _claims(settings, user_id, "mfa", jti, now, expires_at),
+        settings.secret_key.get_secret_value(),
+        algorithm="HS256",
+    )
+    return token, jti, expires_at
 
 
 def create_access_token(user_id: str, role: str, settings: Settings) -> tuple[str, datetime]:
@@ -1700,6 +1719,7 @@ from app.core.security import create_access_token, create_refresh_token, decode_
 from app.api.v1.auth import _set_refresh_cookie, _token_response
 from app.schemas.auth import TokenResponse
 from app.models.mfa import MfaChallenge, MfaRecoveryCode
+from app.models.mfa import MfaChallenge
 from app.models.token import RefreshToken
 from app.models.user import User
 from app.schemas.mfa import MfaEnable, MfaVerify
