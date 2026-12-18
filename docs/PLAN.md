@@ -501,7 +501,7 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [x] Chapter 08: distinguish SecretStr masking from encryption; add an AES-GCM encrypted-column example and KMS/key-rotation boundary. KMS integration and executable tests remain open.
 - [x] Chapter 08: remove silent email linking; use `(issuer, subject)` and return a conflict requiring authenticated account linking. A complete link endpoint and provider integration tests remain open.
 - [x] Chapter 08: separate OAuth router prefix and move sync Session creation/use/close into a worker thread. App wiring and executable callback tests remain open.
-- [x] Chapter 03: replace the unsafe CTE example with a transaction-gated PL/pgSQL checkout example that raises on failed reservation.
+- [x] Chapter 03: replace unsafe checkout example with transaction-gated PL/pgSQL; claim idempotency key before inventory reservation, reject body mismatch, and keep payment pending until provider capture.
 - [ ] Chapter 03: add transaction/concurrency tests for insufficient stock, last-unit contention, idempotent checkout, failed payment, duplicate webhook, and successful reservation.
 - [ ] Chapter 03/P2: add categories and reviews to the schema/spec, or explicitly revise the curriculum contract with an auditable decision.
 
