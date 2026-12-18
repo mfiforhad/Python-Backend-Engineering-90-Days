@@ -634,3 +634,51 @@ Scope: finish the remaining book — the capstone chapter (`20`) plus its P4/P5 
 - [x] Run a capstone-completeness / appendix-link probe and record the real output
 - [ ] Clear V20+ and promote drafts to **Review** when Docker/cloud/broker/cluster are available
 - [ ] User sign-off for chapter `20`, optional chapters, and appendices
+
+
+## Phase 25 — End-to-end audit remediation (2026-12-18)
+
+Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase follows PLAN.md §24. Work on audit/remediation-2026-12-18; do not write to main directly. Planning files are updated before chapter edits. Preserve prior verification history; this audit is a new review, not a retroactive invalidation of earlier work.
+
+### 25a — Planning baseline
+- [x] Record audit scope, findings, priorities, dependencies, acceptance criteria, and unrun checks in PLAN.md, PROGRESS.md, and TODO.md.
+- [x] Create remediation branch from audited main commit.
+
+### 25b — P0: security and data correctness
+- [ ] Chapter 08: atomic TOTP step consumption; zero-row update rejects replay.
+- [ ] Chapter 08: atomic recovery-code consumption; concurrent replay regression tests.
+- [ ] Chapter 08: clarify SecretStr is masking, not persistence encryption; show appropriate at-rest encryption boundary.
+- [ ] Chapter 08: OAuth identity keyed by (issuer, subject); no silent email-only linking; explicit linking flow and tests.
+- [ ] Chapter 08: correct OAuth router prefix and avoid blocking sync DB work inside async callback.
+- [ ] Chapter 03: checkout transaction rejects/rolls back if stock reservation fails; order/payment cannot commit without stock.
+- [ ] Chapter 03: concurrency/idempotency/payment failure tests for checkout.
+- [ ] Chapter 03/P2: add categories and reviews or record explicit change to curriculum contract.
+
+### 25c — P1: sequence, consistency, production guidance
+- [ ] Reconcile Chapter 12/14 prerequisites with advertised Core route; split Core and Professional extensions where appropriate.
+- [ ] Align Chapter 10a/P3 tier metadata.
+- [ ] Unify Task API status values across Chapters 03/05/06 and executable contracts.
+- [ ] Fix Chapter 00 Windows next-step navigation.
+- [ ] Synchronize project catalog statuses/IDs across book index and project catalog; correct P3 stale status references.
+- [ ] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS termination, pinning, port, and idempotency-key wording.
+- [ ] Correct Chapter 18 Money-object versus SQL-injection explanation.
+- [ ] Make Chapter 10 Redis limiter increment/expiry atomic; explain fallback semantics and fail-open/fail-closed.
+- [ ] Correct Chapter 13 rollback and migration workflow claims.
+
+### 25d — P2: learner experience and repository quality
+- [ ] Split oversized chapters using the existing ~9k-word threshold, preserving stable IDs/anchors and navigation.
+- [ ] Audit workload estimates, tier, prerequisites, outcomes, checkpoints, and next steps for every chapter.
+- [ ] Populate sqlalchemy-lab/README.md with setup/run/verify/teardown/troubleshooting.
+- [ ] Add .gitattributes with line-ending policy aligned to Chapter 02a.
+- [ ] Confirm intended license with repository owner before adding a license file.
+- [ ] Add documentation CI: local links/anchors, Markdown structure, revision TSVs, catalog/status consistency.
+- [ ] Document branch-protection recommendation; settings change is not part of a file-only commit.
+
+### 25e — Verification and delivery
+- [ ] Run affected Python/SQL tests, including concurrent MFA and inventory tests.
+- [ ] Validate changed SQL on PostgreSQL 19 and examples against stated Python/dependency versions.
+- [ ] Run Markdown/link/anchor/deck checks and YAML validation.
+- [ ] Run local lint/type/test/Alembic checks and GitHub Actions; record actual evidence.
+- [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
+- [ ] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md.
+- [ ] Open a PR; no automatic merge.
