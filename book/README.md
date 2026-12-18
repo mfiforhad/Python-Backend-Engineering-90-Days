@@ -123,10 +123,10 @@ A filename in backticks is planned; it becomes a link when published.
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | Setup | [00-setup.md](00-setup.md) | 🟢 | — | Done (signed off) |
-| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Done (signed off) |
+| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | **Review** (Phase 25 accuracy edits; content re-review pending) |
 | Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../archive/Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Done (signed off) |
 | Linux, WSL2 & Shells | [02a-linux-wsl2-and-shells.md](02a-linux-wsl2-and-shells.md) | 🟢 | — | Done (signed off) |
-| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../archive/Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Done (signed off) |
+| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../archive/Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | **Review** (Phase 25 checkout/idempotency and schema-contract follow-up; DB regression tests pending) |
 
 ### Stage 2 — Core backend
 
@@ -143,18 +143,18 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../archive/Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Done |
-| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../archive/Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Done |
+| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../archive/Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | **Review** (Phase 25 security changes; app integration and regression tests pending) |
 | Async Python & Concurrency | [09-async-python-concurrency.md](09-async-python-concurrency.md) | 🟢 | [Part 9](../archive/Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Done |
 
 ### Stage 4 — Production skills
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../archive/Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
+| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../archive/Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Review** (Phase 25 limiter changes; runtime tests pending) |
 | Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟡 | — | Done (signed off) |
 | Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../archive/Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
 | Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../archive/Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (V12 local proof complete 2026-12-18; CI runner `NOT YET RUN`) |
-| Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Draft** (written; container/CI/cloud steps `NOT YET RUN`) |
+| Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Review** (Phase 25 rollback/migration wording; infrastructure proof remains `NOT YET RUN`) |
 | Observability | [14-observability.md](14-observability.md) | 🟢/🟡 | [Part 14](../archive/Python-Backend-Engineering-90-Days.md#part-14-observability) | **Draft** (written; collector/Prometheus/Sentry steps `NOT YET RUN`) |
 
 ### Stage 5 — Scale and capstones
