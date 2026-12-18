@@ -651,7 +651,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Chapter 08: use (issuer, subject), reject implicit email linking, and document explicit recent-reauthenticated account linking; re-auth endpoint/app wiring/tests remain open.
 - [x] Chapter 08: separate OAuth router, move sync Session lifecycle into worker thread, and use cookie-bound OIDC state/nonce; app wiring/tests remain open.
 - [x] Chapter 03: transaction-gated checkout claims `(customer_id, idempotency_key)` before inventory; failed reservation rolls back; payment stays pending/authorized until verified provider capture.
-- [ ] Chapter 03: add/run concurrency, idempotency replay/body-mismatch, insufficient-stock, and payment-webhook failure tests.
+- [x] Add/run PostgreSQL 19 checkout tests: same-key replay/concurrency, body mismatch, insufficient stock rollback, last-unit contention, idempotent capture, and failed-payment stock release (7 passed).
 - [x] Chapter 03/P2: add categories, product_categories, reviews, constraints, and P2 spec alignment.
 
 ### 25c — P1: sequence, consistency, production guidance
@@ -675,9 +675,9 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [ ] Document branch-protection recommendation; settings change is not part of a file-only commit.
 
 ### 25e — Verification and delivery
-- [ ] Run affected Python/SQL tests, including concurrent MFA and inventory tests; no app or PostgreSQL regression suite has been run on this branch.
+- [ ] Run companion Task API FastAPI/OIDC/reauth integration tests; the repo-local PostgreSQL 19 suites pass (7 checkout, 5 MFA atomicity). No integrated app/test harness exists in this repository snapshot.
 - [ ] Validate changed SQL on PostgreSQL 19 and examples against stated Python/dependency versions.
-- [ ] Run Markdown/link/anchor/deck checks and YAML validation; new CI workflow is queued/awaiting result.
+- [x] Run documentation-quality workflow: 64 Markdown files, revision TSV IDs unique; GitHub Actions passed. Continue to monitor YAML checks for the other workflows.
 - [ ] Run local lint/type/test/Alembic checks and GitHub Actions; record actual evidence.
 - [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
 - [x] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md after each Phase 25 work batch.
