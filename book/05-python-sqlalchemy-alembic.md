@@ -397,10 +397,11 @@ A model class **is** a table. Each `Mapped[...]` attribute **is** a column. Rela
 ```python
 import uuid
 from datetime import datetime
+from enum import Enum as PyEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ENUM, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -454,6 +455,13 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
+class TaskStatus(str, PyEnum):
+    TODO = "todo"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    CANCELLED = "cancelled"
+
+
 class Task(Base):
     __tablename__ = "tasks"
     __table_args__ = (
@@ -467,7 +475,12 @@ class Task(Base):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), default="todo", index=True, nullable=False)
+    status: Mapped[TaskStatus] = mapped_column(
+        ENUM(TaskStatus, name="task_status", create_type=False),
+        default=TaskStatus.TODO,
+        index=True,
+        nullable=False,
+    )
     # Canonical values shared with Chapter 03's task_status enum and Chapter 06's TaskStatus:
     # todo, in_progress, done, cancelled. Never introduce archived in one layer only.
     created_at: Mapped[datetime] = mapped_column(
