@@ -1525,7 +1525,7 @@ def downgrade() -> None:
 
 Add the matching mapped attributes to `User` (`totp_secret`, `totp_enabled`, `totp_last_used_step`) and an `MfaRecoveryCode` model for the new table.
 
-The secret is stored encrypted in production, not as plaintext. For this lab, use a `SecretStr` setting or a KMS-backed field; never log it.
+The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. In a real deployment, encrypt the seed before persistence with envelope encryption (a data-encryption key protected by a KMS/key-encryption key), restrict decrypt permission to the auth service, rotate/version keys, and plan re-encryption. A KMS-backed field is a design boundary here, not a verified live integration. Never log the seed or provisioning URI.
 
 `FILE: app/services/totp.py`
 
@@ -1583,7 +1583,7 @@ Minimal endpoints:
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select, update
 
 from app.api.deps import CurrentUser, DbSession, SettingsDep
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
@@ -1597,16 +1597,27 @@ router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
 
 
 def _consume_recovery_code(db: DbSession, user: User, code: str) -> bool:
+    # Hash verification is intentionally done in Python. Consumption is a
+    # separate conditional UPDATE, so concurrent requests cannot both win.
     rows = db.scalars(
         select(MfaRecoveryCode).where(
             MfaRecoveryCode.user_id == user.id,
             MfaRecoveryCode.used_at.is_(None),
         )
-    )
+    ).all()
     for row in rows:
         if verify_password(code, row.code_hash):
-            row.used_at = datetime.now(UTC)
-            return True
+            consumed_id = db.scalar(
+                update(MfaRecoveryCode)
+                .where(
+                    MfaRecoveryCode.id == row.id,
+                    MfaRecoveryCode.user_id == user.id,
+                    MfaRecoveryCode.used_at.is_(None),
+                )
+                .values(used_at=func.now())
+                .returning(MfaRecoveryCode.id)
+            )
+            return consumed_id is not None
     return False
 
 
@@ -1645,8 +1656,22 @@ def verify(payload: MfaVerify, db: DbSession, settings: SettingsDep):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA not enabled")
 
     step = matching_step(user.totp_secret, payload.code)
-    if step is not None and (user.totp_last_used_step is None or step > user.totp_last_used_step):
-        user.totp_last_used_step = step
+    if step is not None:
+        # Atomic compare-and-set: only one concurrent request can consume a step.
+        accepted = db.scalar(
+            update(User)
+            .where(
+                User.id == user.id,
+                or_(
+                    User.totp_last_used_step.is_(None),
+                    User.totp_last_used_step < step,
+                ),
+            )
+            .values(totp_last_used_step=step)
+            .returning(User.id)
+        )
+        if accepted is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or reused code")
     elif not _consume_recovery_code(db, user, payload.code):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or reused code")
 
@@ -1678,10 +1703,10 @@ Recovery codes:
 
 Tests to add:
 
-- A valid current code enables MFA.
+- A valid current code enables MFA. Concurrent requests using the same step result in exactly one successful conditional update.
 - A code from two windows ago is rejected.
-- Reusing the same code is rejected.
-- A recovery code works once and then fails.
+- Reusing the same code, including two concurrent requests, is rejected after the first atomic step update.
+- A recovery code works once; a conditional `UPDATE ... WHERE used_at IS NULL RETURNING id` allows only one concurrent consumer.
 - A user without MFA cannot call `/api/v1/auth/mfa/verify` successfully.
 
 > **If you cannot run an authenticator app:** use `pyotp.TOTP(secret).now()` in a test to generate the current code. Do not weaken the verification window to make a test pass.
@@ -1721,15 +1746,18 @@ app.add_middleware(
 )
 ```
 
-Add a column for the provider subject (`sub`). Never link by email alone:
+Store the OIDC issuer and subject as a pair. A subject is only unique within its issuer:
 
 ```python
 def upgrade() -> None:
+    op.add_column("users", sa.Column("oauth_issuer", sa.Text(), nullable=True))
     op.add_column("users", sa.Column("oauth_subject", sa.Text(), nullable=True))
-    op.create_unique_constraint("uq_users_oauth_subject", "users", ["oauth_subject"])
+    op.create_unique_constraint(
+        "uq_users_oauth_identity", "users", ["oauth_issuer", "oauth_subject"]
+    )
 ```
 
-Add `oauth_subject: Mapped[str | None] = mapped_column(Text, unique=True)` to `User`.
+Add nullable `oauth_issuer` and `oauth_subject` columns and the same composite unique constraint to `User`. Do not backfill an issuer by guessing.
 
 Routes:
 
@@ -1746,18 +1774,29 @@ oauth.register(
 )
 
 
-@router.get("/api/v1/auth/oauth/login")
+oauth_router = APIRouter(prefix="/api/v1/auth/oauth", tags=["auth", "oauth"])
+
+
+@oauth_router.get("/login")
 async def oauth_login(request: Request):
     redirect_uri = settings.oauth_redirect_uri
     return await oauth.provider.authorize_redirect(request, redirect_uri)
 
 
-@router.get("/api/v1/auth/oauth/callback")
+@oauth_router.get("/callback")
 async def oauth_callback(request: Request, db: DbSession, settings: SettingsDep):
     token = await oauth.provider.authorize_access_token(request)
     userinfo = token["userinfo"]
-    # Authlib has already checked state/nonce against request.session.
-    return await link_or_create_user(db, settings, userinfo)
+    # Authlib validates state/nonce; the validated ID-token issuer is part of identity.
+    from starlette.concurrency import run_in_threadpool
+
+    issuer = token.get("userinfo", {}).get("iss")
+    if not issuer:
+        raise HTTPException(status_code=400, detail="OIDC issuer claim is required")
+    return await run_in_threadpool(link_or_create_user, db, settings, issuer, userinfo)
+
+# Include oauth_router separately in the application router. Do not mount it
+# under the MFA router, whose prefix is /api/v1/auth/mfa.
 ```
 
 Link by the verified provider subject, not by email:
@@ -1766,24 +1805,25 @@ Link by the verified provider subject, not by email:
 from sqlalchemy import select
 
 
-async def link_or_create_user(db: DbSession, settings: Settings, userinfo: dict) -> dict:
-    if not userinfo.get("email_verified"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Provider email is not verified",
-        )
-    user = db.scalar(select(User).where(User.oauth_subject == userinfo["sub"]))
+def link_or_create_user(db: DbSession, settings: Settings, issuer: str, userinfo: dict) -> dict:
+    if not userinfo.get("sub") or not userinfo.get("email_verified"):
+        raise HTTPException(status_code=400, detail="Verified OIDC identity is required")
+    user = db.scalar(
+        select(User).where(User.oauth_issuer == issuer, User.oauth_subject == userinfo["sub"])
+    )
     if user is None:
-        user = db.scalar(select(User).where(User.email == userinfo["email"]))
-        if user is None:
-            user = User(
-                email=userinfo["email"],
-                oauth_subject=userinfo["sub"],
-                is_active=True,
+        # Never attach an external identity to an existing local account by email.
+        email_owner = db.scalar(select(User).where(User.email == userinfo["email"]))
+        if email_owner is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Account exists; sign in first and use the authenticated account-linking flow",
             )
-            db.add(user)
-        else:
-            user.oauth_subject = userinfo["sub"]
+        user = User(
+            email=userinfo["email"], oauth_issuer=issuer,
+            oauth_subject=userinfo["sub"], is_active=True,
+        )
+        db.add(user)
         db.commit()
         db.refresh(user)
     access_token, _ = create_access_token(str(user.id), user.role, settings)
@@ -1795,7 +1835,8 @@ Rules:
 - Validate `state` and `nonce`; Authlib stores them in `request.session` and checks them during the callback, which is why `SessionMiddleware` and a stable `SESSION_SECRET` are required.
 - Use PKCE for public clients. The authorization-code flow without PKCE is not enough for SPAs and mobile apps.
 - Validate the ID token signature, issuer, audience, expiry, and `email_verified`.
-- Link accounts by a verified provider subject (`sub`), not by email alone.
+- Identify a provider account by `(issuer, sub)`, not by email. Link an existing local account only after the user has authenticated to that account and explicitly confirmed linking.
+- Include both `oauth_router` and the MFA router separately in the application router. The OAuth callback uses a synchronous DB helper in a worker thread; do not execute blocking SQLAlchemy calls on the event loop.
 - Store provider tokens only if you need them; encrypt them at rest and scope them minimally.
 - Never accept a redirect URI from the request. Allowlist it in configuration.
 
