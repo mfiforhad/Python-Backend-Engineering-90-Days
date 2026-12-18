@@ -1896,6 +1896,20 @@ class ReauthenticateRequest(BaseModel):
 Endpoint in `app/api/v1/auth.py`:
 
 ```python
+from datetime import UTC, datetime
+
+from fastapi import HTTPException, Request
+from sqlalchemy import func, or_, select, update
+
+from app.api.deps import CurrentUser, DbSession, SettingsDep
+from app.core.exceptions import TooManyRequestsError, UnauthorizedError
+from app.core.security import verify_password
+from app.models.mfa import MfaRecoveryCode
+from app.models.user import User
+from app.services.audit import record_audit
+from app.services.totp import decrypt_totp_secret, matching_step
+
+
 @router.post("/reauthenticate")
 def reauthenticate(
     payload: ReauthenticateRequest,
