@@ -17,11 +17,12 @@ Functional:
 
 - Customer registration, login, MFA, and password reset.
 - Roles: `customer`, `staff`, `admin`.
-- Product catalog with SKU, price in integer cents, and active flag.
+- Product catalog with SKU, price in integer cents, active flag, and reusable categories (many-to-many).
 - Inventory per product, never negative.
 - Per-user cart with quantity limits.
 - Checkout creates an order, captures unit prices, decrements inventory, and records a payment intent in one transaction.
 - Order history and order detail for the owner; staff can view all.
+- Product reviews with a 1–5 rating, moderation state, one review per customer/product in the starter scope, and purchase verification before submission.
 - Admin-only product and inventory writes.
 - Idempotent checkout.
 - Audit rows for login, role change, price change, inventory change, and checkout.
@@ -50,7 +51,7 @@ Checkout is the critical transaction. Keep the payment call outside the database
 
 ## 4. Database and API design
 
-Schema: see [Chapter 03 Part I](../03-sql-and-database-design.md#part-i--design-an-e-commerce-schema) for `customers`, `addresses`, `products`, `inventory`, `orders`, `order_items`, and `payments`. This project adds `carts`, `cart_items` (M2.2) and `audit_events` (cross-cutting).
+Schema: see [Chapter 03 Part I](../03-sql-and-database-design.md#part-i--design-an-e-commerce-schema) for `customers`, `addresses`, `categories`, `product_categories`, `products`, `inventory`, `orders`, `order_items`, `payments`, and `reviews`. This project adds `carts`, `cart_items` (M2.2) and `audit_events` (cross-cutting).
 
 Routes:
 
@@ -74,6 +75,8 @@ Routes:
 ### M2.1 — Catalog and inventory
 
 - [ ] Products have unique SKUs and positive integer-cent prices.
+- [ ] Products can be assigned to multiple categories; duplicate product/category pairs are rejected.
+- [ ] Reviews enforce rating bounds, moderation states, and the one-review-per-customer/product rule; only published reviews appear publicly.
 - [ ] Inventory cannot go negative.
 - [ ] Only staff/admin can change price or stock.
 - [ ] A price change writes an audit row.
