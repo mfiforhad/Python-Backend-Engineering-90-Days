@@ -1900,16 +1900,6 @@ def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, u
         db.close()
 
 
-def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
-    db = factory()
-    try:
-        return link_or_create_user(db, settings, issuer, userinfo)
-    except Exception:
-        db.rollback()
-        raise
-    finally:
-        db.close()
-
 
 def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
     db = factory()
