@@ -2521,7 +2521,7 @@ CORS controls which **origins** may read responses. It does not stop a cross-sit
 
 ### C.8 Rate limiting, brute force, and DDoS
 
-The login limiter is a per-process sliding window:
+`FILE: app/core/rate_limit.py` — the local teaching implementation is a per-process sliding window:
 
 ```python
 from collections import defaultdict, deque
@@ -2547,7 +2547,13 @@ class InMemoryRateLimiter:
             return None
 ```
 
+In `app/api/v1/auth.py`, create one shared instance for login and MFA routes:
+
+```python
+from app.core.rate_limit import InMemoryRateLimiter
+
 login_limiter = InMemoryRateLimiter()
+```
 
 It returns `Retry-After` and a `429`. For multiple workers, use Redis (Chapter 10). DDoS protection belongs at the edge (CDN/WAF); application rate limits are for fairness and credential attacks, not volumetric floods.
 
