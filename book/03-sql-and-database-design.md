@@ -2050,8 +2050,9 @@ CREATE TABLE inventory (
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 
-A category is reusable across products, so the many-to-many join table has a composite primary key. The starter review rule allows one review per customer/product; the service should additionally verify a completed purchase before accepting a review. Only moderated `published` reviews belong in public catalog responses. Keep rejected/pending rows for moderation audit.
 ```
+
+A category is reusable across products, so the many-to-many join table has a composite primary key. The starter review rule allows one review per customer/product; the service should additionally verify a completed purchase before accepting a review. Only moderated `published` reviews belong in public catalog responses. Keep rejected/pending rows for moderation audit.
 
 Money is stored in integer cents. Floating point is not a currency type. The `CHECK (quantity >= 0)` is the last line of defense; the application still needs a conditional update so two buyers cannot both take the last unit.
 
@@ -2194,7 +2195,7 @@ END $$;
 COMMIT;
 ```
 
-If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing order ID is treated as a replay and does not decrement stock twice. Production code must persist an idempotency key and a hash of the normalized request, reject key/body mismatches with `409`, and verify the existing order belongs to the same caller. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
+If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing order ID is treated as a sequential replay and does not decrement stock twice. Two simultaneous submissions with the same order ID can both pass the initial existence check; the unique-key conflict aborts the second transaction (rolling its inventory update back). The application must catch that conflict after rollback, fetch the existing order, verify it belongs to the caller and has the same request hash, then return the stored result; mismatched requests return `409`. Production code must persist an idempotency key and a hash of the normalized request. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
 
 ### I.10 Report queries
 
