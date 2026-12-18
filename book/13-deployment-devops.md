@@ -4,11 +4,11 @@
 >
 > **Roadmap reference:** [Part 13 — Deployment and DevOps](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops)
 >
-> **Tier:** 🟢 Core + 🟡 Professional · **Time:** 14–18 hours · **Prerequisite chapters:** `02`, `02a`, `05`–`12`
+> **Tier:** 🟢 Core + 🟡 Professional · **Time:** 14–18 hours · **Core prerequisites:** `02`, `02a`, `05`–`09`, and the Core path of `12`. **Professional extension prerequisites:** `10`, `10a`, `11`, and the Professional testing labs in `12`.
 
 ## What you will build
 
-Chapter 12 made the code safe to change. This chapter makes it safe to **ship**. You will turn the Task API into a production-shaped deployment:
+The Core path uses the Task API from Chapters 05–09 and the Core testing practices from Chapter 12 to make a small service safe to **ship**. The Professional extension adds deployment for queues, real-time connections, and integrations from Chapters 10, 10a, and 11:
 
 1. **A production image** — a multi-stage Docker build with a lockfile, a non-root user, a health check, and no build tools in the runtime layer.
 2. **A deployable stack** — API, worker, PostgreSQL, Redis, and Nginx behind HTTPS, with health-gated startup and a one-shot migration job.
