@@ -1187,7 +1187,6 @@ def login(
     access_token, _ = create_access_token(str(user.id), user.role, settings)
     refresh_token = _store_refresh_token(db, user=user, settings=settings, request=request)
     record_audit(db, action="auth.login", outcome="success", user_id=user.id, request=request)
-    record_audit(db, action="auth.login", outcome="success_mfa", user_id=user.id, request=request)
     db.commit()
     _set_refresh_cookie(response, refresh_token, settings)
     return _token_response(user, access_token, settings)
@@ -1732,6 +1731,7 @@ from app.models.token import RefreshToken
 from app.models.user import User
 from app.schemas.auth import TokenResponse
 from app.schemas.mfa import MfaEnable, MfaVerify
+from app.services.audit import record_audit
 from app.services.totp import (
     decrypt_totp_secret,
     encrypt_totp_secret,
@@ -1875,6 +1875,7 @@ def verify(payload: MfaVerify, request: Request, response: Response, db: DbSessi
     access_token, expires_at = create_access_token(str(user.id), user.role, settings)
     refresh_token, refresh_jti, refresh_expires = create_refresh_token(str(user.id), settings)
     db.add(RefreshToken(user_id=user.id, jti=refresh_jti, token_hash=hash_token(refresh_token), family_id=refresh_jti, expires_at=refresh_expires, ip=request.client.host if request.client else None, user_agent=(request.headers.get("user-agent") or "")[:255] or None))
+    record_audit(db, action="auth.login", outcome="success_mfa", user_id=user.id, request=request)
     db.commit()
     _set_refresh_cookie(response, refresh_token, settings)
     return _token_response(user, access_token, settings)
@@ -2130,7 +2131,7 @@ def require_recent_reauthentication(
 ) -> User:
     authenticated_at = request.session.get("reauthenticated_at")
     now = int(datetime.now(UTC).timestamp())
-    if not isinstance(authenticated_at, int) or now - authenticated_at > 300:
+    if not isinstance(authenticated_at, int) or now < authenticated_at or now - authenticated_at > 300:
         raise HTTPException(status_code=403, detail="Recent re-authentication required")
     return current_user
 
