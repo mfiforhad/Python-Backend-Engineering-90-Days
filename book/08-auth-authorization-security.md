@@ -1592,7 +1592,7 @@ Generate a local development key (do not commit the output):
 python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-Add `totp_encryption_key: SecretStr` to `Settings`, loaded from `TOTP_ENCRYPTION_KEY`. The helper\x27s `v1.` prefix is an explicit format/key-version boundary; a production rotation adds a `v2` key and decrypts each envelope with the matching version before re-encrypting it.
+Add `totp_encryption_key: SecretStr` to `Settings`, loaded from `TOTP_ENCRYPTION_KEY`. The helper's `v1.` prefix is an explicit format/key-version boundary; a production rotation adds a `v2` key and decrypts each envelope with the matching version before re-encrypting it.
 
 `FILE: app/services/totp.py`
 
@@ -1816,7 +1816,7 @@ def enable(payload: MfaEnable, current_user: CurrentUser, db: DbSession, setting
 @router.post("/verify", response_model=TokenResponse)
 def verify(payload: MfaVerify, request: Request, response: Response, db: DbSession, settings: SettingsDep):
     ip = request.client.host if request.client else "unknown"
-    retry_after = mfa_limiter.hit(f"mfa:{ip}:{payload.mfa_token[-24:]}", settings.totp_rate_limit_per_minute, window_seconds=60)
+    retry_after = mfa_limiter.hit(f"mfa:ip:{ip}", settings.totp_rate_limit_per_minute * 3, window_seconds=60)
     if retry_after is not None:
         raise HTTPException(status_code=429, detail="Too many MFA attempts. Try again later.", headers={"Retry-After": str(retry_after)})
     claims = decode_token(payload.mfa_token, settings, "mfa")
@@ -1966,7 +1966,7 @@ from app.core.security import create_access_token, hash_password
 from app.models.user import User
 
 def configure_oauth(settings: Settings) -> OAuth:
-    if not all((settings.oauth_client_id, settings.oauth_client_secret, settings.oauth_discovery_url)):
+    if not all((settings.oauth_client_id, settings.oauth_client_secret, settings.oauth_discovery_url, settings.oauth_redirect_uri, settings.oauth_issuer)):
         raise RuntimeError("OIDC client settings are incomplete")
     client = OAuth()
     client.register(
@@ -2113,6 +2113,27 @@ def link_or_create_user_with_factory(
 The random password hash on a new OIDC-only account is not disclosed and cannot be used for password login. A user who later wants password login must use the normal password-setup flow. The unique constraint on (oauth_issuer, oauth_subject) remains the final concurrency guard.
 
 The `User` model must map nullable `totp_secret_ciphertext`, `oauth_issuer`, and `oauth_subject` fields, plus the composite OAuth unique constraint shown in the migration. `Settings` must expose `totp_encryption_key: SecretStr` and `oauth_issuer: str`. `Settings.oauth_issuer` must match the issuer from the trusted discovery document. The callback compares the validated ID-token issuer to that configured value before using the `(issuer, sub)` pair.
+
+The recent-reauthentication dependency must reject a missing, malformed, or expired session timestamp. The password re-authentication endpoint sets this timestamp only after verifying the password and, when MFA is enabled, successfully consuming a fresh MFA factor:
+
+```python
+def require_recent_reauthentication(
+    request: Request,
+    current_user: CurrentUser,
+) -> User:
+    authenticated_at = request.session.get("reauthenticated_at")
+    now = int(datetime.now(UTC).timestamp())
+    if not isinstance(authenticated_at, int) or now - authenticated_at > 300:
+        raise HTTPException(status_code=403, detail="Recent re-authentication required")
+    return current_user
+
+
+RecentReauthenticatedUser = Annotated[
+    User, Depends(require_recent_reauthentication)
+]
+```
+
+Clear the timestamp on logout and after a successful account link. Never set it merely because an access token was presented.
 
 Rules:
 
@@ -2503,7 +2524,16 @@ CORS controls which **origins** may read responses. It does not stop a cross-sit
 The login limiter is a per-process sliding window:
 
 ```python
+from collections import defaultdict, deque
+import threading
+import time
+
+
 class InMemoryRateLimiter:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
     def hit(self, key: str, limit: int, window_seconds: float) -> int | None:
         now = time.monotonic()
         cutoff = now - window_seconds
@@ -2516,6 +2546,8 @@ class InMemoryRateLimiter:
             hits.append(now)
             return None
 ```
+
+login_limiter = InMemoryRateLimiter()
 
 It returns `Retry-After` and a `429`. For multiple workers, use Redis (Chapter 10). DDoS protection belongs at the edge (CDN/WAF); application rate limits are for fairness and credential attacks, not volumetric floods.
 
