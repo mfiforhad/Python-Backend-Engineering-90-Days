@@ -1187,6 +1187,7 @@ def login(
     access_token, _ = create_access_token(str(user.id), user.role, settings)
     refresh_token = _store_refresh_token(db, user=user, settings=settings, request=request)
     record_audit(db, action="auth.login", outcome="success", user_id=user.id, request=request)
+    record_audit(db, action="auth.login", outcome="success_mfa", user_id=user.id, request=request)
     db.commit()
     _set_refresh_cookie(response, refresh_token, settings)
     return _token_response(user, access_token, settings)
@@ -1723,7 +1724,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import delete, func, or_, select, update
 
-from app.api.deps import CurrentUser, DbSession, SettingsDep
+from app.api.deps import DbSession, RecentReauthenticatedUser, SettingsDep
 from app.api.v1.auth import _set_refresh_cookie, _token_response, login_limiter
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, hash_token, verify_password
 from app.models.mfa import MfaChallenge, MfaRecoveryCode
@@ -1770,7 +1771,7 @@ def _consume_recovery_code(db: DbSession, user: User, code: str) -> bool:
 
 
 @router.post("/setup")
-def setup(current_user: CurrentUser, db: DbSession, settings: SettingsDep):
+def setup(current_user: RecentReauthenticatedUser, db: DbSession, settings: SettingsDep):
     if current_user.totp_enabled:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA already enabled")
     secret = new_secret()
@@ -1782,7 +1783,11 @@ def setup(current_user: CurrentUser, db: DbSession, settings: SettingsDep):
 
 
 @router.post("/enable")
-def enable(payload: MfaEnable, current_user: CurrentUser, db: DbSession, settings: SettingsDep):
+def enable(payload: MfaEnable, request: Request, current_user: RecentReauthenticatedUser, db: DbSession, settings: SettingsDep):
+    ip = request.client.host if request.client else "unknown"
+    retry_after = mfa_limiter.hit(f"mfa-enable:{ip}:{current_user.id}", settings.totp_rate_limit_per_minute, window_seconds=60)
+    if retry_after is not None:
+        raise HTTPException(status_code=429, detail="Too many MFA enrollment attempts.", headers={"Retry-After": str(retry_after)})
     secret = (
         decrypt_totp_secret(current_user.totp_secret_ciphertext, settings.totp_encryption_key)
         if current_user.totp_secret_ciphertext else None
@@ -1824,7 +1829,7 @@ def verify(payload: MfaVerify, request: Request, response: Response, db: DbSessi
     if user_retry_after is not None:
         raise HTTPException(status_code=429, detail="Too many MFA attempts. Try again later.", headers={"Retry-After": str(user_retry_after)})
     user = db.get(User, claims["sub"])
-    if user is None or not user.totp_enabled or not user.totp_secret_ciphertext:
+    if user is None or not user.is_active or not user.is_verified or not user.totp_enabled or not user.totp_secret_ciphertext:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA not enabled")
 
     secret = decrypt_totp_secret(user.totp_secret_ciphertext, settings.totp_encryption_key)
@@ -1865,6 +1870,8 @@ def verify(payload: MfaVerify, request: Request, response: Response, db: DbSessi
     if challenge_id is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA challenge expired or already used")
 
+    user.failed_login_count = 0
+    user.locked_until = None
     access_token, expires_at = create_access_token(str(user.id), user.role, settings)
     refresh_token, refresh_jti, refresh_expires = create_refresh_token(str(user.id), settings)
     db.add(RefreshToken(user_id=user.id, jti=refresh_jti, token_hash=hash_token(refresh_token), family_id=refresh_jti, expires_at=refresh_expires, ip=request.client.host if request.client else None, user_agent=(request.headers.get("user-agent") or "")[:255] or None))
