@@ -151,7 +151,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../archive/Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
-| Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟢 | — | Done (signed off) |
+| Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟡 | — | Done (signed off) |
 | Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../archive/Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
 | Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../archive/Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (V12 local proof complete 2026-12-18; CI runner `NOT YET RUN`) |
 | Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Draft** (written; container/CI/cloud steps `NOT YET RUN`) |
@@ -203,7 +203,7 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | P0 | [Hello API deployed](projects/P0-hello-api.md) | 02 | 🟢 |
 | P1 | [Task Management API](projects/P1-task-management-api.md) | 05–07, deployed in 13 | 🟢 |
 | P2 | [Secure E-commerce Backend](projects/P2-secure-ecommerce.md) | 03 Part I, 08, extended in 10–11 | 🟢 → 🟡 |
-| P3 | [Real-time chat](projects/P3-realtime-chat.md) | `10a` | 🟢 |
+| P3 | [Real-time chat](projects/P3-realtime-chat.md) | `10a` | 🟡 |
 | P4 | [Scalable multi-tenant SaaS backend](projects/P4-scalable-saas.md) | 15, 16, 20 | 🟡 |
 | P5 | [Order processing: modular monolith plus two extracted services](projects/P5-order-processing.md) | 18, 19, 20 | 🟡 |
 | X1 | Game day: break it, diagnose it, write the postmortem | 17 | 🟡 |
