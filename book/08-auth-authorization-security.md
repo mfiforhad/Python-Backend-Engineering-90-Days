@@ -291,11 +291,11 @@ email_links_base_url: str = "http://localhost:8000"
 totp_encryption_key: SecretStr
 totp_rate_limit_per_minute: int = 5
 session_secret: SecretStr
-oauth_client_id: str
-oauth_client_secret: SecretStr
-oauth_redirect_uri: AnyUrl
-oauth_discovery_url: AnyUrl
-oauth_issuer: str
+oauth_client_id: str | None = None
+oauth_client_secret: SecretStr | None = None
+oauth_redirect_uri: AnyUrl | None = None
+oauth_discovery_url: AnyUrl | None = None
+oauth_issuer: str | None = None
 ```
 
 The production guard from Chapter 07 should also reject `secure_cookies=False` when `environment == "production"`.
@@ -308,7 +308,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Index, Integer, String, func, text
+from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -322,7 +322,10 @@ if TYPE_CHECKING:
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (Index("uq_users_email_lower", text("lower(email)"), unique=True),)
+    __table_args__ = (
+        Index("uq_users_email_lower", text("lower(email)"), unique=True),
+        UniqueConstraint("oauth_issuer", "oauth_subject", name="uq_users_oauth_identity"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
@@ -340,6 +343,11 @@ class User(Base):
         Integer, default=0, server_default=text("0"), nullable=False
     )
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    totp_secret_ciphertext: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    totp_last_used_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    oauth_issuer: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    oauth_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
     tasks: Mapped[list["Task"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
@@ -1576,7 +1584,7 @@ def downgrade() -> None:
 
 Add the matching mapped attributes to `User` (`totp_secret_ciphertext`, `totp_enabled`, `totp_last_used_step`) and `MfaRecoveryCode` and `MfaChallenge` models for the new tables. The challenge table makes the short-lived MFA token one-use as well as making each TOTP step/recovery code one-use.
 
-The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. This lab encrypts the seed before persistence with AES-256-GCM and stores a versioned `v1` envelope containing nonce+ciphertext. Generate a random 32-byte key for local practice, Base64URL-encode it into `TOTP_ENCRYPTION_KEY_V1`, and keep it outside the database. Production should use envelope encryption (a data-encryption key protected by KMS), restrict decrypt permission to the auth service, maintain a key-version registry, rotate keys, and re-encrypt existing values. The KMS integration is a design step, not a verified live integration. Never log the seed, key, ciphertext, or provisioning URI.
+The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. This lab encrypts the seed before persistence with AES-256-GCM and stores a versioned `v1` envelope containing nonce+ciphertext. Generate a random 32-byte key for local practice, Base64URL-encode it into `TOTP_ENCRYPTION_KEY`, and keep it outside the database. Production should use envelope encryption (a data-encryption key protected by KMS), restrict decrypt permission to the auth service, maintain a key-version registry, rotate keys, and re-encrypt existing values. The KMS integration is a design step, not a verified live integration. Never log the seed, key, ciphertext, or provisioning URI.
 
 Generate a local development key (do not commit the output):
 
@@ -1900,7 +1908,7 @@ uv add authlib itsdangerous
 Add these fields to `Settings`:
 
 ```dotenv
-TOTP_ENCRYPTION_KEY_V1=BASE64URL_ENCODED_32_BYTE_RANDOM_KEY
+TOTP_ENCRYPTION_KEY=BASE64URL_ENCODED_32_BYTE_RANDOM_KEY
 SESSION_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 OAUTH_CLIENT_ID=
 OAUTH_CLIENT_SECRET=
@@ -1941,9 +1949,21 @@ Routes and account linking:
 Register the provider in the application factory so secrets come from the same validated Settings object used by the rest of the app:
 
 ```python
+from datetime import UTC, datetime
+
 from authlib.integrations.starlette_client import OAuth
+from fastapi import APIRouter, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser, RecentReauthenticatedUser, SettingsDep
+from app.core.config import Settings
+from app.core.security import create_access_token, hash_password
+from app.models.user import User
 
 def configure_oauth(settings: Settings) -> OAuth:
+    if not all((settings.oauth_client_id, settings.oauth_client_secret, settings.oauth_discovery_url)):
+        raise RuntimeError("OIDC client settings are incomplete")
     client = OAuth()
     client.register(
         name="provider",
@@ -1961,7 +1981,7 @@ oauth_router = APIRouter(prefix="/api/v1/auth/oauth", tags=["auth", "oauth"])
 @oauth_router.get("/login")
 async def oauth_login(request: Request):
     return await request.app.state.oauth.provider.authorize_redirect(
-        request, request.app.state.settings.oauth_redirect_uri
+        request, str(request.app.state.settings.oauth_redirect_uri)
     )
 
 
@@ -1975,7 +1995,7 @@ async def oauth_link_start(
     request.session["oauth_link_user_id"] = str(current_user.id)
     request.session["oauth_link_started_at"] = int(datetime.now(UTC).timestamp())
     return await request.app.state.oauth.provider.authorize_redirect(
-        request, request.app.state.settings.oauth_redirect_uri
+        request, str(request.app.state.settings.oauth_redirect_uri)
     )
 
 
@@ -2010,6 +2030,8 @@ async def oauth_callback(request: Request, settings: SettingsDep):
 Implement the helper in a synchronous service module:
 
 ```python
+import secrets
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
