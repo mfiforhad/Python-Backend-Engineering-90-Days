@@ -1649,6 +1649,40 @@ class MfaChallengeResponse(BaseModel):
     expires_in: int = 300
 ```
 
+Create `app/models/mfa.py`:
+
+```python
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class MfaRecoveryCode(Base):
+    __tablename__ = "mfa_recovery_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    code_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MfaChallenge(Base):
+    __tablename__ = "mfa_challenges"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_jti: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+```
+
+The matching `User` fields are nullable `totp_secret_ciphertext`, non-null `totp_enabled` defaulting to false, and nullable `totp_last_used_step`.
+
 Minimal endpoints:
 
 `FILE: app/api/routes/mfa.py`
@@ -1656,11 +1690,15 @@ Minimal endpoints:
 ```python
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import delete, func, or_, select, update
 
 from app.api.deps import CurrentUser, DbSession, SettingsDep
+from app.core.rate_limit import SlidingWindowLimiter
+from app.core.errors import TooManyRequestsError
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, hash_token, verify_password
+from app.api.v1.auth import _set_refresh_cookie, _token_response
+from app.schemas.auth import TokenResponse
 from app.models.mfa import MfaChallenge, MfaRecoveryCode
 from app.models.token import RefreshToken
 from app.models.user import User
