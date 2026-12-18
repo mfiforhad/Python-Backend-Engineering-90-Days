@@ -645,39 +645,39 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Create remediation branch from audited main commit.
 
 ### 25b — P0: security and data correctness
-- [ ] Chapter 08: atomic TOTP step consumption; zero-row update rejects replay.
-- [ ] Chapter 08: atomic recovery-code consumption; concurrent replay regression tests.
-- [ ] Chapter 08: clarify SecretStr is masking, not persistence encryption; show appropriate at-rest encryption boundary.
-- [ ] Chapter 08: OAuth identity keyed by (issuer, subject); no silent email-only linking; explicit linking flow and tests.
-- [ ] Chapter 08: correct OAuth router prefix and avoid blocking sync DB work inside async callback.
-- [ ] Chapter 03: checkout transaction rejects/rolls back if stock reservation fails; order/payment cannot commit without stock.
+- [x] Chapter 08: atomic TOTP step consumption example; app regression tests still open.
+- [x] Chapter 08: atomic recovery-code consumption example; concurrent regression tests still open.
+- [x] Chapter 08: clarify SecretStr masking and add AES-GCM encrypted TOTP column example; KMS/key-rotation integration remains open.
+- [x] Chapter 08: use (issuer, subject) and reject implicit email linking; complete authenticated linking endpoint and tests remain open.
+- [x] Chapter 08: separate OAuth router and move sync Session lifecycle into worker thread; app wiring/tests remain open.
+- [x] Chapter 03: transaction-gated PL/pgSQL checkout example raises and rolls back on failed reservation.
 - [ ] Chapter 03: concurrency/idempotency/payment failure tests for checkout.
-- [ ] Chapter 03/P2: add categories and reviews or record explicit change to curriculum contract.
+- [x] Chapter 03/P2: add categories, product_categories, reviews, constraints, and P2 spec alignment.
 
 ### 25c — P1: sequence, consistency, production guidance
 - [ ] Reconcile Chapter 12/14 prerequisites with advertised Core route; split Core and Professional extensions where appropriate.
-- [ ] Align Chapter 10a/P3 tier metadata.
-- [ ] Unify Task API status values across Chapters 03/05/06 and executable contracts.
+- [x] Align Chapter 10a/P3 to Professional; project catalog includes P4/P5 and mini-project status reconciliation.
+- [x] Align TaskStatus values and SQLAlchemy enum/check mapping across Chapters 03/05/06; app integration tests remain open.
 - [ ] Fix Chapter 00 Windows next-step navigation.
-- [ ] Synchronize project catalog statuses/IDs across book index and project catalog; correct P3 stale status references.
-- [ ] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS termination, pinning, port, and idempotency-key wording.
-- [ ] Correct Chapter 18 Money-object versus SQL-injection explanation.
-- [ ] Make Chapter 10 Redis limiter increment/expiry atomic; explain fallback semantics and fail-open/fail-closed.
-- [ ] Correct Chapter 13 rollback and migration workflow claims.
+- [x] Synchronize P3–P5 and M2/M5/M6/M7 project catalog entries with book index.
+- [x] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS, pinning, port, and idempotency wording.
+- [x] Correct Chapter 18 Money/domain invariants versus SQL injection explanation.
+- [x] Use Lua for atomic Redis INCR/EXPIRE; explain process-local fallback and per-route fail-open/fail-closed.
+- [x] Clarify rollback is platform/operator action; smoke failure alone does not roll back.
 
 ### 25d — P2: learner experience and repository quality
 - [ ] Split oversized chapters using the existing ~9k-word threshold, preserving stable IDs/anchors and navigation.
 - [ ] Audit workload estimates, tier, prerequisites, outcomes, checkpoints, and next steps for every chapter.
-- [ ] Populate sqlalchemy-lab/README.md with setup/run/verify/teardown/troubleshooting.
-- [ ] Add .gitattributes with line-ending policy aligned to Chapter 02a.
+- [x] Populate sqlalchemy-lab/README.md with setup/run/verify/teardown/troubleshooting.
+- [x] Add .gitattributes with line-ending policy aligned to Chapter 02a.
 - [ ] Confirm intended license with repository owner before adding a license file.
-- [ ] Add documentation CI: local links/anchors, Markdown structure, revision TSVs, catalog/status consistency.
+- [x] Add documentation validation script and CI workflow for local links/anchors, Markdown structure, and revision TSV IDs; catalog/status consistency check still open.
 - [ ] Document branch-protection recommendation; settings change is not part of a file-only commit.
 
 ### 25e — Verification and delivery
-- [ ] Run affected Python/SQL tests, including concurrent MFA and inventory tests.
+- [ ] Run affected Python/SQL tests, including concurrent MFA and inventory tests; no app or PostgreSQL regression suite has been run on this branch.
 - [ ] Validate changed SQL on PostgreSQL 19 and examples against stated Python/dependency versions.
-- [ ] Run Markdown/link/anchor/deck checks and YAML validation.
+- [ ] Run Markdown/link/anchor/deck checks and YAML validation; new CI workflow is awaiting first run.
 - [ ] Run local lint/type/test/Alembic checks and GitHub Actions; record actual evidence.
 - [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
 - [ ] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md.
