@@ -64,7 +64,7 @@ All commands in this guide are provided for:
 ## Production Considerations
 - **TLS is mandatory:** Even internal traffic crosses networks you don't control.
 - **Idempotency is crucial:** Operations whose side effects must not repeat (for example payment creation) need idempotency handling when clients retry. Not every mutation requires a key; define the retry contract per operation.
-- **CORS is for browsers:** Servers must enforce it; relying on it for security is a common mistake.
+- **CORS is for browsers:** The browser enforces the cross-origin response policy using headers configured by the server. It is not authentication or authorization; non-browser clients are not constrained by CORS.
 - **CDN Behavior:** DNS responses change based on location; never assume static IP mapping for production endpoints.
 
 ## Security Notes
@@ -485,7 +485,7 @@ Answer with the book closed.
 - **DNS caching:** Production systems should respect TTL but also have fallback resolvers.
 - **TLS termination:** TLS commonly terminates at a load balancer/reverse proxy, but end-to-end TLS or application-server termination may be appropriate depending on the trust boundary.
 - **IPv6 readiness:** Ensure services bind to `::` or both `0.0.0.0` and `::` for dual-stack.
-- **Port exposure:** Only expose necessary ports. Expose only necessary ports; changing a port number is not a security control. Restrict internal services with network policy/firewall rules and authentication.
+- **Port exposure:** Expose only necessary ports. Changing a port number is not a security control; restrict internal services with network policy/firewall rules and authentication.
 
 ## Security Notes (Part A)
 
