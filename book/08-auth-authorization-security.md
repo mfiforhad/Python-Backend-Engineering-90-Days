@@ -286,6 +286,14 @@ smtp_host: str | None = None
 smtp_port: int = 1025
 smtp_from: str = "no-reply@taskapi.local"
 email_links_base_url: str = "http://localhost:8000"
+totp_encryption_key: SecretStr
+totp_rate_limit_per_minute: int = 5
+session_secret: SecretStr
+oauth_client_id: str
+oauth_client_secret: SecretStr
+oauth_redirect_uri: AnyUrl
+oauth_discovery_url: AnyUrl
+oauth_issuer: str
 ```
 
 The production guard from Chapter 07 should also reject `secure_cookies=False` when `environment == "production"`.
@@ -532,6 +540,12 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+class MfaChallengeResponse(BaseModel):
+    mfa_required: bool = True
+    mfa_token: str
+    expires_in: int = 300
 
 
 class TokenResponse(BaseModel):
