@@ -63,7 +63,7 @@ All commands in this guide are provided for:
 
 ## Production Considerations
 - **TLS is mandatory:** Even internal traffic crosses networks you don't control.
-- **Idempotency is crucial:** Unsafe operations (POST) without idempotency keys cause duplicate billing or data corruption upon network retries.
+- **Idempotency is crucial:** Operations whose side effects must not repeat (for example payment creation) need idempotency handling when clients retry. Not every mutation requires a key; define the retry contract per operation.
 - **CORS is for browsers:** Servers must enforce it; relying on it for security is a common mistake.
 - **CDN Behavior:** DNS responses change based on location; never assume static IP mapping for production endpoints.
 
@@ -483,13 +483,13 @@ Answer with the book closed.
 ## Production Considerations (Part A)
 
 - **DNS caching:** Production systems should respect TTL but also have fallback resolvers.
-- **TLS termination:** Offload TLS at the load balancer/reverse proxy; don't terminate at the application server.
+- **TLS termination:** TLS commonly terminates at a load balancer/reverse proxy, but end-to-end TLS or application-server termination may be appropriate depending on the trust boundary.
 - **IPv6 readiness:** Ensure services bind to `::` or both `0.0.0.0` and `::` for dual-stack.
-- **Port exposure:** Only expose necessary ports. Use non-standard ports for internal services behind firewalls.
+- **Port exposure:** Only expose necessary ports. Expose only necessary ports; changing a port number is not a security control. Restrict internal services with network policy/firewall rules and authentication.
 
 ## Security Notes (Part A)
 
-- **DNS spoofing:** Use DNSSEC and DoH/DoT where possible.
+- **DNS spoofing:** DNSSEC authenticates DNS data and helps detect forged DNS answers. DoH/DoT encrypt the client-to-resolver transport; they solve different problems and neither replaces TLS certificate validation.
 - **Certificate validation:** Never disable TLS verification in production (`curl -k` is for debugging only).
 - **HTTP headers:** Strip server version headers (`Server: nginx/1.18`) to reduce fingerprinting.
 - **Fragment leakage:** Never put tokens or sensitive data in URL fragments.
@@ -1024,11 +1024,11 @@ Start with polling if updates are infrequent. Use SSE for one-way streams over H
 - **Connection reuse:** Use HTTP/2 or keep-alive to avoid repeated TLS handshakes.
 - **Timeouts:** Configure client timeouts (`--max-time`) to prevent hanging requests.
 - **Redirect loops:** Limit max redirects (`--max-redirs`) to prevent infinite loops.
-- **Idempotency keys:** Generate and store idempotency keys for all mutating operations.
+- **Idempotency keys:** Use idempotency keys for retryable operations whose duplicate side effects would be harmful, such as payment or order creation; define key scope, request-hash matching, retention, and replay behavior.
 
 ## Security Notes (Part B)
 
-- **HTTP vs HTTPS:** Never use plain HTTP in production; HSTS and certificate pinning recommended.
+- **HTTP vs HTTPS:** Never use plain HTTP in production; Use HSTS after HTTPS is correctly deployed. Avoid general-purpose certificate pinning for ordinary web clients unless you have a carefully managed rotation and recovery strategy.
 - **Cookie security:** Set `Secure`, `HttpOnly`, and `SameSite=Strict/Lax` on all auth cookies.
 - **CORS:** Restrict `Access-Control-Allow-Origin` to specific origins; never use `*` with credentials.
 - **Proxies:** Validate `X-Forwarded-For` only from trusted proxies to prevent IP spoofing.
