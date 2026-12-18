@@ -2067,7 +2067,10 @@ CREATE TABLE orders (
   shipping_address_id  uuid NOT NULL REFERENCES addresses(id),
   status               order_status NOT NULL DEFAULT 'pending',
   currency             char(3) NOT NULL DEFAULT 'USD',
-  placed_at            timestamptz NOT NULL DEFAULT now()
+  idempotency_key      text NOT NULL,
+  request_hash         text NOT NULL,
+  placed_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (customer_id, idempotency_key)
 );
 
 CREATE TABLE order_items (
@@ -2158,13 +2161,19 @@ BEGIN;
 DO $$
 DECLARE
     reserved_product uuid;
+    existing_request_hash text;
 BEGIN
-    -- An existing order ID is a replay: do not reserve or deduct stock again.
-    IF EXISTS (
-        SELECT 1 FROM orders
-        WHERE id = '00000000-0000-0000-0000-000000000201'
-    ) THEN
-        RAISE NOTICE 'order already exists; idempotent replay';
+    -- The unique (customer_id, idempotency_key) constraint arbitrates races.
+    SELECT request_hash INTO existing_request_hash
+    FROM orders
+    WHERE customer_id = '00000000-0000-0000-0000-000000000001'
+      AND idempotency_key = 'checkout-ada-001';
+
+    IF FOUND THEN
+        IF existing_request_hash <> 'sha256:example-normalized-request-hash' THEN
+            RAISE EXCEPTION 'idempotency key reused with a different request body';
+        END IF;
+        RAISE NOTICE 'matching idempotent replay; return the stored order';
     ELSE
         -- UPDATE locks the inventory row and succeeds only when stock exists.
         UPDATE inventory
@@ -2177,10 +2186,11 @@ BEGIN
             RAISE EXCEPTION 'insufficient inventory; checkout rolled back';
         END IF;
 
-        INSERT INTO orders (id, customer_id, shipping_address_id, status)
+        INSERT INTO orders (id, customer_id, shipping_address_id, status, idempotency_key, request_hash)
         VALUES ('00000000-0000-0000-0000-000000000201',
                 '00000000-0000-0000-0000-000000000001',
-                '00000000-0000-0000-0000-000000000101', 'paid');
+                '00000000-0000-0000-0000-000000000101', 'pending',
+                'checkout-ada-001', 'sha256:example-normalized-request-hash');
 
         INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
         VALUES ('00000000-0000-0000-0000-000000000201', reserved_product, 2, 1999);
@@ -2188,14 +2198,14 @@ BEGIN
         INSERT INTO payments (id, order_id, provider, provider_ref, amount_cents, status)
         VALUES ('00000000-0000-0000-0000-000000000401',
                 '00000000-0000-0000-0000-000000000201',
-                'stub', 'stub-000000000201', 3998, 'captured');
+                'stub', 'stub-000000000201', 3998, 'authorized');
     END IF;
 END $$;
 
 COMMIT;
 ```
 
-If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing order ID is treated as a sequential replay and does not decrement stock twice. Two simultaneous submissions with the same order ID can both pass the initial existence check; the unique-key conflict aborts the second transaction (rolling its inventory update back). The application must catch that conflict after rollback, fetch the existing order, verify it belongs to the caller and has the same request hash, then return the stored result; mismatched requests return `409`. Production code must persist an idempotency key and a hash of the normalized request. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
+If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing order ID is treated as a sequential replay and does not decrement stock twice. Two simultaneous submissions with the same order ID can both pass the initial existence check; the unique-key conflict aborts the second transaction (rolling its inventory update back). The application must catch that conflict after rollback, fetch by `(customer_id, idempotency_key)`, compare the stored hash of the normalized request, and return the stored result; mismatched requests return `409`. The unique constraint on `(customer_id, idempotency_key)` is the concurrency gate; production must persist both the key and normalized-request hash before returning success. The order is pending and the payment is only authorized in this local transaction. Do not mark an order paid or a payment captured until a verified provider response/webhook confirms capture; process that event idempotently in a separate transaction and reconcile provider state. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
 
 ### I.10 Report queries
 
