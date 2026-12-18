@@ -272,6 +272,8 @@ Authentication needs more than a route: it needs columns on `users`, two token t
 
 ```python
 # app/core/config.py (authentication additions)
+from pydantic import AnyUrl, SecretStr
+
 jwt_issuer: str = "task-api"
 jwt_audience: str = "task-api-users"
 access_token_minutes: int = 15
@@ -1102,6 +1104,11 @@ The verification token is single-use. Sending it twice returns `400` with a prob
 On success, login returns a short-lived **access token** and sets a **refresh token** in an `HttpOnly` cookie:
 
 ```python
+from app.models.mfa import MfaChallenge
+from app.schemas.auth import MfaChallengeResponse
+from app.core.security import create_mfa_challenge
+
+
 @router.post("/login", response_model=TokenResponse | MfaChallengeResponse)
 def login(
     payload: LoginRequest,
@@ -1109,7 +1116,7 @@ def login(
     response: Response,
     db: DbSession,
     settings: SettingsDep,
-) -> TokenResponse:
+) -> TokenResponse | MfaChallengeResponse:
     email = str(payload.email)
     ip = request.client.host if request.client else "unknown"
     retry_after = login_limiter.hit(
@@ -1662,10 +1669,6 @@ class MfaEnable(BaseModel):
     code: str = Field(min_length=6, max_length=6)
 
 
-class MfaChallengeResponse(BaseModel):
-    mfa_required: bool = True
-    mfa_token: str
-    expires_in: int = 300
 ```
 
 Create `app/models/mfa.py`:
@@ -1714,12 +1717,8 @@ from sqlalchemy import delete, func, or_, select, update
 
 from app.api.deps import CurrentUser, DbSession, SettingsDep
 from app.api.v1.auth import _set_refresh_cookie, _token_response, login_limiter
-from app.schemas.auth import TokenResponse
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, hash_token, verify_password
-from app.api.v1.auth import _set_refresh_cookie, _token_response
-from app.schemas.auth import TokenResponse
 from app.models.mfa import MfaChallenge, MfaRecoveryCode
-from app.models.mfa import MfaChallenge
 from app.models.token import RefreshToken
 from app.models.user import User
 from app.schemas.mfa import MfaEnable, MfaVerify
@@ -1901,8 +1900,8 @@ uv add authlib itsdangerous
 Add these fields to `Settings`:
 
 ```dotenv
-TOTP_ENCRYPTION_KEY=BASE64URL_ENCODED_32_BYTE_RANDOM_KEY
-SESSION_SECRET=change-me-to-32-random-bytes
+TOTP_ENCRYPTION_KEY_V1=BASE64URL_ENCODED_32_BYTE_RANDOM_KEY
+SESSION_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 OAUTH_CLIENT_ID=
 OAUTH_CLIENT_SECRET=
 OAUTH_REDIRECT_URI=http://localhost:8000/api/v1/auth/oauth/callback
@@ -1918,8 +1917,9 @@ from starlette.middleware.sessions import SessionMiddleware
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret.get_secret_value(),
-    https_only=True,  # set False only for local http testing
+    https_only=settings.secure_cookies,  # False only for local HTTP
     same_site="lax",
+    max_age=300,
 )
 ```
 
