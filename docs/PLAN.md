@@ -496,39 +496,39 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [x] Create audit/remediation-2026-12-18 from the audited main commit; keep main untouched.
 
 ### 25b — P0: correctness and security
-- [ ] Chapter 08: make TOTP step consumption atomic with a conditional database update; reject if no row is updated/returned.
-- [ ] Chapter 08: consume recovery codes atomically (used_at IS NULL condition plus RETURNING); add concurrent replay tests.
-- [ ] Chapter 08: distinguish SecretStr display masking from encryption at rest; teach actual encryption for persisted TOTP secrets and key lifecycle without claiming a KMS integration was run.
-- [ ] Chapter 08: remove silent OAuth account linking by email; use (issuer, subject) identity and an explicit authenticated account-linking flow; test unverified email and cross-issuer cases.
-- [ ] Chapter 08: fix OAuth route mounting so the router prefix is not duplicated; align sync database access with the async callback.
-- [ ] Chapter 03: make checkout fail atomically when inventory reservation affects zero rows; no order/payment may commit on insufficient stock.
+- [x] Chapter 08: document atomic TOTP step consumption with a conditional database update; executable app regression tests remain open.
+- [x] Chapter 08: document atomic recovery-code consumption (`used_at IS NULL` plus `RETURNING`); concurrent regression tests remain open.
+- [x] Chapter 08: distinguish SecretStr masking from encryption; add an AES-GCM encrypted-column example and KMS/key-rotation boundary. KMS integration and executable tests remain open.
+- [x] Chapter 08: remove silent email linking; use `(issuer, subject)` and return a conflict requiring authenticated account linking. A complete link endpoint and provider integration tests remain open.
+- [x] Chapter 08: separate OAuth router prefix and move sync Session creation/use/close into a worker thread. App wiring and executable callback tests remain open.
+- [x] Chapter 03: replace the unsafe CTE example with a transaction-gated PL/pgSQL checkout example that raises on failed reservation.
 - [ ] Chapter 03: add transaction/concurrency tests for insufficient stock, last-unit contention, idempotent checkout, failed payment, duplicate webhook, and successful reservation.
 - [ ] Chapter 03/P2: add categories and reviews to the schema/spec, or explicitly revise the curriculum contract with an auditable decision.
 
 ### 25c — P1: sequence and cross-chapter contracts
 - [ ] Reconcile the Core route with Chapter 12/14 prerequisites. Prefer Core sections plus Professional extensions where that preserves the learner path; do not merely delete valid prerequisites.
-- [ ] Align Chapter 10a and P3 tier labels across chapter, book index, and project catalog.
-- [ ] Define one canonical Task API status contract and synchronize Chapters 03, 05, and 06, database constraints, SQLAlchemy, API schemas, examples, and tests.
+- [x] Align Chapter 10a/P3 to Professional tier in the book index; project catalog updated with P4/P5 and M2/M5/M6/M7 statuses.
+- [x] Align the four status values across Chapters 03, 05, and 06, including SQLAlchemy enum/check mapping. App integration/regression tests remain open.
 - [ ] Correct Chapter 00 next-chapter order for Windows learners: 00 → 01 → 02 → 02a → 03.
-- [ ] Reconcile book index and project catalog for P4/P5 and M2/M5/M6; update P3 stale chapter-status claims.
-- [ ] Correct Chapter 01 CORS enforcement, DNSSEC versus DoH/DoT, TLS termination, certificate-pinning, non-standard-port, and idempotency-key wording.
-- [ ] Correct Chapter 18 distinction between Money invariants and SQL injection prevention.
-- [ ] Correct Chapter 10 Redis rate-limiter atomicity/expiry; explain fail-open/fail-closed and loss of global enforcement with process-local fallback.
-- [ ] Correct Chapter 13 release-workflow rollback claim and make migration-job wiring explicit.
+- [x] Reconcile book index/project catalog for P3–P5 and M2/M5/M6/M7 status claims.
+- [x] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS termination, port, certificate-pinning, and idempotency-key wording.
+- [x] Correct Chapter 18 Money/domain-invariant versus SQL-injection explanation.
+- [x] Replace split `INCR`/`EXPIRE` with a Lua example and document per-endpoint fail-open/fail-closed semantics and process-local fallback limitations.
+- [x] Correct Chapter 13 rollback claims; the migration pre-deploy command was already shown, and the smoke-failure step is now explicitly not described as an automatic rollback.
 
 ### 25d — P2: learner experience and repository hygiene
 - [ ] Split oversized chapters according to the existing ~9,000-word threshold, by topic relevance and with stable links; prioritize 02, 08, 11, 03, 06, 01, and 12.
 - [ ] Audit time estimates, tiers, prerequisites, outcomes, checkpoints, and next steps for every chapter; do not invent workload estimates without review.
-- [ ] Add setup/run/verify/teardown/troubleshooting instructions to sqlalchemy-lab/README.md.
-- [ ] Add .gitattributes consistent with Chapter 02a line-ending guidance.
+- [x] Add setup/run/verify/teardown/troubleshooting instructions to sqlalchemy-lab/README.md.
+- [x] Add root `.gitattributes` line-ending policy.
 - [ ] Add a license only after confirming intended reuse terms with the repository owner; do not choose one by assumption.
-- [ ] Add repository-wide documentation CI for local links/anchors, Markdown structure, revision-deck consistency, and project/status catalog consistency.
+- [x] Add a repository-wide documentation validation script and GitHub Actions workflow for links/anchors, Markdown structure, and revision TSV IDs. Catalog/status consistency validation remains a follow-up.
 - [ ] Review main branch protection as a repository-owner setting; do not claim it was enabled by a content commit.
 
 ### 25e — Verification and sign-off
 - [ ] Run SQLAlchemy lab and affected tests; add regression/concurrency tests for corrected examples.
 - [ ] Validate changed SQL against PostgreSQL 19 and changed Python snippets against stated runtime/dependency versions where runnable.
-- [ ] Run Markdown links/anchors, deck/card-count, structural, YAML, Ruff, mypy, pytest, and Alembic checks where applicable.
+- [ ] Run Markdown links/anchors, deck/card-count, structural, YAML, Ruff, mypy, pytest, and Alembic checks where applicable; the new docs workflow has not yet run on this branch.
 - [ ] Re-run GitHub Actions and record actual run URL/result; local YAML validation is not CI proof.
 - [ ] Follow the Core/Professional route as a new learner and verify prerequisites/links.
 - [ ] Keep Docker/cloud/KMS/MinIO/multi-node/backup/cluster/browser/PowerShell checks NOT YET RUN until actually executed; record environment blockers separately from content defects.
