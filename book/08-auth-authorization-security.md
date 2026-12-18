@@ -1631,12 +1631,16 @@ Request schema:
 `FILE: app/schemas/mfa.py`
 
 ```python
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MfaVerify(BaseModel):
-    mfa_token: str
-    code: str
+    mfa_token: str = Field(min_length=20, max_length=4096)
+    code: str = Field(min_length=6, max_length=64)
+
+
+class MfaEnable(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
 
 
 class MfaChallengeResponse(BaseModel):
@@ -1656,11 +1660,11 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, func, or_, select, update
 
 from app.api.deps import CurrentUser, DbSession, SettingsDep
-from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
+from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, hash_token, verify_password
 from app.models.mfa import MfaChallenge, MfaRecoveryCode
 from app.models.token import RefreshToken
 from app.models.user import User
-from app.schemas.mfa import MfaVerify
+from app.schemas.mfa import MfaEnable, MfaVerify
 from app.services.totp import (
     decrypt_totp_secret,
     encrypt_totp_secret,
@@ -1671,6 +1675,7 @@ from app.services.totp import (
 )
 
 router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
+mfa_limiter = SlidingWindowLimiter()  # use the shared Redis limiter when running multiple workers
 
 
 def _consume_recovery_code(db: DbSession, user: User, code: str) -> bool:
@@ -1711,12 +1716,12 @@ def setup(current_user: CurrentUser, db: DbSession, settings: SettingsDep):
 
 
 @router.post("/enable")
-def enable(code: str, current_user: CurrentUser, db: DbSession, settings: SettingsDep):
+def enable(payload: MfaEnable, current_user: CurrentUser, db: DbSession, settings: SettingsDep):
     secret = (
         decrypt_totp_secret(current_user.totp_secret_ciphertext, settings.totp_encryption_key)
         if current_user.totp_secret_ciphertext else None
     )
-    step = matching_step(secret, code) if secret else None
+    step = matching_step(secret, payload.code) if secret else None
     if step is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
     # Enrollment consumes the first step too; use the same atomic compare-and-set.
@@ -1742,8 +1747,12 @@ def enable(code: str, current_user: CurrentUser, db: DbSession, settings: Settin
     return {"enabled": True, "recovery_codes": raw_codes}
 
 
-@router.post("/verify")
-def verify(payload: MfaVerify, db: DbSession, settings: SettingsDep):
+@router.post("/verify", response_model=TokenResponse)
+def verify(payload: MfaVerify, request: Request, response: Response, db: DbSession, settings: SettingsDep):
+    ip = request.client.host if request.client else "unknown"
+    retry_after = mfa_limiter.hit(f"mfa:{ip}:{payload.mfa_token[-24:]}", settings.totp_rate_limit_per_minute, window_seconds=60)
+    if retry_after is not None:
+        raise TooManyRequestsError("Too many MFA attempts. Try again later.", headers={"Retry-After": str(retry_after)})
     claims = decode_token(payload.mfa_token, settings, "mfa")
     user = db.get(User, claims["sub"])
     if user is None or not user.totp_enabled or not user.totp_secret_ciphertext:
@@ -1788,15 +1797,11 @@ def verify(payload: MfaVerify, db: DbSession, settings: SettingsDep):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA challenge expired or already used")
 
     access_token, expires_at = create_access_token(str(user.id), user.role, settings)
-    refresh_token, refresh_hash, refresh_expires = create_refresh_token(str(user.id), settings)
-    db.add(RefreshToken(user_id=user.id, token_hash=refresh_hash, expires_at=refresh_expires))
+    refresh_token, refresh_jti, refresh_expires = create_refresh_token(str(user.id), settings)
+    db.add(RefreshToken(user_id=user.id, jti=refresh_jti, token_hash=hash_token(refresh_token), family_id=refresh_jti, expires_at=refresh_expires, ip=request.client.host if request.client else None, user_agent=(request.headers.get("user-agent") or "")[:255] or None))
     db.commit()
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "expires_in": int((expires_at - datetime.now(UTC)).total_seconds()),
-        "refresh_token": refresh_token,
-    }
+    _set_refresh_cookie(response, refresh_token, settings)
+    return _token_response(user, access_token, settings)
 ```
 
 Login flow:
