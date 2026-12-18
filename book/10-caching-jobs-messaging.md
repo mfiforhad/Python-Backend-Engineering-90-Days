@@ -1302,8 +1302,15 @@ Create `app/services/rate_limit.py`:
 
 ```python
 class RedisRateLimiter:
-    def __init__(self, client: Redis, fallback: Limiter | None = None) -> None:
+    def __init__(
+        self,
+        client: Redis,
+        *,
+        failure_mode: Literal["open", "closed"],
+        fallback: Limiter | None = None,
+    ) -> None:
         self._client = client
+        self._failure_mode = failure_mode
         self._fallback = fallback or InMemoryRateLimiter()
 
     async def hit(self, key: str, limit: int, window_seconds: int) -> int | None:
@@ -1323,13 +1330,14 @@ class RedisRateLimiter:
             return max(1, ttl)
         except RedisError:
             logger.warning("redis rate limiter unavailable; applying configured local fallback", exc_info=True)
-            # This fallback is per-process, not globally shared. Use only for
-            # explicitly fail-open, low-risk endpoints. Auth/payment-sensitive
-            # endpoints should fail closed (503) when Redis is unavailable.
+            # A process-local fallback is not globally shared. Fail-closed
+            # routes (login, checkout, refunds) must return 503 instead.
+            if self._failure_mode == "closed":
+                raise ServiceUnavailableError("Shared rate limiter unavailable")
             return await self._fallback.hit(key, limit, window_seconds)
 ```
 
-The Lua script increments the counter and sets its TTL on the first hit in one atomic Redis execution. Every later hit increments it. When the count exceeds the limit, the caller gets the seconds until the key expires.
+The Lua script increments the counter and sets its TTL on the first hit in one atomic Redis execution. It also repairs a legacy counter with no TTL (`TTL == -1`), which could have been left by an older non-atomic implementation. Every later hit increments it. When the count exceeds the limit, the caller gets the seconds until the key expires.
 
 This is a **fixed window**. It allows a burst at the boundary: 10 requests at 12:00:59 and 10 more at 12:01:00. That is often acceptable. A sliding-window sorted set (Exercise 5) or a token bucket (Exercise 6, M6) smooths it out.
 
@@ -1375,7 +1383,11 @@ async def import_tasks(
 In `app/main.py`, create the limiter during startup:
 
 ```python
-app.state.rate_limiter = RedisRateLimiter(redis, fallback=login_limiter)
+app.state.rate_limiter = RedisRateLimiter(
+    redis,
+    failure_mode="closed",  # choose "open" only for explicitly low-risk endpoints
+    fallback=login_limiter,
+)
 ```
 
 ### E.4 Why `Retry-After` matters
