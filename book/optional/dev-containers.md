@@ -72,7 +72,7 @@ A dev container is a Docker container plus a config that tells the editor how to
   "name": "task-api",
   "build": { "dockerfile": "Dockerfile" },
   "features": {
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.13" }
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
   },
   "forwardPorts": [8000],
   "postCreateCommand": "uv sync",
@@ -87,7 +87,7 @@ A dev container is a Docker container plus a config that tells the editor how to
 ### A.4 A development Dockerfile
 
 ```dockerfile
-FROM python:3.13-slim
+FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential libpq-dev curl git \
@@ -205,7 +205,7 @@ Forwarded port `8000` appears on your host. Database access from the host uses a
 ## Practice
 
 ### Exercise 1 — Minimal container (20 min)
-**Problem:** Create a `devcontainer.json` that installs Python 3.13 and runs `uv sync` after creation. Acceptance: reopening the container installs dependencies.
+**Problem:** Create a `devcontainer.json` that installs Python 3.12 and runs `uv sync` after creation. Acceptance: reopening the container installs dependencies.
 <details><summary>Hint 1</summary> Use the `python` feature and a `postCreateCommand`.</details>
 <details><summary>Hint 2</summary> The command runs from the workspace folder.</details>
 <details><summary>Full solution</summary>
@@ -214,7 +214,7 @@ Forwarded port `8000` appears on your host. Database access from the host uses a
 {
   "name": "task-api",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
-  "features": { "ghcr.io/devcontainers/features/python:1": { "version": "3.13" } },
+  "features": { "ghcr.io/devcontainers/features/python:1": { "version": "3.12" } },
   "postCreateCommand": "uv sync"
 }
 ```

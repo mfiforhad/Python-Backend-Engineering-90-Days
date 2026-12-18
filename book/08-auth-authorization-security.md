@@ -993,7 +993,7 @@ To use Mailpit instead of the console, add this service to `docker-compose.yml` 
 ```yaml
 services:
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     ports:
       - "1025:1025"
       - "8025:8025"

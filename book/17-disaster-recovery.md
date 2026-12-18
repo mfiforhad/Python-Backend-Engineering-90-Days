@@ -323,8 +323,8 @@ archive_command = 'test ! -f /var/lib/postgresql/archive/%f && cp %p /var/lib/po
 
 Production tools do this better than a shell `cp`: **pgBackRest**, **wal-g**, or your cloud provider's managed PITR. They verify checksums, retry, compress, encrypt, and upload off-host. Use one; understand the shell version so you know what it replaces.
 
-```bash
-# RUN IN: psql (primary) -- confirm archiving works
+```sql
+-- RUN IN: psql (primary) -- confirm archiving works
 SELECT pg_switch_wal();
 SELECT archived_count, failed_count, last_archived_wal, last_failed_wal
 FROM pg_stat_archiver;

@@ -22,7 +22,7 @@ The repository name says 90 days, but plan for more. These are estimates at 15â€
 | [`docs/`](docs/) | Planning and progress files |
 | [`archive/`](archive/) | The earlier roadmap, kept for reference |
 
-The later Task API project is not published here yet. Build it in your own workspace as the chapters describe.
+The later Task API project is published separately: [github.com/mfiforhad/task-api](https://github.com/mfiforhad/task-api). Build it alongside the chapters.
 
 ## Run the lab
 
