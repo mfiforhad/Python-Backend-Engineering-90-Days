@@ -1530,7 +1530,6 @@ The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a va
 `FILE: app/services/totp.py`
 
 ```python
-
 import base64
 import os
 import secrets
@@ -1539,6 +1538,8 @@ from datetime import datetime, timezone
 import pyotp
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from pydantic import SecretStr
+
+from app.models.user import User
 
 
 def _totp_key(key_setting: SecretStr) -> bytes:
@@ -1563,9 +1564,6 @@ def decrypt_totp_secret(envelope: str, key_setting: SecretStr) -> str:
     nonce, ciphertext = raw[:12], raw[12:]
     plaintext = AESGCM(_totp_key(key_setting)).decrypt(nonce, ciphertext, b"task-api:totp:v1")
     return plaintext.decode("utf-8")
-from app.models.user import User
-
-
 def new_secret() -> str:
     return pyotp.random_base32()
 
@@ -1889,6 +1887,17 @@ def link_or_create_user(db: Session, settings: Settings, issuer: str, userinfo: 
         db.refresh(user)
     access_token, _ = create_access_token(str(user.id), user.role, settings)
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
+    db = factory()
+    try:
+        return link_or_create_user(db, settings, issuer, userinfo)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
