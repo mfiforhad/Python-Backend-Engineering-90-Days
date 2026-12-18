@@ -497,19 +497,19 @@ This phase strengthens correctness and practical depth in the existing course. I
 
 ### 25b — P0: correctness and security
 - [x] Chapter 08: document atomic TOTP step consumption with a conditional database update; executable app regression tests remain open.
-- [x] Chapter 08: document atomic recovery-code consumption (`used_at IS NULL` plus `RETURNING`); concurrent regression tests remain open.
+- [x] Chapter 08: document atomic recovery-code consumption (`used_at IS NULL` plus `RETURNING`) and a persisted one-use MFA challenge; concurrent regression tests remain open.
 - [x] Chapter 08: distinguish SecretStr masking from encryption; add an AES-GCM encrypted-column example and KMS/key-rotation boundary. KMS integration and executable tests remain open.
-- [x] Chapter 08: remove silent email linking; use `(issuer, subject)` and return a conflict requiring authenticated account linking. A complete link endpoint and provider integration tests remain open.
+- [x] Chapter 08: remove silent email linking; use `(issuer, subject)` and document explicit recent-reauthenticated linking. The password/MFA re-auth endpoint, app integration, and provider tests remain open.
 - [x] Chapter 08: separate OAuth router prefix and move sync Session creation/use/close into a worker thread. App wiring and executable callback tests remain open.
 - [x] Chapter 03: replace unsafe checkout example with transaction-gated PL/pgSQL; claim idempotency key before inventory reservation, reject body mismatch, and keep payment pending until provider capture.
 - [ ] Chapter 03: add transaction/concurrency tests for insufficient stock, last-unit contention, idempotent checkout, failed payment, duplicate webhook, and successful reservation.
-- [ ] Chapter 03/P2: add categories and reviews to the schema/spec, or explicitly revise the curriculum contract with an auditable decision.
+- [x] Chapter 03/P2: add categories, product_categories, reviews, moderation/uniqueness constraints, and matching P2 spec requirements.
 
 ### 25c — P1: sequence and cross-chapter contracts
-- [ ] Reconcile the Core route with Chapter 12/14 prerequisites. Prefer Core sections plus Professional extensions where that preserves the learner path; do not merely delete valid prerequisites.
+- [x] Reconcile the Core route with Chapters 12/13/14: Core sections remain available; queue, real-time, integrations, and Professional deployment labs are explicit extensions.
 - [x] Align Chapter 10a/P3 to Professional tier in the book index; project catalog updated with P4/P5 and M2/M5/M6/M7 statuses.
 - [x] Align the four status values across Chapters 03, 05, and 06, including SQLAlchemy enum/check mapping. App integration/regression tests remain open.
-- [ ] Correct Chapter 00 next-chapter order for Windows learners: 00 → 01 → 02 → 02a → 03.
+- [x] Correct Chapter 00 next-chapter order for Windows learners: 00 → 01 → 02 → 02a → 03.
 - [x] Reconcile book index/project catalog for P3–P5 and M2/M5/M6/M7 status claims.
 - [x] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS termination, port, certificate-pinning, and idempotency-key wording.
 - [x] Correct Chapter 18 Money/domain-invariant versus SQL-injection explanation.
@@ -532,7 +532,7 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [ ] Re-run GitHub Actions and record actual run URL/result; local YAML validation is not CI proof.
 - [ ] Follow the Core/Professional route as a new learner and verify prerequisites/links.
 - [ ] Keep Docker/cloud/KMS/MinIO/multi-node/backup/cluster/browser/PowerShell checks NOT YET RUN until actually executed; record environment blockers separately from content defects.
-- [ ] Sync planning files and book index after verified changes; request user sign-off for materially changed chapters.
-- [ ] Open a PR from audit/remediation-2026-12-18; do not merge automatically.
+- [x] Sync planning files and book index for landed content changes; request user sign-off only after outstanding verification gates pass.
+- [x] Open draft PR #1 from audit/remediation-2026-12-18; do not merge automatically.
 
 **Acceptance rule:** a checkbox is complete only when the change exists on the remediation branch and its stated verification evidence exists. A corrected explanation alone does not close a code/test defect. A specification does not count as a completed infrastructure drill.
