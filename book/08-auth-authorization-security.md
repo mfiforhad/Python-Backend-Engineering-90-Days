@@ -1634,11 +1634,24 @@ def setup(current_user: CurrentUser, db: DbSession):
 
 @router.post("/enable")
 def enable(code: str, current_user: CurrentUser, db: DbSession):
-    step = matching_step(current_user.totp_secret, code) if current_user.totp_secret else None
+    secret = current_user.totp_secret
+    step = matching_step(secret, code) if secret else None
     if step is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
-    current_user.totp_enabled = True
-    current_user.totp_last_used_step = step
+    # Enrollment consumes the first step too; use the same atomic compare-and-set.
+    enabled_id = db.scalar(
+        update(User)
+        .where(
+            User.id == current_user.id,
+            User.totp_enabled.is_(False),
+            User.totp_secret == secret,
+            or_(User.totp_last_used_step.is_(None), User.totp_last_used_step < step),
+        )
+        .values(totp_enabled=True, totp_last_used_step=step)
+        .returning(User.id)
+    )
+    if enabled_id is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA enrollment changed; start setup again")
     raw_codes = new_recovery_codes()
     db.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == current_user.id))
     db.add_all(
@@ -1785,16 +1798,22 @@ async def oauth_login(request: Request):
 
 
 @oauth_router.get("/callback")
-async def oauth_callback(request: Request, db: DbSession, settings: SettingsDep):
+async def oauth_callback(request: Request, settings: SettingsDep):
     token = await oauth.provider.authorize_access_token(request)
-    userinfo = token["userinfo"]
-    # Authlib validates state/nonce; the validated ID-token issuer is part of identity.
+    userinfo = token["userinfo"]  # Authlib validates the ID token, state, and nonce.
+    if userinfo.get("iss") != settings.oauth_issuer:
+        raise HTTPException(status_code=401, detail="Unexpected OIDC issuer")
     from starlette.concurrency import run_in_threadpool
 
-    # Pin this value to the issuer from trusted discovery metadata; do not
-    # infer it from an arbitrary UserInfo response.
-    issuer = settings.oauth_issuer
-    return await run_in_threadpool(link_or_create_user, db, settings, issuer, userinfo)
+    # Create, use, and close the synchronous Session in the same worker
+    # thread. SQLAlchemy Session instances must not be shared across threads.
+    return await run_in_threadpool(
+        link_or_create_user_with_factory,
+        request.app.state.session_factory,
+        settings,
+        settings.oauth_issuer,
+        userinfo,
+    )
 
 # Include oauth_router separately in the application router. Do not mount it
 # under the MFA router, whose prefix is /api/v1/auth/mfa.
@@ -1806,7 +1825,7 @@ Link by the verified provider subject, not by email:
 from sqlalchemy import select
 
 
-def link_or_create_user(db: DbSession, settings: Settings, issuer: str, userinfo: dict) -> dict:
+def link_or_create_user(db: Session, settings: Settings, issuer: str, userinfo: dict) -> dict:
     if not userinfo.get("sub") or not userinfo.get("email_verified"):
         raise HTTPException(status_code=400, detail="Verified OIDC identity is required")
     user = db.scalar(
@@ -1829,7 +1848,20 @@ def link_or_create_user(db: DbSession, settings: Settings, issuer: str, userinfo
         db.refresh(user)
     access_token, _ = create_access_token(str(user.id), user.role, settings)
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
+    db = factory()
+    try:
+        return link_or_create_user(db, settings, issuer, userinfo)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 ```
+
+The `User` model must map both nullable fields (`oauth_issuer`, `oauth_subject`) and the composite unique constraint shown in the migration. `Settings.oauth_issuer` must match the issuer from the trusted discovery document. The callback compares the validated ID-token issuer to that configured value before using the `(issuer, sub)` pair.
 
 Rules:
 
@@ -3372,6 +3404,7 @@ uv run uvicorn app.main:app --reload
 | `OAUTH_CLIENT_SECRET` | empty | OIDC client secret |
 | `OAUTH_REDIRECT_URI` | `http://localhost:8000/api/v1/auth/oauth/callback` | allowlisted callback |
 | `OAUTH_DISCOVERY_URL` | empty | provider OIDC metadata |
+| `OAUTH_ISSUER` | provider-specific | exact issuer URL from trusted discovery metadata |
 | `SESSION_SECRET` | empty | signs OAuth `state`/`nonce` session cookies; required by `SessionMiddleware` |
 
 ## What just happened
