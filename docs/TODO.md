@@ -647,18 +647,18 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 ### 25b — P0: security and data correctness
 - [x] Chapter 08: atomic TOTP step consumption example; app regression tests still open.
 - [x] Chapter 08: atomic recovery-code consumption example; concurrent regression tests still open.
-- [x] Chapter 08: clarify SecretStr masking and add AES-GCM encrypted TOTP column example; KMS/key-rotation integration remains open.
-- [x] Chapter 08: use (issuer, subject) and reject implicit email linking; complete authenticated linking endpoint and tests remain open.
-- [x] Chapter 08: separate OAuth router and move sync Session lifecycle into worker thread; app wiring/tests remain open.
-- [x] Chapter 03: transaction-gated PL/pgSQL checkout example raises and rolls back on failed reservation.
-- [ ] Chapter 03: concurrency/idempotency/payment failure tests for checkout.
+- [x] Chapter 08: clarify SecretStr masking and add versioned AES-GCM encrypted TOTP column example; KMS/key-rotation integration remains open.
+- [x] Chapter 08: use (issuer, subject), reject implicit email linking, and document explicit recent-reauthenticated account linking; re-auth endpoint/app wiring/tests remain open.
+- [x] Chapter 08: separate OAuth router, move sync Session lifecycle into worker thread, and use cookie-bound OIDC state/nonce; app wiring/tests remain open.
+- [x] Chapter 03: transaction-gated checkout claims `(customer_id, idempotency_key)` before inventory; failed reservation rolls back; payment stays pending/authorized until verified provider capture.
+- [ ] Chapter 03: add/run concurrency, idempotency replay/body-mismatch, insufficient-stock, and payment-webhook failure tests.
 - [x] Chapter 03/P2: add categories, product_categories, reviews, constraints, and P2 spec alignment.
 
 ### 25c — P1: sequence, consistency, production guidance
-- [ ] Reconcile Chapter 12/14 prerequisites with advertised Core route; split Core and Professional extensions where appropriate.
+- [x] Reconcile Chapter 12/13/14 prerequisites with advertised Core route; Core and Professional extensions are explicitly separated.
 - [x] Align Chapter 10a/P3 to Professional; project catalog includes P4/P5 and mini-project status reconciliation.
 - [x] Align TaskStatus values and SQLAlchemy enum/check mapping across Chapters 03/05/06; app integration tests remain open.
-- [ ] Fix Chapter 00 Windows next-step navigation.
+- [x] Fix Chapter 00 next-step navigation to follow 00 → 01 → 02 → 02a → 03.
 - [x] Synchronize P3–P5 and M2/M5/M6/M7 project catalog entries with book index.
 - [x] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS, pinning, port, and idempotency wording.
 - [x] Correct Chapter 18 Money/domain invariants versus SQL injection explanation.
@@ -671,14 +671,14 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Populate sqlalchemy-lab/README.md with setup/run/verify/teardown/troubleshooting.
 - [x] Add .gitattributes with line-ending policy aligned to Chapter 02a.
 - [ ] Confirm intended license with repository owner before adding a license file.
-- [x] Add documentation validation script and CI workflow for local links/anchors, Markdown structure, and revision TSV IDs; catalog/status consistency check still open.
+- [x] Add documentation validation script and CI workflow for local links/anchors, Markdown structure, and revision TSV IDs; workflow run and catalog/status consistency check remain open.
 - [ ] Document branch-protection recommendation; settings change is not part of a file-only commit.
 
 ### 25e — Verification and delivery
 - [ ] Run affected Python/SQL tests, including concurrent MFA and inventory tests; no app or PostgreSQL regression suite has been run on this branch.
 - [ ] Validate changed SQL on PostgreSQL 19 and examples against stated Python/dependency versions.
-- [ ] Run Markdown/link/anchor/deck checks and YAML validation; new CI workflow is awaiting first run.
+- [ ] Run Markdown/link/anchor/deck checks and YAML validation; new CI workflow is queued/awaiting result.
 - [ ] Run local lint/type/test/Alembic checks and GitHub Actions; record actual evidence.
 - [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
-- [ ] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md.
-- [ ] Open a PR; no automatic merge.
+- [x] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md after each Phase 25 work batch.
+- [x] Open draft PR #1 against main; do not merge automatically.
