@@ -1478,7 +1478,7 @@ There is no single “best” authentication. Pick by client and threat model:
 
 ### A.9 TOTP MFA lab
 
-A second factor must be something the user has, not another password. TOTP is the simplest interoperable option: an authenticator app stores a shared secret and derives a six-digit code every 30 seconds.
+A second factor must be something the user has, not another password. TOTP is the simplest interoperable option: an authenticator app stores a shared secret and derives a six-digit code every 30 seconds. This lab enforces three separate one-use rules: the TOTP time step, the recovery code, and the five-minute password-authenticated MFA challenge.
 
 Add the library:
 
@@ -1513,9 +1513,20 @@ def upgrade() -> None:
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_index("ix_mfa_recovery_codes_user_id", "mfa_recovery_codes", ["user_id"])
+    op.create_table(
+        "mfa_challenges",
+        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("token_jti", sa.String(64), nullable=False, unique=True),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("consumed_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.create_index("ix_mfa_challenges_user_id", "mfa_challenges", ["user_id"])
 
 
 def downgrade() -> None:
+    op.drop_index("ix_mfa_challenges_user_id", table_name="mfa_challenges")
+    op.drop_table("mfa_challenges")
     op.drop_index("ix_mfa_recovery_codes_user_id", table_name="mfa_recovery_codes")
     op.drop_table("mfa_recovery_codes")
     op.drop_column("users", "totp_last_used_step")
@@ -1523,9 +1534,17 @@ def downgrade() -> None:
     op.drop_column("users", "totp_secret_ciphertext")
 ```
 
-Add the matching mapped attributes to `User` (`totp_secret_ciphertext`, `totp_enabled`, `totp_last_used_step`) and an `MfaRecoveryCode` model for the new table.
+Add the matching mapped attributes to `User` (`totp_secret_ciphertext`, `totp_enabled`, `totp_last_used_step`) and `MfaRecoveryCode` and `MfaChallenge` models for the new tables. The challenge table makes the short-lived MFA token one-use as well as making each TOTP step/recovery code one-use.
 
-The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. This lab encrypts the seed before persistence with AES-256-GCM and stores only nonce+ciphertext. Generate a random 32-byte key for local practice, Base64URL-encode it into `TOTP_ENCRYPTION_KEY`, and keep it outside the database. Production should use envelope encryption (a data-encryption key protected by KMS), restrict decrypt permission to the auth service, include a key version, rotate keys, and re-encrypt existing values. The KMS integration is a design step, not a verified live integration. Never log the seed, key, ciphertext, or provisioning URI.
+The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a value in representations; it does **not** encrypt a database column or protect a database dump. This lab encrypts the seed before persistence with AES-256-GCM and stores a versioned `v1` envelope containing nonce+ciphertext. Generate a random 32-byte key for local practice, Base64URL-encode it into `TOTP_ENCRYPTION_KEY_V1`, and keep it outside the database. Production should use envelope encryption (a data-encryption key protected by KMS), restrict decrypt permission to the auth service, maintain a key-version registry, rotate keys, and re-encrypt existing values. The KMS integration is a design step, not a verified live integration. Never log the seed, key, ciphertext, or provisioning URI.
+
+Generate a local development key (do not commit the output):
+
+```bash
+python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+```
+
+Add `totp_encryption_key: SecretStr` to `Settings`, loaded from `TOTP_ENCRYPTION_KEY_V1`. The helper\x27s `v1.` prefix is an explicit format/key-version boundary; a production rotation adds a `v2` key and decrypts each envelope with the matching version before re-encrypting it.
 
 `FILE: app/services/totp.py`
 
@@ -1554,16 +1573,21 @@ def encrypt_totp_secret(secret: str, key_setting: SecretStr) -> str:
     key = _totp_key(key_setting)
     nonce = os.urandom(12)
     ciphertext = AESGCM(key).encrypt(nonce, secret.encode("utf-8"), b"task-api:totp:v1")
-    return base64.urlsafe_b64encode(nonce + ciphertext).decode("ascii").rstrip("=")
+    return "v1." + base64.urlsafe_b64encode(nonce + ciphertext).decode("ascii").rstrip("=")
 
 
 def decrypt_totp_secret(envelope: str, key_setting: SecretStr) -> str:
-    raw = base64.urlsafe_b64decode(envelope + "=" * (-len(envelope) % 4))
+    version, encoded = envelope.split(".", maxsplit=1)
+    if version != "v1":
+        raise ValueError("Unsupported TOTP encryption key version")
+    raw = base64.b64decode(encoded + "=" * (-len(encoded) % 4), altchars=b"-_", validate=True)
     if len(raw) <= 12:
         raise ValueError("Invalid encrypted TOTP secret")
     nonce, ciphertext = raw[:12], raw[12:]
     plaintext = AESGCM(_totp_key(key_setting)).decrypt(nonce, ciphertext, b"task-api:totp:v1")
     return plaintext.decode("utf-8")
+
+
 def new_secret() -> str:
     return pyotp.random_base32()
 
@@ -1599,6 +1623,12 @@ from pydantic import BaseModel
 class MfaVerify(BaseModel):
     mfa_token: str
     code: str
+
+
+class MfaChallengeResponse(BaseModel):
+    mfa_required: bool = True
+    mfa_token: str
+    expires_in: int = 300
 ```
 
 Minimal endpoints:
@@ -1613,7 +1643,7 @@ from sqlalchemy import delete, func, or_, select, update
 
 from app.api.deps import CurrentUser, DbSession, SettingsDep
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
-from app.models.mfa import MfaRecoveryCode
+from app.models.mfa import MfaChallenge, MfaRecoveryCode
 from app.models.token import RefreshToken
 from app.models.user import User
 from app.schemas.mfa import MfaVerify
@@ -1725,6 +1755,23 @@ def verify(payload: MfaVerify, db: DbSession, settings: SettingsDep):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or reused code")
     elif not _consume_recovery_code(db, user, payload.code):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or reused code")
+
+    # Consume the short-lived password-authenticated challenge in the SAME
+    # transaction as the factor and refresh-token writes. Concurrent reuse
+    # therefore has exactly one committed winner.
+    challenge_id = db.scalar(
+        update(MfaChallenge)
+        .where(
+            MfaChallenge.token_jti == claims["jti"],
+            MfaChallenge.user_id == user.id,
+            MfaChallenge.consumed_at.is_(None),
+            MfaChallenge.expires_at > func.now(),
+        )
+        .values(consumed_at=func.now())
+        .returning(MfaChallenge.id)
+    )
+    if challenge_id is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA challenge expired or already used")
 
     access_token, expires_at = create_access_token(str(user.id), user.role, settings)
     refresh_token, refresh_hash, refresh_expires = create_refresh_token(str(user.id), settings)
