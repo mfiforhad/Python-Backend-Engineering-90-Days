@@ -7,7 +7,7 @@
 | **Time** | 60–90 minutes. Docker downloads may take longer. |
 | **Prerequisites** | Windows 10 or 11, internet access, permission to install software, about 10 GB of free disk space. |
 
-> **Stage 1 — Foundations.** This is the first chapter. On Windows, continue to [02a — Linux, WSL2, and Shells](02a-linux-wsl2-and-shells.md) after the checkpoints; it covers the Linux and shell skills the rest of the book assumes.
+> **Stage 1 — Foundations.** This is the first chapter. Follow the numbered course route: **00 → 01 → 02 → 02a → 03**. After this chapter, continue to [01 — Web Fundamentals](01-web-fundamentals.md); Chapter 02a comes after Git and the first deployment.
 
 ## Why setup matters
 
