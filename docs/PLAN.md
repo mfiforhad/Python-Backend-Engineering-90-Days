@@ -502,7 +502,7 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [x] Chapter 08: remove silent email linking; use `(issuer, subject)` and document explicit recent-reauthenticated linking. The password/MFA re-auth endpoint, app integration, and provider tests remain open.
 - [x] Chapter 08: separate OAuth router prefix and move sync Session creation/use/close into a worker thread. App wiring and executable callback tests remain open.
 - [x] Chapter 03: replace unsafe checkout example with transaction-gated PL/pgSQL; claim idempotency key before inventory reservation, reject body mismatch, and keep payment pending until provider capture.
-- [ ] Chapter 03: add transaction/concurrency tests for insufficient stock, last-unit contention, idempotent checkout, failed payment, duplicate webhook, and successful reservation.
+- [x] Add/run PostgreSQL 19 checkout tests for same-key replay/concurrency, body mismatch, insufficient stock rollback, last-unit contention, idempotent capture, and failed-payment stock release (7 passed). Full provider webhook signature/application tests remain open.
 - [x] Chapter 03/P2: add categories, product_categories, reviews, moderation/uniqueness constraints, and matching P2 spec requirements.
 
 ### 25c — P1: sequence and cross-chapter contracts
@@ -526,10 +526,10 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [ ] Review main branch protection as a repository-owner setting; do not claim it was enabled by a content commit.
 
 ### 25e — Verification and sign-off
-- [ ] Run SQLAlchemy lab and affected tests; add regression/concurrency tests for corrected examples.
-- [ ] Validate changed SQL against PostgreSQL 19 and changed Python snippets against stated runtime/dependency versions where runnable.
-- [ ] Run Markdown links/anchors, deck/card-count, structural, YAML, Ruff, mypy, pytest, and Alembic checks where applicable; the new docs workflow has not yet run on this branch.
-- [ ] Re-run GitHub Actions and record actual run URL/result; local YAML validation is not CI proof.
+- [ ] Run companion Task API app-level tests; repo-local PostgreSQL 19 suites now cover 7 checkout cases and 5 MFA atomicity cases, but FastAPI/OIDC/reauth integration tests remain open.
+- [ ] Validate the full Chapter 03 teaching script and all changed Python snippets against the stated runtime/dependency versions; the dedicated PostgreSQL 19 checkout/MFA atomicity fixtures passed.
+- [x] Run Markdown links/anchors, structural checks, and revision TSV ID uniqueness: documentation-quality workflow passed (64 Markdown files). Ruff/mypy/Alembic and full app test suite are not applicable until the companion app project is available.
+- [x] Re-run GitHub Actions and record actual results: docs, checkout, and MFA workflows passed at the recorded run URLs; continue monitoring the latest branch head.
 - [ ] Follow the Core/Professional route as a new learner and verify prerequisites/links.
 - [ ] Keep Docker/cloud/KMS/MinIO/multi-node/backup/cluster/browser/PowerShell checks NOT YET RUN until actually executed; record environment blockers separately from content defects.
 - [x] Sync planning files and book index for landed content changes; request user sign-off only after outstanding verification gates pass.
