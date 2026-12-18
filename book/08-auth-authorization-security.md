@@ -1533,7 +1533,10 @@ The TOTP seed is a long-lived authentication secret. `SecretStr` only masks a va
 
 import base64
 import os
+import secrets
+from datetime import datetime, timezone
 
+import pyotp
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from pydantic import SecretStr
 
@@ -1560,11 +1563,6 @@ def decrypt_totp_secret(envelope: str, key_setting: SecretStr) -> str:
     nonce, ciphertext = raw[:12], raw[12:]
     plaintext = AESGCM(_totp_key(key_setting)).decrypt(nonce, ciphertext, b"task-api:totp:v1")
     return plaintext.decode("utf-8")
-import secrets
-from datetime import datetime, timezone
-
-import pyotp
-
 from app.models.user import User
 
 
@@ -1621,7 +1619,14 @@ from app.models.mfa import MfaRecoveryCode
 from app.models.token import RefreshToken
 from app.models.user import User
 from app.schemas.mfa import MfaVerify
-from app.services.totp import (\n    decrypt_totp_secret, encrypt_totp_secret, matching_step, new_recovery_codes, new_secret,\n    provisioning_uri,\n)
+from app.services.totp import (
+    decrypt_totp_secret,
+    encrypt_totp_secret,
+    matching_step,
+    new_recovery_codes,
+    new_secret,
+    provisioning_uri,
+)
 
 router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
 
@@ -1807,7 +1812,7 @@ def upgrade() -> None:
     )
 ```
 
-Add nullable `oauth_issuer` and `oauth_subject` columns and the same composite unique constraint to `User`. Do not backfill an issuer by guessing.
+Add nullable `oauth_issuer` and `oauth_subject` columns and the same composite unique constraint to `User`. Do not backfill an issuer by guessing. The User model also needs nullable `totp_secret_ciphertext: Mapped[str | None]`, `oauth_issuer: Mapped[str | None]`, and `oauth_subject: Mapped[str | None]` attributes; `Settings` needs `totp_encryption_key: SecretStr` and `oauth_issuer: str`.
 
 Routes:
 
@@ -1884,6 +1889,17 @@ def link_or_create_user(db: Session, settings: Settings, issuer: str, userinfo: 
         db.refresh(user)
     access_token, _ = create_access_token(str(user.id), user.role, settings)
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
+    db = factory()
+    try:
+        return link_or_create_user(db, settings, issuer, userinfo)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
