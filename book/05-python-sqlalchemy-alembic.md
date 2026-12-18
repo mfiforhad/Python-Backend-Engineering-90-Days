@@ -468,6 +468,8 @@ class Task(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="todo", index=True, nullable=False)
+    # Canonical values shared with Chapter 03's task_status enum and Chapter 06's TaskStatus:
+    # todo, in_progress, done, cancelled. Never introduce archived in one layer only.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
