@@ -1936,105 +1936,152 @@ def upgrade() -> None:
 
 Add nullable `oauth_issuer` and `oauth_subject` columns and the same composite unique constraint to `User`. Do not backfill an issuer by guessing. The User model also needs nullable `totp_secret_ciphertext: Mapped[str | None]`, `oauth_issuer: Mapped[str | None]`, and `oauth_subject: Mapped[str | None]` attributes; `Settings` needs `totp_encryption_key: SecretStr` and `oauth_issuer: str`.
 
-Routes:
+Routes and account linking:
+
+Register the provider in the application factory so secrets come from the same validated Settings object used by the rest of the app:
 
 ```python
 from authlib.integrations.starlette_client import OAuth
 
-oauth = OAuth()
-oauth.register(
-    name="provider",
-    client_id=settings.oauth_client_id,
-    client_secret=settings.oauth_client_secret,
-    server_metadata_url=settings.oauth_discovery_url,
-    client_kwargs={"scope": "openid email profile"},
-)
+def configure_oauth(settings: Settings) -> OAuth:
+    client = OAuth()
+    client.register(
+        name="provider",
+        client_id=settings.oauth_client_id,
+        client_secret=settings.oauth_client_secret.get_secret_value(),
+        server_metadata_url=str(settings.oauth_discovery_url),
+        client_kwargs={"scope": "openid email profile"},
+    )
+    return client
 
-
+app.state.oauth = configure_oauth(settings)
 oauth_router = APIRouter(prefix="/api/v1/auth/oauth", tags=["auth", "oauth"])
 
 
 @oauth_router.get("/login")
 async def oauth_login(request: Request):
-    redirect_uri = settings.oauth_redirect_uri
-    return await oauth.provider.authorize_redirect(request, redirect_uri)
+    return await request.app.state.oauth.provider.authorize_redirect(
+        request, request.app.state.settings.oauth_redirect_uri
+    )
+
+
+@oauth_router.post("/link")
+async def oauth_link_start(
+    request: Request,
+    current_user: RecentReauthenticatedUser,
+):
+    # This dependency must require a password/MFA re-authentication within
+    # the last five minutes, not merely an old access token.
+    request.session["oauth_link_user_id"] = str(current_user.id)
+    request.session["oauth_link_started_at"] = int(datetime.now(UTC).timestamp())
+    return await request.app.state.oauth.provider.authorize_redirect(
+        request, request.app.state.settings.oauth_redirect_uri
+    )
 
 
 @oauth_router.get("/callback")
 async def oauth_callback(request: Request, settings: SettingsDep):
-    token = await oauth.provider.authorize_access_token(request)
-    userinfo = token["userinfo"]  # Authlib validates the ID token, state, and nonce.
-    if userinfo.get("iss") != settings.oauth_issuer:
-        raise HTTPException(status_code=401, detail="Unexpected OIDC issuer")
-    from starlette.concurrency import run_in_threadpool
+    token = await request.app.state.oauth.provider.authorize_access_token(request)
+    userinfo = token["userinfo"]  # Authlib validates state, nonce, signature, audience and expiry.
+    if userinfo.get("iss") != settings.oauth_issuer or not userinfo.get("sub"):
+        raise HTTPException(status_code=401, detail="Unexpected or incomplete OIDC identity")
 
-    # Create, use, and close the synchronous Session in the same worker
-    # thread. SQLAlchemy Session instances must not be shared across threads.
+    link_user_id = request.session.pop("oauth_link_user_id", None)
+    link_started_at = request.session.pop("oauth_link_started_at", None)
+    if link_user_id:
+        now = int(datetime.now(UTC).timestamp())
+        if link_started_at is None or now - int(link_started_at) > 300:
+            raise HTTPException(status_code=401, detail="Account-link authorization expired")
+
+    # A synchronous Session is created, used and closed in one worker thread.
     return await run_in_threadpool(
         link_or_create_user_with_factory,
         request.app.state.session_factory,
         settings,
         settings.oauth_issuer,
         userinfo,
+        link_user_id,
     )
 
-# Include oauth_router separately in the application router. Do not mount it
-# under the MFA router, whose prefix is /api/v1/auth/mfa.
+
+# Include oauth_router separately from the MFA router.
 ```
 
-Link by the verified provider subject, not by email:
+Implement the helper in a synchronous service module:
 
 ```python
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 
-def link_or_create_user(db: Session, settings: Settings, issuer: str, userinfo: dict) -> dict:
-    if not userinfo.get("sub") or not userinfo.get("email_verified"):
-        raise HTTPException(status_code=400, detail="Verified OIDC identity is required")
-    user = db.scalar(
-        select(User).where(User.oauth_issuer == issuer, User.oauth_subject == userinfo["sub"])
+def link_or_create_user(
+    db: Session,
+    settings: Settings,
+    issuer: str,
+    userinfo: dict,
+    link_user_id: str | None = None,
+) -> dict:
+    subject = userinfo["sub"]
+    linked = db.scalar(
+        select(User).where(User.oauth_issuer == issuer, User.oauth_subject == subject)
     )
-    if user is None:
-        # Never attach an external identity to an existing local account by email.
-        email_owner = db.scalar(select(User).where(User.email == userinfo["email"]))
+
+    if link_user_id is not None:
+        target = db.get(User, link_user_id)
+        if target is None or not target.is_active:
+            raise HTTPException(status_code=401, detail="Account is not available")
+        if linked is not None and linked.id != target.id:
+            raise HTTPException(status_code=409, detail="Provider identity belongs to another account")
+        if linked is None:
+            target.oauth_issuer = issuer
+            target.oauth_subject = subject
+            db.commit()
+        return {"linked": True}
+
+    if linked is None:
+        email = userinfo.get("email")
+        if not email or not userinfo.get("email_verified"):
+            raise HTTPException(status_code=400, detail="Verified provider email is required for a new account")
+        email_owner = db.scalar(select(User).where(func.lower(User.email) == email.lower()))
         if email_owner is not None:
             raise HTTPException(
                 status_code=409,
                 detail="Account exists; sign in first and use the authenticated account-linking flow",
             )
-        user = User(
-            email=userinfo["email"], oauth_issuer=issuer,
-            oauth_subject=userinfo["sub"], is_active=True,
+        linked = User(
+            email=email,
+            display_name=userinfo.get("name") or email.split("@", maxsplit=1)[0],
+            hashed_password=hash_password(secrets.token_urlsafe(48)),
+            oauth_issuer=issuer,
+            oauth_subject=subject,
+            is_active=True,
+            is_verified=True,
         )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    access_token, _ = create_access_token(str(user.id), user.role, settings)
+        db.add(linked)
+        db.flush()
+
+    access_token, _ = create_access_token(str(linked.id), linked.role, settings)
+    db.commit()
     return {"access_token": access_token, "token_type": "bearer"}
 
 
-def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
+def link_or_create_user_with_factory(
+    factory, settings: Settings, issuer: str, userinfo: dict, link_user_id: str | None
+) -> dict:
     db = factory()
     try:
-        return link_or_create_user(db, settings, issuer, userinfo)
-    except Exception:
+        return link_or_create_user(db, settings, issuer, userinfo, link_user_id)
+    except IntegrityError:
         db.rollback()
-        raise
-    finally:
-        db.close()
-
-
-
-def link_or_create_user_with_factory(factory, settings: Settings, issuer: str, userinfo: dict) -> dict:
-    db = factory()
-    try:
-        return link_or_create_user(db, settings, issuer, userinfo)
+        raise HTTPException(status_code=409, detail="Provider identity or email is already registered") from None
     except Exception:
         db.rollback()
         raise
     finally:
         db.close()
 ```
+
+The random password hash on a new OIDC-only account is not disclosed and cannot be used for password login. A user who later wants password login must use the normal password-setup flow. The unique constraint on (oauth_issuer, oauth_subject) remains the final concurrency guard.
 
 The `User` model must map nullable `totp_secret_ciphertext`, `oauth_issuer`, and `oauth_subject` fields, plus the composite OAuth unique constraint shown in the migration. `Settings` must expose `totp_encryption_key: SecretStr` and `oauth_issuer: str`. `Settings.oauth_issuer` must match the issuer from the trusted discovery document. The callback compares the validated ID-token issuer to that configured value before using the `(issuer, sub)` pair.
 
