@@ -1592,7 +1592,7 @@ Generate a local development key (do not commit the output):
 python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-Add `totp_encryption_key: SecretStr` to `Settings`, loaded from `TOTP_ENCRYPTION_KEY_V1`. The helper\x27s `v1.` prefix is an explicit format/key-version boundary; a production rotation adds a `v2` key and decrypts each envelope with the matching version before re-encrypting it.
+Add `totp_encryption_key: SecretStr` to `Settings`, loaded from `TOTP_ENCRYPTION_KEY`. The helper\x27s `v1.` prefix is an explicit format/key-version boundary; a production rotation adds a `v2` key and decrypts each envelope with the matching version before re-encrypting it.
 
 `FILE: app/services/totp.py`
 
@@ -1729,6 +1729,7 @@ from app.core.security import create_access_token, create_refresh_token, decode_
 from app.models.mfa import MfaChallenge, MfaRecoveryCode
 from app.models.token import RefreshToken
 from app.models.user import User
+from app.schemas.auth import TokenResponse
 from app.schemas.mfa import MfaEnable, MfaVerify
 from app.services.totp import (
     decrypt_totp_secret,
@@ -1819,6 +1820,9 @@ def verify(payload: MfaVerify, request: Request, response: Response, db: DbSessi
     if retry_after is not None:
         raise HTTPException(status_code=429, detail="Too many MFA attempts. Try again later.", headers={"Retry-After": str(retry_after)})
     claims = decode_token(payload.mfa_token, settings, "mfa")
+    user_retry_after = mfa_limiter.hit("mfa:user:" + claims["sub"], settings.totp_rate_limit_per_minute, window_seconds=60)
+    if user_retry_after is not None:
+        raise HTTPException(status_code=429, detail="Too many MFA attempts. Try again later.", headers={"Retry-After": str(user_retry_after)})
     user = db.get(User, claims["sub"])
     if user is None or not user.totp_enabled or not user.totp_secret_ciphertext:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA not enabled")
@@ -2059,6 +2063,9 @@ def link_or_create_user(
             target.oauth_subject = subject
             db.commit()
         return {"linked": True}
+
+    if linked is not None and (not linked.is_active or not linked.is_verified):
+        raise HTTPException(status_code=401, detail="Account is not available")
 
     if linked is None:
         email = userinfo.get("email")
