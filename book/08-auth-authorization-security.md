@@ -1964,9 +1964,8 @@ Register the provider in the application factory so secrets come from the same v
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends
 from authlib.integrations.starlette_client import OAuth
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -1981,6 +1980,8 @@ def configure_oauth(settings: Settings) -> OAuth:
     assert settings.oauth_client_id is not None
     assert settings.oauth_client_secret is not None
     assert settings.oauth_discovery_url is not None
+    assert settings.oauth_redirect_uri is not None
+    assert settings.oauth_issuer is not None
     client = OAuth()
     client.register(
         name="provider",
@@ -2080,6 +2081,8 @@ def link_or_create_user(
             raise HTTPException(status_code=401, detail="Account is not available")
         if linked is not None and linked.id != target.id:
             raise HTTPException(status_code=409, detail="Provider identity belongs to another account")
+        if target.oauth_issuer is not None and (target.oauth_issuer != issuer or target.oauth_subject != subject):
+            raise HTTPException(status_code=409, detail="This starter model supports one provider identity per user")
         if linked is None:
             target.oauth_issuer = issuer
             target.oauth_subject = subject
