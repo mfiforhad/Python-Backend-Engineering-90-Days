@@ -2,7 +2,7 @@
 
 > **You are here:** Stage 1 → [00 Setup](00-setup.md) → **01 Web Fundamentals** → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md)
 >
-> **Roadmap reference:** [Part 1 — Web Fundamentals](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals)
+> **Roadmap reference:** [Part 1 — Web Fundamentals](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals)
 
 ## Overview
 This chapter builds your understanding of the web from the inside out. You will run real requests against real servers and read the raw HTTP that most people never see.

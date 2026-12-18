@@ -2,7 +2,7 @@
 
 > **You are here:** Stage 3 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → [07 Professional FastAPI](07-professional-fastapi.md) → [08 Auth, Authorization & Security](08-auth-authorization-security.md) → **09 Async Python & Concurrency** → 10 Caching, Jobs & Messaging
 >
-> **Roadmap reference:** [Part 9 — Async Python and Concurrency](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency)
+> **Roadmap reference:** [Part 9 — Async Python and Concurrency](../archive/Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency)
 >
 > **Tier:** 🟢 Core · **Time:** 5–7 hours · **Prerequisite chapters:** `05`, `06`, `07`, `08`
 

@@ -4,10 +4,10 @@
 
 | Resource | Link |
 |---|---|
-| Roadmap & reference (archival) | [Python-Backend-Engineering-90-Days.md](../Python-Backend-Engineering-90-Days.md) |
-| Plan | [PLAN.md](../PLAN.md) |
-| Progress | [PROGRESS.md](../PROGRESS.md) |
-| Curriculum contract | [PROMPT.md](../PROMPT.md) |
+| Roadmap & reference (archival) | [Python-Backend-Engineering-90-Days.md](../archive/Python-Backend-Engineering-90-Days.md) |
+| Plan | [PLAN.md](../docs/PLAN.md) |
+| Progress | [PROGRESS.md](../docs/PROGRESS.md) |
+| Curriculum contract | [PROMPT.md](../docs/PROMPT.md) |
 
 ## What this book is
 
@@ -123,18 +123,18 @@ A filename in backticks is planned; it becomes a link when published.
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | Setup | [00-setup.md](00-setup.md) | 🟢 | — | Done (signed off) |
-| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Done (signed off) |
-| Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Done (signed off) |
+| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | Done (signed off) |
+| Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../archive/Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Done (signed off) |
 | Linux, WSL2 & Shells | [02a-linux-wsl2-and-shells.md](02a-linux-wsl2-and-shells.md) | 🟢 | — | Done (signed off) |
-| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Done (signed off) |
+| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../archive/Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | Done (signed off) |
 
 ### Stage 2 — Core backend
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Done (signed off) |
-| Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
-| FastAPI Fundamentals | [06-fastapi-fundamentals.md](06-fastapi-fundamentals.md) | 🟢 | [Part 6](../Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Done |
+| PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../archive/Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Done (signed off) |
+| Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../archive/Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
+| FastAPI Fundamentals | [06-fastapi-fundamentals.md](06-fastapi-fundamentals.md) | 🟢 | [Part 6](../archive/Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Done |
 
 The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering/00-mental-model-and-lab.md); [data types and advanced SQL](04-postgresql-engineering/01-data-types-and-advanced-sql.md); [indexes and query plans](04-postgresql-engineering/02-indexes-and-query-plans.md); [transactions and concurrency](04-postgresql-engineering/03-transactions-and-concurrency.md); [operations and security](04-postgresql-engineering/04-operations-and-security.md).
 
@@ -142,31 +142,31 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Done |
-| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Done |
-| Async Python & Concurrency | [09-async-python-concurrency.md](09-async-python-concurrency.md) | 🟢 | [Part 9](../Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Done |
+| Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../archive/Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Done |
+| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../archive/Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | Done |
+| Async Python & Concurrency | [09-async-python-concurrency.md](09-async-python-concurrency.md) | 🟢 | [Part 9](../archive/Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Done |
 
 ### Stage 4 — Production skills
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
+| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../archive/Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Done** |
 | Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟢 | — | Done (signed off) |
-| Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
-| Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (V12 local proof complete 2026-12-18; CI runner `NOT YET RUN`) |
-| Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Draft** (written; container/CI/cloud steps `NOT YET RUN`) |
-| Observability | [14-observability.md](14-observability.md) | 🟢/🟡 | [Part 14](../Python-Backend-Engineering-90-Days.md#part-14-observability) | **Draft** (written; collector/Prometheus/Sentry steps `NOT YET RUN`) |
+| Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../archive/Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
+| Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../archive/Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (V12 local proof complete 2026-12-18; CI runner `NOT YET RUN`) |
+| Deployment & DevOps | [13-deployment-devops.md](13-deployment-devops.md) | 🟢/🟡 | [Part 13](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Draft** (written; container/CI/cloud steps `NOT YET RUN`) |
+| Observability | [14-observability.md](14-observability.md) | 🟢/🟡 | [Part 14](../archive/Python-Backend-Engineering-90-Days.md#part-14-observability) | **Draft** (written; collector/Prometheus/Sentry steps `NOT YET RUN`) |
 
 ### Stage 5 — Scale and capstones
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Performance & Load Testing | [15-performance-load-testing.md](15-performance-load-testing.md) | 🟡 | [Part 15](../Python-Backend-Engineering-90-Days.md#part-15-performance-and-load-testing) | **Draft** (written; load/DB runs `NOT YET RUN`) |
-| Database Scaling & HA | [16-database-scaling-ha.md](16-database-scaling-ha.md) | 🟡 | [Part 16](../Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability) | **Draft** (written; pooler/replica/failover steps `NOT YET RUN`) |
-| Disaster Recovery | [17-disaster-recovery.md](17-disaster-recovery.md) | 🟡 | [Part 17](../Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | **Draft** (written; backup/PITR/failover steps `NOT YET RUN`) |
-| Advanced Architecture | [18-advanced-architecture.md](18-advanced-architecture.md) | 🟡 | [Part 18](../Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | **Draft** (written; domain/service and import probes ran) |
-| System Design & Distributed Systems | [19-system-design-distributed-systems.md](19-system-design-distributed-systems.md) | 🟡 | [Part 19](../Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | **Draft** (written; estimation probe ran; cluster/cloud `NOT YET RUN`) |
-| Capstone Projects | [20-capstone-projects.md](20-capstone-projects.md) | 🟡 | [Part 20](../Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | **Draft** (written; capstone proof `NOT YET RUN`) |
+| Performance & Load Testing | [15-performance-load-testing.md](15-performance-load-testing.md) | 🟡 | [Part 15](../archive/Python-Backend-Engineering-90-Days.md#part-15-performance-and-load-testing) | **Draft** (written; load/DB runs `NOT YET RUN`) |
+| Database Scaling & HA | [16-database-scaling-ha.md](16-database-scaling-ha.md) | 🟡 | [Part 16](../archive/Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability) | **Draft** (written; pooler/replica/failover steps `NOT YET RUN`) |
+| Disaster Recovery | [17-disaster-recovery.md](17-disaster-recovery.md) | 🟡 | [Part 17](../archive/Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity) | **Draft** (written; backup/PITR/failover steps `NOT YET RUN`) |
+| Advanced Architecture | [18-advanced-architecture.md](18-advanced-architecture.md) | 🟡 | [Part 18](../archive/Python-Backend-Engineering-90-Days.md#part-18-advanced-architecture) | **Draft** (written; domain/service and import probes ran) |
+| System Design & Distributed Systems | [19-system-design-distributed-systems.md](19-system-design-distributed-systems.md) | 🟡 | [Part 19](../archive/Python-Backend-Engineering-90-Days.md#part-19-system-design-and-distributed-systems) | **Draft** (written; estimation probe ran; cluster/cloud `NOT YET RUN`) |
+| Capstone Projects | [20-capstone-projects.md](20-capstone-projects.md) | 🟡 | [Part 20](../archive/Python-Backend-Engineering-90-Days.md#part-20-capstone-projects) | **Draft** (written; capstone proof `NOT YET RUN`) |
 
 ### 🔵 Optional chapters
 
@@ -321,4 +321,4 @@ The full list lives in [Appendix B](appendices/B-glossary-and-analogies.md).
 
 ## Book status
 
-See [PROGRESS.md](../PROGRESS.md) for the live status, per-chapter checklists, the pending-verification queue, and the verification log.
+See [PROGRESS.md](../docs/PROGRESS.md) for the live status, per-chapter checklists, the pending-verification queue, and the verification log.

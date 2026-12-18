@@ -2,7 +2,7 @@
 
 > **You are here:** Stage 4 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md) → [04 PostgreSQL Engineering](04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](05-python-sqlalchemy-alembic.md) → [06 FastAPI Fundamentals](06-fastapi-fundamentals.md) → [07 Professional FastAPI](07-professional-fastapi.md) → [08 Auth, Authorization & Security](08-auth-authorization-security.md) → [09 Async Python & Concurrency](09-async-python-concurrency.md) → [10 Caching, Jobs & Messaging](10-caching-jobs-messaging.md) → [10a Real-time: WebSockets & SSE](10a-realtime-websockets-sse.md) → **11 Files, Email, Integrations & Search** → 12 Testing & Code Quality
 >
-> **Roadmap reference:** [Part 11 — Files, Email, Integrations, and Search](../Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search)
+> **Roadmap reference:** [Part 11 — Files, Email, Integrations, and Search](../archive/Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search)
 >
 > **Tier:** 🟡 Professional · **Time:** 10–14 hours · **Prerequisite chapters:** `01`, `04`, `05`, `06`, `07`, `08`, `09`, `10`
 

@@ -2330,4 +2330,4 @@ You now have a working environment. Keep the `backend-journey` folder open.
 
 Next chapter: [01 Web Fundamentals](01-web-fundamentals.md) — how the internet, DNS, HTTP, and REST actually work, with hands-on `curl` exercises.
 
-If you want the roadmap view, read [Part 1 of the roadmap](../Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals).
+If you want the roadmap view, read [Part 1 of the roadmap](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals).

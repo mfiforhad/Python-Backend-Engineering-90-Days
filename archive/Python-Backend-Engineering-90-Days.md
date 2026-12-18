@@ -16,7 +16,7 @@
 
 ---
 
-> **New here?** Start with the step-by-step guided course: **[book/README.md](book/README.md)**. This file remains the roadmap and quick reference.
+> **New here?** Start with the step-by-step guided course: **[book/README.md](../book/README.md)**. This file remains the roadmap and quick reference.
 
 > **The promise of this book**
 >

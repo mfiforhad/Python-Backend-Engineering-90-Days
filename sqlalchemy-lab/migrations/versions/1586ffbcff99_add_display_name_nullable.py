@@ -5,17 +5,17 @@ Revises: 0b293180dcaf
 Create Date: 2026-11-25 06:48:25.983197
 
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '1586ffbcff99'
-down_revision: Union[str, Sequence[str], None] = '0b293180dcaf'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "1586ffbcff99"
+down_revision: str | Sequence[str] | None = "0b293180dcaf"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

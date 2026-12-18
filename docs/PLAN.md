@@ -4,10 +4,10 @@
 |---|---|
 | Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
 | Status | `00`–`10a` and `02a` are signed off and **Done** (Chapter 10a and Project P3 signed off 2026-12-10). Chapter `04` remains a folder of five topic files. Phase 20 technical-accuracy remediation is complete and signed off 2026-12-10. Chapter `11` is written and in **Review**; the Phase 21 technical-accuracy/durability remediation is verified, with user sign-off pending (MinIO unverified/waived in D22). Chapters `12`–`16` are written as **Draft** under Phase 22. Chapters `17`–`19` are written as **Draft** under Phase 23; structural checks and pure-Python probes pass, but Docker/backup/DR/cluster/cloud/CI steps are `NOT YET RUN` (D24, D25). Chapter `20`, nine optional chapters, and Appendices A–I are written as **Draft** under Phase 24; structural validation and a capstone/link probe pass, but Docker/cloud/broker/cluster/LLM steps are `NOT YET RUN` (D26). |
-| Roadmap & reference | [Python-Backend-Engineering-90-Days.md](Python-Backend-Engineering-90-Days.md) |
+| Roadmap & reference | [Python-Backend-Engineering-90-Days.md](../archive/Python-Backend-Engineering-90-Days.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
-| Book index | [book/README.md](book/README.md) |
+| Book index | [book/README.md](../book/README.md) |
 
 **Precedence:** if `PROMPT.md` and this file disagree about structure, template, conventions, order, or policy, **this file wins**. If they disagree about whether a topic belongs in the course, `PROMPT.md`'s topic list wins and this file decides where it goes and in which tier.
 
@@ -288,7 +288,7 @@ On Windows, covering:
 | X1 | Game day: break a deployed system, diagnose from alerts and runbooks, write a postmortem | `17` | 🟡 |
 | X2 | Document Q&A API with pgvector | `optional/llm-apis-and-pgvector` | 🔵 |
 
-**Mini-projects** (each is a short project spec): M1 URL shortener with analytics (`10`); M2 bulk CSV/Excel import and export service (`11`); M3 booking system that prevents double-booking (`04/03`; standalone spec: [`book/projects/M3-booking-system.md`](book/projects/M3-booking-system.md)); M4 wallet/ledger with idempotency keys (`04/03`, revisited in `16`; standalone spec: [`book/projects/M4-wallet-ledger.md`](book/projects/M4-wallet-ledger.md)); M5 outgoing webhook delivery service (`11`); M6 token-bucket rate limiter in Redis (`10`); M7 inherited-codebase lab: characterization tests, then refactor (`12`).
+**Mini-projects** (each is a short project spec): M1 URL shortener with analytics (`10`); M2 bulk CSV/Excel import and export service (`11`); M3 booking system that prevents double-booking (`04/03`; standalone spec: [`book/projects/M3-booking-system.md`](../book/projects/M3-booking-system.md)); M4 wallet/ledger with idempotency keys (`04/03`, revisited in `16`; standalone spec: [`book/projects/M4-wallet-ledger.md`](../book/projects/M4-wallet-ledger.md)); M5 outgoing webhook delivery service (`11`); M6 token-bucket rate limiter in Redis (`10`); M7 inherited-codebase lab: characterization tests, then refactor (`12`).
 
 **Standalone mini-project specs:** M3 and M4 are full project specifications in `book/projects/`. Their teaching labs stay in `04/01` (exclusion constraints) and `04/03` (double-booking, ledger invariants) and are linked from the specs, not duplicated. Reference solutions are **deferred**: publish the spec and acceptance tests, give learners an independent attempt window, then publish the solution in `book/projects/solutions/` only after the acceptance tests are frozen.
 
