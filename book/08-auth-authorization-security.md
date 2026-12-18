@@ -1694,8 +1694,8 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import delete, func, or_, select, update
 
 from app.api.deps import CurrentUser, DbSession, SettingsDep
-from app.core.rate_limit import SlidingWindowLimiter
-from app.core.errors import TooManyRequestsError
+from app.api.v1.auth import _set_refresh_cookie, _token_response, login_limiter
+from app.schemas.auth import TokenResponse
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, hash_token, verify_password
 from app.api.v1.auth import _set_refresh_cookie, _token_response
 from app.schemas.auth import TokenResponse
@@ -1713,7 +1713,7 @@ from app.services.totp import (
 )
 
 router = APIRouter(prefix="/api/v1/auth/mfa", tags=["auth"])
-mfa_limiter = SlidingWindowLimiter()  # use the shared Redis limiter when running multiple workers
+mfa_limiter = login_limiter  # separate key namespace; replace with shared Redis in multi-worker deployments
 
 
 def _consume_recovery_code(db: DbSession, user: User, code: str) -> bool:
@@ -1790,7 +1790,7 @@ def verify(payload: MfaVerify, request: Request, response: Response, db: DbSessi
     ip = request.client.host if request.client else "unknown"
     retry_after = mfa_limiter.hit(f"mfa:{ip}:{payload.mfa_token[-24:]}", settings.totp_rate_limit_per_minute, window_seconds=60)
     if retry_after is not None:
-        raise TooManyRequestsError("Too many MFA attempts. Try again later.", headers={"Retry-After": str(retry_after)})
+        raise HTTPException(status_code=429, detail="Too many MFA attempts. Try again later.", headers={"Retry-After": str(retry_after)})
     claims = decode_token(payload.mfa_token, settings, "mfa")
     user = db.get(User, claims["sub"])
     if user is None or not user.totp_enabled or not user.totp_secret_ciphertext:
