@@ -397,11 +397,10 @@ A model class **is** a table. Each `Mapped[...]` attribute **is** a column. Rela
 ```python
 import uuid
 from datetime import datetime
-from enum import Enum as PyEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.dialects.postgresql import ENUM, UUID
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -477,7 +476,13 @@ class Task(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[TaskStatus] = mapped_column(
-        SAEnum(TaskStatus, native_enum=False, create_constraint=True, name="ck_tasks_status"),
+        SAEnum(
+            TaskStatus,
+            native_enum=False,
+            create_constraint=True,
+            name="ck_tasks_status",
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        ),
         default=TaskStatus.TODO,
         index=True,
         nullable=False,
