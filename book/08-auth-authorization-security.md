@@ -2155,40 +2155,61 @@ Rules:
 Mocked test path:
 
 ```python
-async def test_oauth_callback_does_not_link_by_email(client, monkeypatch):
-    async def fake_token(request):
-        return {
-            "userinfo": {
-                "sub": "google-123",
-                "email": "ada@example.com",
-                "email_verified": True,
-            }
-        }
-
-    def fake_link(db, settings, issuer, userinfo):
-        assert issuer == settings.oauth_issuer
-        assert userinfo["sub"] == "google-123"
-        return {"access_token": "test-token", "token_type": "bearer"}
-
-    monkeypatch.setattr(oauth.provider, "authorize_access_token", fake_token)
-    monkeypatch.setattr("app.api.routes.oauth.link_or_create_user", fake_link)
-    response = client.get("/api/v1/auth/oauth/callback", follow_redirects=False)
-    assert response.status_code == 200
-
-
 def test_existing_local_email_is_not_silently_linked(db, settings):
-    # Seed a local-password account with the same email, then call the helper
-    # with a new (issuer, sub). It must return 409 and leave OAuth columns NULL.
+    existing = User(
+        email="existing@example.com",
+        display_name="Ada",
+        hashed_password=hash_password("local-password-123"),
+        is_verified=True,
+    )
+    db.add(existing)
+    db.commit()
+
     with pytest.raises(HTTPException) as exc:
         link_or_create_user(
             db, settings, settings.oauth_issuer,
             {"sub": "provider-user-1", "email": "existing@example.com", "email_verified": True},
         )
     assert exc.value.status_code == 409
+    db.refresh(existing)
+    assert existing.oauth_issuer is None
+    assert existing.oauth_subject is None
+
+
+def test_provider_identity_cannot_be_linked_to_two_users(db, settings, user, other_user):
+    user.oauth_issuer = settings.oauth_issuer
+    user.oauth_subject = "provider-subject-1"
+    db.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        link_or_create_user(
+            db, settings, settings.oauth_issuer,
+            {"sub": "provider-subject-1"},
+            link_user_id=str(other_user.id),
+        )
+    assert exc.value.status_code == 409
+
+
+def test_oauth_only_account_is_created_with_verified_email(db, settings):
+    result = link_or_create_user(
+        db, settings, settings.oauth_issuer,
+        {"sub": "provider-subject-2", "email": "new@example.com", "email_verified": True},
+    )
+    user = db.scalar(select(User).where(User.oauth_subject == "provider-subject-2"))
+    assert result["token_type"] == "bearer"
+    assert user is not None and user.is_verified and user.is_active
+
+
+def test_unverified_provider_email_cannot_create_account(db, settings):
+    with pytest.raises(HTTPException) as exc:
+        link_or_create_user(
+            db, settings, settings.oauth_issuer,
+            {"sub": "provider-subject-3", "email": "new@example.com", "email_verified": False},
+        )
+    assert exc.value.status_code == 400
 ```
 
-`EXPECTED:` the mocked callback returns `200` with an access token and never hits the provider. The account-collision test returns `409`; it never attaches an external identity to a local account. A real browser flow redirects to the provider, returns to the allowlisted callback, and ends with an access token; the callback rejects a missing or mismatched `state`.
-
+`EXPECTED:` an email collision returns `409` without attaching the provider identity; a provider subject already bound to another user returns `409`; new accounts require a verified provider email; an unverified email returns `400`. Also test the callback with Authlib's state/nonce session populated and with missing/mismatched state (both rejected). Test `/oauth/link` without a fresh re-authentication timestamp (403), with a valid timestamp (redirect), and with a provider identity owned by a different account (409).
 Record the live provider run separately. If credentials are unavailable, write: “OAuth2/OIDC live provider run waived; mocked callback test passed.”
 
 ### Checkpoint A
