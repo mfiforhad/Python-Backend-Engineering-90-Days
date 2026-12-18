@@ -1895,6 +1895,8 @@ Recovery codes:
 - Invalidate all recovery codes when MFA is disabled or the secret is rotated.
 - Rate-limit verification attempts per user and per IP.
 
+The PostgreSQL 19 atomicity fixture is in `sql/08-mfa-atomicity.sql`, with concurrent database tests in `tests/test_mfa_atomicity.py`. The `security-atomicity` workflow runs these tests on every push and pull request. This proves the conditional SQL update semantics; it does not replace FastAPI-level tests for JWT validation, rate limits, cookie issuance, recovery-code hashing, or the re-authentication endpoint.
+
 Tests to add:
 
 - A valid current code enables MFA. Concurrent requests using the same step result in exactly one successful conditional update.
