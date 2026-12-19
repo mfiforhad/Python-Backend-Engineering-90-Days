@@ -23,8 +23,8 @@ Part I adds a second `shop` database for Project P2:
 ```text
 shop
 ├── customers / addresses
-├── products / inventory
-├── orders / order_items
+├── products / categories / inventory
+├── orders / order_items / reviews
 └── payments
 ```
 
@@ -36,7 +36,7 @@ You will:
 - Run CRUD queries, joins, aggregates, and anti-joins.
 - Prove the constraints reject bad data.
 - Practice a transaction and a soft delete.
-- Design an e-commerce schema with customers, products, inventory, orders, and payments.
+- Design an e-commerce schema with customers, categories, products, inventory, orders, payments, and product reviews.
 - Design the schema from requirements, not from an ORM.
 
 ## Why it matters
@@ -598,7 +598,7 @@ Key ideas:
 `RUN IN: psql`
 
 ```sql
-CREATE TYPE task_status AS ENUM ('todo', 'in_progress', 'done', 'archived');
+CREATE TYPE task_status AS ENUM ('todo', 'in_progress', 'done', 'cancelled');
 CREATE TYPE task_priority AS ENUM ('low', 'medium', 'high', 'urgent');
 ```
 
@@ -622,7 +622,7 @@ SELECT enum_range(NULL::task_status) AS statuses;
 ```text
              statuses
 ----------------------------------
- {todo,in_progress,done,archived}
+ {todo,in_progress,done,cancelled}
 (1 row)
 ```
 
@@ -1471,7 +1471,7 @@ ERROR:  invalid input value for enum task_status: "blocked"
 LINE 1: ... 'Blocked task', 'blocked');
 ```
 
-Only `todo`, `in_progress`, `done`, and `archived` are allowed.
+Only `todo`, `in_progress`, `done`, and `cancelled` are allowed.
 
 ### F.5 A transaction you can undo
 
@@ -1636,7 +1636,7 @@ Answer with the book closed.
 From the roadmap:
 
 - UUID primary keys.
-- `tasks.status` limited to `todo | in_progress | done | archived`.
+- `tasks.status` limited to `todo | in_progress | done | cancelled`.
 - `tasks.priority` limited to `low | medium | high | urgent`.
 - A task belongs to one project and one owner.
 - Tags are many-to-many.
@@ -1920,11 +1920,13 @@ The Task API taught you relationships, constraints, and queries. This part appli
 A small store needs:
 
 - Customers with one or more addresses.
+- Categories that group products; a product may belong to more than one category.
 - Products with a unique SKU and a price in integer cents.
 - Inventory per product, never negative.
 - Orders with one or more line items.
 - A line item stores the price at purchase time, not today's price.
 - Payments recorded separately from orders.
+- Product reviews with a rating, moderation state, and one review per customer/product in this starter design.
 - An order total that matches its line items.
 - A history that can answer: what did this customer buy, what did we sell, and what is low on stock?
 
@@ -1936,6 +1938,8 @@ Write these requirements down before typing SQL. A schema is a set of invariants
 customers 1---* addresses
 customers 1---* orders 1---* order_items *---1 products
 orders    1---* payments
+products  *---* categories (product_categories)
+customers 1---* reviews *---1 products
 products  1---1 inventory
 ```
 
@@ -2017,12 +2021,38 @@ CREATE TABLE products (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE categories (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug        text NOT NULL UNIQUE,
+  name        text NOT NULL CHECK (length(trim(name)) > 0)
+);
+
+CREATE TABLE product_categories (
+  product_id  uuid NOT NULL REFERENCES products(id),
+  category_id uuid NOT NULL REFERENCES categories(id),
+  PRIMARY KEY (product_id, category_id)
+);
+
+CREATE TABLE reviews (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id  uuid NOT NULL REFERENCES customers(id),
+  product_id   uuid NOT NULL REFERENCES products(id),
+  rating       smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body         text NOT NULL CHECK (length(trim(body)) > 0),
+  status       text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'published', 'rejected')),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (customer_id, product_id)
+);
+
 CREATE TABLE inventory (
   product_id  uuid PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
   quantity    integer NOT NULL DEFAULT 0 CHECK (quantity >= 0),
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
+
 ```
+
+A category is reusable across products, so the many-to-many join table has a composite primary key. The starter review rule allows one review per customer/product; the service should additionally verify a completed purchase before accepting a review. Only moderated `published` reviews belong in public catalog responses. Keep rejected/pending rows for moderation audit.
 
 Money is stored in integer cents. Floating point is not a currency type. The `CHECK (quantity >= 0)` is the last line of defense; the application still needs a conditional update so two buyers cannot both take the last unit.
 
@@ -2037,7 +2067,10 @@ CREATE TABLE orders (
   shipping_address_id  uuid NOT NULL REFERENCES addresses(id),
   status               order_status NOT NULL DEFAULT 'pending',
   currency             char(3) NOT NULL DEFAULT 'USD',
-  placed_at            timestamptz NOT NULL DEFAULT now()
+  idempotency_key      text NOT NULL,
+  request_hash         text NOT NULL,
+  placed_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (customer_id, idempotency_key)
 );
 
 CREATE TABLE order_items (
@@ -2122,40 +2155,61 @@ ON CONFLICT (product_id) DO NOTHING;
 
 BEGIN;
 
-WITH new_order AS (
-    INSERT INTO orders (id, customer_id, shipping_address_id, status)
-    VALUES ('00000000-0000-0000-0000-000000000201',
-            '00000000-0000-0000-0000-000000000001',
-            '00000000-0000-0000-0000-000000000101',
-            'paid')
-    ON CONFLICT (id) DO NOTHING
-    RETURNING id
-),
-new_items AS (
-    INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
-    SELECT id, '00000000-0000-0000-0000-000000000301', 2, 1999
-    FROM new_order
-    ON CONFLICT (order_id, product_id) DO NOTHING
-    RETURNING product_id, quantity
-),
-new_payment AS (
-    INSERT INTO payments (id, order_id, provider, provider_ref, amount_cents, status)
-    SELECT '00000000-0000-0000-0000-000000000401', id, 'stub', 'stub-000000000201', 3998, 'captured'
-    FROM new_order
-    ON CONFLICT (provider, provider_ref) DO NOTHING
-    RETURNING order_id
-)
-UPDATE inventory i
-SET quantity = i.quantity - ni.quantity, updated_at = now()
-FROM new_items ni
-WHERE i.product_id = ni.product_id
-  AND i.quantity >= ni.quantity;
+-- Fixed IDs make this lab repeatable. In a real API, claim an idempotency
+-- key plus request hash before doing work; a key reused with a different
+-- request body must return 409.
+DO $$
+DECLARE
+    reserved_product uuid;
+    existing_request_hash text;
+BEGIN
+    -- The unique (customer_id, idempotency_key) constraint arbitrates races.
+    SELECT request_hash INTO existing_request_hash
+    FROM orders
+    WHERE customer_id = '00000000-0000-0000-0000-000000000001'
+      AND idempotency_key = 'checkout-ada-001';
 
--- If the UPDATE reports 0 rows, ROLLBACK; the item is out of stock.
+    IF FOUND THEN
+        IF existing_request_hash <> 'sha256:example-normalized-request-hash' THEN
+            RAISE EXCEPTION 'idempotency key reused with a different request body';
+        END IF;
+        RAISE NOTICE 'matching idempotent replay; return the stored order';
+    ELSE
+        -- Claim the idempotency key BEFORE reserving inventory. A concurrent
+        -- duplicate blocks on the unique constraint and fails here, before stock changes.
+        INSERT INTO orders (id, customer_id, shipping_address_id, status, idempotency_key, request_hash)
+        VALUES ('00000000-0000-0000-0000-000000000201',
+                '00000000-0000-0000-0000-000000000001',
+                '00000000-0000-0000-0000-000000000101', 'pending',
+                'checkout-ada-001', 'sha256:example-normalized-request-hash');
+
+        -- UPDATE locks the inventory row and succeeds only when stock exists.
+        UPDATE inventory
+        SET quantity = quantity - 2, updated_at = now()
+        WHERE product_id = '00000000-0000-0000-0000-000000000301'
+          AND quantity >= 2
+        RETURNING product_id INTO reserved_product;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'insufficient inventory; checkout rolled back';
+        END IF;
+
+        INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
+        VALUES ('00000000-0000-0000-0000-000000000201', reserved_product, 2, 1999);
+
+        INSERT INTO payments (id, order_id, provider, provider_ref, amount_cents, status)
+        VALUES ('00000000-0000-0000-0000-000000000401',
+                '00000000-0000-0000-0000-000000000201',
+                'stub', 'stub-000000000201', 3998, 'authorized');
+    END IF;
+END $$;
+
 COMMIT;
 ```
 
-In application code, check the `UPDATE` row count and roll back when it is zero **and** the order was newly inserted. On a replay, `new_order` is empty, so the `UPDATE` reports 0 rows even though the order already exists; treat that as an idempotent replay and return the existing order instead of reporting "out of stock". Do not read quantity, subtract in Python, and write it back; two concurrent buyers can both pass the check.
+If the conditional inventory update finds no row, `RAISE EXCEPTION` aborts the transaction: neither order, item, nor payment commits. Two buyers competing for the last units serialize on the inventory row; only the request whose predicate still holds can proceed. An existing idempotency key with the same request hash is treated as a replay. The order row claims the key before inventory is touched. Two simultaneous submissions can both pass the initial lookup, but the unique constraint on `(customer_id, idempotency_key)` makes the second insert wait and then fail before its inventory update. The application must catch that conflict after rollback, fetch by `(customer_id, idempotency_key)`, compare the stored hash of the normalized request, and return the stored result; mismatched requests return `409`. The unique constraint on `(customer_id, idempotency_key)` is the concurrency gate; production must persist both the key and normalized-request hash before returning success. The order is pending and the payment is only authorized in this local transaction. Do not mark an order paid or a payment captured until a verified provider response/webhook confirms capture; process that event idempotently in a separate transaction and reconcile provider state. Keep real payment-provider calls outside this transaction; use an outbox or payment-intent workflow and reconciliation for external side effects.
+
+**Executable PostgreSQL 19 regression harness:** the self-contained fixture in `sql/03-ecommerce-checkout.sql` and tests in `tests/test_ecommerce_checkout.py` cover same-key replay, concurrent same-key requests, body mismatch, insufficient stock rollback, last-unit contention, idempotent capture, and failed-payment stock release. Run with PostgreSQL 19 and `DATABASE_URL` set; `.github/workflows/checkout-integrity.yml` runs the same suite on every push and pull request. Provider webhook signature verification remains an application-layer responsibility and must happen before calling the payment transition functions.
 
 ### I.10 Report queries
 

@@ -634,3 +634,51 @@ Scope: finish the remaining book — the capstone chapter (`20`) plus its P4/P5 
 - [x] Run a capstone-completeness / appendix-link probe and record the real output
 - [ ] Clear V20+ and promote drafts to **Review** when Docker/cloud/broker/cluster are available
 - [ ] User sign-off for chapter `20`, optional chapters, and appendices
+
+
+## Phase 25 — End-to-end audit remediation (2026-12-18)
+
+Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase follows PLAN.md §24. Work on audit/remediation-2026-12-18; do not write to main directly. Planning files are updated before chapter edits. Preserve prior verification history; this audit is a new review, not a retroactive invalidation of earlier work.
+
+### 25a — Planning baseline
+- [x] Record audit scope, findings, priorities, dependencies, acceptance criteria, and unrun checks in PLAN.md, PROGRESS.md, and TODO.md.
+- [x] Create remediation branch from audited main commit.
+
+### 25b — P0: security and data correctness
+- [x] Chapter 08: atomic TOTP step consumption example; app regression tests still open.
+- [x] Chapter 08: atomic recovery-code consumption example; concurrent regression tests still open.
+- [x] Chapter 08: clarify SecretStr masking and add versioned AES-GCM encrypted TOTP column example; KMS/key-rotation integration remains open.
+- [x] Chapter 08: use (issuer, subject), reject implicit email linking, and document explicit recent-reauthenticated account linking; re-auth endpoint/app wiring/tests remain open.
+- [x] Chapter 08: separate OAuth router, move sync Session lifecycle into worker thread, and use cookie-bound OIDC state/nonce; app wiring/tests remain open.
+- [x] Chapter 03: transaction-gated checkout claims `(customer_id, idempotency_key)` before inventory; failed reservation rolls back; payment stays pending/authorized until verified provider capture.
+- [x] Add/run PostgreSQL 19 checkout tests: same-key replay/concurrency, body mismatch, insufficient stock rollback, last-unit contention, idempotent capture, and failed-payment stock release (7 passed).
+- [x] Chapter 03/P2: add categories, product_categories, reviews, constraints, and P2 spec alignment.
+
+### 25c — P1: sequence, consistency, production guidance
+- [x] Reconcile Chapter 12/13/14 prerequisites with advertised Core route; Core and Professional extensions are explicitly separated.
+- [x] Align Chapter 10a/P3 to Professional; project catalog includes P4/P5 and mini-project status reconciliation.
+- [x] Align TaskStatus values and SQLAlchemy enum/check mapping across Chapters 03/05/06; app integration tests remain open.
+- [x] Fix Chapter 00 next-step navigation to follow 00 → 01 → 02 → 02a → 03.
+- [x] Synchronize P3–P5 and M2/M5/M6/M7 project catalog entries with book index.
+- [x] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS, pinning, port, and idempotency wording.
+- [x] Correct Chapter 18 Money/domain invariants versus SQL injection explanation.
+- [x] Use Lua for atomic Redis INCR/EXPIRE; explain process-local fallback and per-route fail-open/fail-closed.
+- [x] Clarify rollback is platform/operator action; smoke failure alone does not roll back.
+
+### 25d — P2: learner experience and repository quality
+- [ ] Split oversized chapters using the existing ~9k-word threshold, preserving stable IDs/anchors and navigation.
+- [ ] Audit workload estimates, tier, prerequisites, outcomes, checkpoints, and next steps for every chapter.
+- [x] Populate sqlalchemy-lab/README.md with setup/run/verify/teardown/troubleshooting.
+- [x] Add .gitattributes with line-ending policy aligned to Chapter 02a.
+- [ ] Confirm intended license with repository owner before adding a license file.
+- [x] Add documentation validation script and CI workflow for local links/anchors, Markdown structure, and revision TSV IDs; workflow run and catalog/status consistency check remain open.
+- [ ] Document branch-protection recommendation; settings change is not part of a file-only commit.
+
+### 25e — Verification and delivery
+- [ ] Run companion Task API FastAPI/OIDC/reauth integration tests; the repo-local PostgreSQL 19 suites pass (7 checkout, 5 MFA atomicity). No integrated app/test harness exists in this repository snapshot.
+- [ ] Validate changed SQL on PostgreSQL 19 and examples against stated Python/dependency versions.
+- [x] Run documentation-quality workflow: 64 Markdown files, revision TSV IDs unique; GitHub Actions passed. Continue to monitor YAML checks for the other workflows.
+- [ ] Run local lint/type/test/Alembic checks and GitHub Actions; record actual evidence.
+- [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
+- [x] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md after each Phase 25 work batch.
+- [x] Open draft PR #1 against main; do not merge automatically.

@@ -4,11 +4,11 @@
 >
 > **Roadmap reference:** [Part 13 — Deployment and DevOps](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops)
 >
-> **Tier:** 🟢 Core + 🟡 Professional · **Time:** 14–18 hours · **Prerequisite chapters:** `02`, `02a`, `05`–`12`
+> **Tier:** 🟢 Core + 🟡 Professional · **Time:** 14–18 hours · **Core prerequisites:** `02`, `02a`, `05`–`09`, and the Core path of `12`. **Professional extension prerequisites:** `10`, `10a`, `11`, and the Professional testing labs in `12`.
 
 ## What you will build
 
-Chapter 12 made the code safe to change. This chapter makes it safe to **ship**. You will turn the Task API into a production-shaped deployment:
+The Core path uses the Task API from Chapters 05–09 and the Core testing practices from Chapter 12 to make a small service safe to **ship**. The Professional extension adds deployment for queues, real-time connections, and integrations from Chapters 10, 10a, and 11:
 
 1. **A production image** — a multi-stage Docker build with a lockfile, a non-root user, a health check, and no build tools in the runtime layer.
 2. **A deployable stack** — API, worker, PostgreSQL, Redis, and Nginx behind HTTPS, with health-gated startup and a one-shot migration job.
@@ -1051,17 +1051,17 @@ Run these deliberately; each should degrade safely.
 
 | Drill | Inject | Expected behaviour |
 |---|---|---|
-| New image is bad | deploy a commit that fails health | platform keeps the old version or rolls back |
+| New image is bad | deploy a commit that fails health | only if the platform's configured health-check rollback behavior is enabled; otherwise the release fails and an operator must redeploy the previous image |
 | Migration holds a lock | open a long transaction, then migrate | `lock_timeout` fails the deploy instead of hanging |
 | Instance killed mid-request | `docker kill -s SIGTERM api` during a slow request | request finishes; no 502 for in-flight work |
 | Database down | stop `db` | readiness fails, traffic leaves the API, health reports unhealthy, no restart storm |
 | Redis down | stop `redis` | cache/rate-limit degrade per Chapter 10; login lockout falls back or fails closed |
 | Proxy misconfigured | remove the `Upgrade` headers | WebSocket handshake fails; HTTP still works |
 | Upload over the proxy limit | upload 12 MB with a 10 MB `client_max_body_size` | `413` from Nginx before the app |
-| Rollback | redeploy the previous SHA | service returns to the previous behaviour; schema remains compatible |
+| Rollback | redeploy the previous known-good image digest/SHA through the documented release procedure | service returns to previous behavior only if the platform supports the action and the database schema remains backward-compatible |
 | Secret missing | remove `JWT_SECRET` | startup fails fast with a clear error, not a silent insecure default |
 
-Record the result in `PROGRESS.md`; an untested drill is a story.
+Record the result in `PROGRESS.md`; an untested drill is a story. The sample workflow's failing smoke-test step only fails the job; it does not itself roll back a deployment. The operator/platform rollback action must be a separately configured step and verified on the chosen platform.
 
 ---
 

@@ -4,11 +4,11 @@
 >
 > **Roadmap reference:** [Part 14 — Observability](../archive/Python-Backend-Engineering-90-Days.md#part-14-observability)
 >
-> **Tier:** 🟢 Core + 🟡 Professional · **Time:** 12–16 hours · **Prerequisite chapters:** `07`, `10`, `10a`, `11`, `12`, `13`
+> **Tier:** 🟢 Core + 🟡 Professional · **Time:** 12–16 hours · **Core prerequisites:** `07`, `12`, and the 🟢 sections of `13`. **Professional extension prerequisites:** `10`, `10a`, `11`, and the 🟡 sections of `13` for queue, real-time, integration, tracing, SLO, and incident drills.
 
 ## What you will build
 
-Chapter 13 put the API in production. This chapter makes it **explain itself** when something goes wrong:
+The Core path instruments the API and deployment from Chapters 07, 12, and the 🟢 parts of 13. The Professional extension adds the queue, real-time, and integration signals introduced in Chapters 10, 10a, and 11, plus the 🟡 deployment path. This chapter makes the system **explain itself** when something goes wrong:
 
 1. **Structured logs** — one JSON object per event, with request and trace IDs, honest levels, and redaction before a secret is written.
 2. **Metrics** — RED metrics for requests, USE metrics for resources, a `/metrics` endpoint, histogram percentiles, and the label discipline that keeps cardinality sane.

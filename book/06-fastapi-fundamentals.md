@@ -807,7 +807,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-TaskStatus = Literal["todo", "in_progress", "done"]
+TaskStatus = Literal["todo", "in_progress", "done", "cancelled"]
 
 
 class TaskBase(BaseModel):
@@ -1524,7 +1524,7 @@ The list endpoint accepts:
 | `limit` | `1..100` | `20` | `?limit=10` |
 | `offset` | `>=0` | `0` | `?offset=20` |
 | `owner_id` | UUID | none | `?owner_id=...` |
-| `status` | `todo`, `in_progress`, `done` | none | `?status=done` |
+| `status` | `todo`, `in_progress`, `done`, `cancelled` | none | `?status=done` |
 | `q` | string, max 100 | none | `?q=docs` |
 | `sort` | allowlist | `created_at` | `?sort=-updated_at` |
 

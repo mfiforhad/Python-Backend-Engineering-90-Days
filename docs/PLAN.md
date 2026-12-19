@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Plan version | v2 — 2026-11-24 (merges `PROMPT.md`, `PLAN.md` v1, `PROGRESS.md`, `book/README.md`) |
-| Status | `00`–`10a` and `02a` are signed off and **Done** (Chapter 10a and Project P3 signed off 2026-12-10). Chapter `04` remains a folder of five topic files. Phase 20 technical-accuracy remediation is complete and signed off 2026-12-10. Chapter `11` is written and in **Review**; the Phase 21 technical-accuracy/durability remediation is verified, with user sign-off pending (MinIO unverified/waived in D22). Chapters `12`–`16` are written as **Draft** under Phase 22. Chapters `17`–`19` are written as **Draft** under Phase 23; structural checks and pure-Python probes pass, but Docker/backup/DR/cluster/cloud/CI steps are `NOT YET RUN` (D24, D25). Chapter `20`, nine optional chapters, and Appendices A–I are written as **Draft** under Phase 24; structural validation and a capstone/link probe pass, but Docker/cloud/broker/cluster/LLM steps are `NOT YET RUN` (D26). |
+| Status | Historical phases retain their recorded status. The 2026-12-18 end-to-end audit found P0 correctness/security defects in Chapters 03 and 08, P1 sequence/contract/production-guidance issues, and P2 learner/repository improvements. Phase 25 is open on audit/remediation-2026-12-18; findings are not fixed until code and verification evidence land. |
 | Roadmap & reference | [Python-Backend-Engineering-90-Days.md](../archive/Python-Backend-Engineering-90-Days.md) |
 | Curriculum contract | [PROMPT.md](PROMPT.md) |
 | Live tracker | [PROGRESS.md](PROGRESS.md) |
@@ -482,3 +482,57 @@ This phase strengthens correctness and practical depth in the existing course. I
 - Run relevant exercises and tests where practical.
 - Check internal links, navigation, and progress counts.
 - Update `PROGRESS.md` only after the relevant work is verified.
+
+
+## 24. Phase 25 — End-to-end curriculum audit and remediation (2026-12-18)
+
+**Scope:** remediate the end-to-end static audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. Correct existing content and learner workflow; do not add unrelated subject matter. Work on a dedicated branch and submit a pull request. Do not merge automatically.
+
+**Audit baseline:** core chapters 00–20, all five Chapter 04 files, nine optional chapters, appendices A–I, project specifications/catalog, revision decks, planning documents, SQLAlchemy lab, and available GitHub Actions configuration/results. Static review found correctness defects in Chapter 03 checkout and Chapter 08 MFA/OIDC; sequence, contract, and repository-documentation inconsistencies; and production claims requiring correction. The latest observed Actions run passed, but this does not prove every chapter or infrastructure exercise was executed.
+
+### 25a — Planning records first
+- [x] Update PLAN.md, PROGRESS.md, and TODO.md with audit scope, priorities, dependencies, acceptance criteria, and unverified checks before changing teaching content.
+- [x] Preserve historical verification records; do not retroactively change prior sign-offs.
+- [x] Create audit/remediation-2026-12-18 from the audited main commit; keep main untouched.
+
+### 25b — P0: correctness and security
+- [x] Chapter 08: document atomic TOTP step consumption with a conditional database update; executable app regression tests remain open.
+- [x] Chapter 08: document atomic recovery-code consumption (`used_at IS NULL` plus `RETURNING`) and a persisted one-use MFA challenge; concurrent regression tests remain open.
+- [x] Chapter 08: distinguish SecretStr masking from encryption; add an AES-GCM encrypted-column example and KMS/key-rotation boundary. KMS integration and executable tests remain open.
+- [x] Chapter 08: remove silent email linking; use `(issuer, subject)` and document explicit recent-reauthenticated linking. The password/MFA re-auth endpoint, app integration, and provider tests remain open.
+- [x] Chapter 08: separate OAuth router prefix and move sync Session creation/use/close into a worker thread. App wiring and executable callback tests remain open.
+- [x] Chapter 03: replace unsafe checkout example with transaction-gated PL/pgSQL; claim idempotency key before inventory reservation, reject body mismatch, and keep payment pending until provider capture.
+- [x] Add/run PostgreSQL 19 checkout tests for same-key replay/concurrency, body mismatch, insufficient stock rollback, last-unit contention, idempotent capture, and failed-payment stock release (7 passed). Full provider webhook signature/application tests remain open.
+- [x] Chapter 03/P2: add categories, product_categories, reviews, moderation/uniqueness constraints, and matching P2 spec requirements.
+
+### 25c — P1: sequence and cross-chapter contracts
+- [x] Reconcile the Core route with Chapters 12/13/14: Core sections remain available; queue, real-time, integrations, and Professional deployment labs are explicit extensions.
+- [x] Align Chapter 10a/P3 to Professional tier in the book index; project catalog updated with P4/P5 and M2/M5/M6/M7 statuses.
+- [x] Align the four status values across Chapters 03, 05, and 06, including SQLAlchemy enum/check mapping. App integration/regression tests remain open.
+- [x] Correct Chapter 00 next-chapter order for Windows learners: 00 → 01 → 02 → 02a → 03.
+- [x] Reconcile book index/project catalog for P3–P5 and M2/M5/M6/M7 status claims.
+- [x] Correct Chapter 01 CORS, DNSSEC/DoH/DoT, TLS termination, port, certificate-pinning, and idempotency-key wording.
+- [x] Correct Chapter 18 Money/domain-invariant versus SQL-injection explanation.
+- [x] Replace split `INCR`/`EXPIRE` with a Lua example and document per-endpoint fail-open/fail-closed semantics and process-local fallback limitations.
+- [x] Correct Chapter 13 rollback claims; the migration pre-deploy command was already shown, and the smoke-failure step is now explicitly not described as an automatic rollback.
+
+### 25d — P2: learner experience and repository hygiene
+- [ ] Split oversized chapters according to the existing ~9,000-word threshold, by topic relevance and with stable links; prioritize 02, 08, 11, 03, 06, 01, and 12.
+- [ ] Audit time estimates, tiers, prerequisites, outcomes, checkpoints, and next steps for every chapter; do not invent workload estimates without review.
+- [x] Add setup/run/verify/teardown/troubleshooting instructions to sqlalchemy-lab/README.md.
+- [x] Add root `.gitattributes` line-ending policy.
+- [ ] Add a license only after confirming intended reuse terms with the repository owner; do not choose one by assumption.
+- [x] Add a repository-wide documentation validation script and GitHub Actions workflow for links/anchors, Markdown structure, and revision TSV IDs. Catalog/status consistency validation remains a follow-up.
+- [ ] Review main branch protection as a repository-owner setting; do not claim it was enabled by a content commit.
+
+### 25e — Verification and sign-off
+- [ ] Run companion Task API app-level tests; repo-local PostgreSQL 19 suites now cover 7 checkout cases and 5 MFA atomicity cases, but FastAPI/OIDC/reauth integration tests remain open.
+- [ ] Validate the full Chapter 03 teaching script and all changed Python snippets against the stated runtime/dependency versions; the dedicated PostgreSQL 19 checkout/MFA atomicity fixtures passed.
+- [x] Run Markdown links/anchors, structural checks, and revision TSV ID uniqueness: documentation-quality workflow passed (64 Markdown files). Ruff/mypy/Alembic and full app test suite are not applicable until the companion app project is available.
+- [x] Re-run GitHub Actions and record actual results: docs, checkout, and MFA workflows passed at the recorded run URLs; continue monitoring the latest branch head.
+- [ ] Follow the Core/Professional route as a new learner and verify prerequisites/links.
+- [ ] Keep Docker/cloud/KMS/MinIO/multi-node/backup/cluster/browser/PowerShell checks NOT YET RUN until actually executed; record environment blockers separately from content defects.
+- [x] Sync planning files and book index for landed content changes; request user sign-off only after outstanding verification gates pass.
+- [x] Open draft PR #1 from audit/remediation-2026-12-18; do not merge automatically.
+
+**Acceptance rule:** a checkbox is complete only when the change exists on the remediation branch and its stated verification evidence exists. A corrected explanation alone does not close a code/test defect. A specification does not count as a completed infrastructure drill.

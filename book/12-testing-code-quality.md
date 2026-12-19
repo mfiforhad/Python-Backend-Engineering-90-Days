@@ -4,11 +4,11 @@
 >
 > **Roadmap reference:** [Part 12 — Testing and Code Quality](../archive/Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality)
 >
-> **Tier:** 🟢 Core · **Time:** 12–16 hours · **Prerequisite chapters:** `05`, `06`, `07`, `08`, `09`, `10`, `10a`, `11`
+> **Tier:** 🟢 Core · **Time:** 12–16 hours · **Core prerequisites:** `05`–`09`. **Professional extension prerequisites:** `10`, `10a`, `11` for the corresponding queue, real-time, upload, webhook, import, email, and search test labs. You can complete the Core testing path without Chapters 10–11.
 
 ## What you will build
 
-Chapter 11 ended with a lot of new surface: uploads, signed webhooks, imports, email jobs, and search. Each of those features has a failure mode that is expensive to discover in production. In this chapter you make the Task API **safe to change**:
+The Core path begins with tests for the Task API built in Chapters 05–09. The Professional extension applies the same testing methods to the additional surface from Chapters 10, 10a, and 11: queues, real-time delivery, uploads, signed webhooks, imports, email jobs, and search. You make the API **safe to change** at both levels:
 
 1. **A layered test suite** — fast unit tests for pure logic, integration tests for database and API behaviour, a thin end-to-end layer, and contract tests for the HTTP surface.
 2. **A real test-database strategy** — schema reset, per-test isolation, factories, and a clear reason for the approach the lab uses.

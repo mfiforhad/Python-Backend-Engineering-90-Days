@@ -1294,7 +1294,7 @@ The second run must finish; it must not spin on the dead row.
 
 Chapter 08 used `InMemoryRateLimiter`. It is a dictionary in one Python process. With four Uvicorn workers, a limit of 10 becomes 40: each process counts only its own requests. After a restart, the counts vanish.
 
-A shared limiter needs shared state. Redis is a good fit because `INCR` and `EXPIRE` are atomic and fast.
+A shared limiter needs shared state. Redis is a good fit, but `INCR` and `EXPIRE` are separate commands: the pair is **not** atomic. If the process dies after `INCR` and before `EXPIRE`, the counter can remain without a TTL. Use one Lua script so increment and expiry happen as one Redis operation.
 
 ### E.2 Fixed window with `INCR`
 
@@ -1302,26 +1302,42 @@ Create `app/services/rate_limit.py`:
 
 ```python
 class RedisRateLimiter:
-    def __init__(self, client: Redis, fallback: Limiter | None = None) -> None:
+    def __init__(
+        self,
+        client: Redis,
+        *,
+        failure_mode: Literal["open", "closed"],
+        fallback: Limiter | None = None,
+    ) -> None:
         self._client = client
+        self._failure_mode = failure_mode
         self._fallback = fallback or InMemoryRateLimiter()
 
     async def hit(self, key: str, limit: int, window_seconds: int) -> int | None:
         redis_key = f"rl:{key}:{window_seconds}"
         try:
-            count = await self._client.incr(redis_key)
-            if count == 1:
-                await self._client.expire(redis_key, window_seconds)
+            # One atomic Redis script prevents a counter being stranded
+            # without a TTL if the process dies between INCR and EXPIRE.
+            count = await self._client.eval(
+                "local count = redis.call('INCR', KEYS[1]); "
+                "if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; "
+                "return count",
+                1, redis_key, window_seconds,
+            )
             if count <= limit:
                 return None
             ttl = await self._client.ttl(redis_key)
             return max(1, ttl)
         except RedisError:
-            logger.warning("redis rate limiter unavailable; using in-process fallback", exc_info=True)
+            logger.warning("redis rate limiter unavailable; applying configured local fallback", exc_info=True)
+            # A process-local fallback is not globally shared. Fail-closed
+            # routes (login, checkout, refunds) must return 503 instead.
+            if self._failure_mode == "closed":
+                raise ServiceUnavailableError("Shared rate limiter unavailable")
             return await self._fallback.hit(key, limit, window_seconds)
 ```
 
-The first hit creates the counter and sets the window. Every later hit increments it. When the count exceeds the limit, the caller gets the seconds until the key expires.
+The Lua script increments the counter and sets its TTL on the first hit in one atomic Redis execution. It also repairs a legacy counter with no TTL (`TTL == -1`), which could have been left by an older non-atomic implementation. Every later hit increments it. When the count exceeds the limit, the caller gets the seconds until the key expires.
 
 This is a **fixed window**. It allows a burst at the boundary: 10 requests at 12:00:59 and 10 more at 12:01:00. That is often acceptable. A sliding-window sorted set (Exercise 5) or a token bucket (Exercise 6, M6) smooths it out.
 
@@ -1367,7 +1383,11 @@ async def import_tasks(
 In `app/main.py`, create the limiter during startup:
 
 ```python
-app.state.rate_limiter = RedisRateLimiter(redis, fallback=login_limiter)
+app.state.rate_limiter = RedisRateLimiter(
+    redis,
+    failure_mode="closed",  # choose "open" only for explicitly low-risk endpoints
+    fallback=login_limiter,
+)
 ```
 
 ### E.4 Why `Retry-After` matters
@@ -1428,7 +1448,7 @@ The read-modify-write must be atomic, so the implementation belongs in a Lua scr
 - [ ] Two app processes share one limit.
 - [ ] The 11th request in a minute returns `429`.
 - [ ] The response includes `Retry-After`.
-- [ ] Redis down falls back to the in-process limiter instead of failing the request.
+- [ ] Redis outage follows the endpoint policy: local fallback only for explicitly fail-open low-risk routes; fail-closed routes return 503.
 - [ ] `RATE_LIMIT_ENABLED=false` disables the check for local tests.
 
 ### Active recall — Part E
@@ -1437,7 +1457,7 @@ The read-modify-write must be atomic, so the implementation belongs in a Lua scr
 2. What makes `INCR` a good fit for a counter?
 3. What is the fixed-window boundary problem?
 4. Why include `Retry-After`?
-5. What is the fallback when Redis is down?
+5. Which endpoints may fail open to a per-process fallback, and which must fail closed?
 6. What key would you use to limit by IP instead of user?
 
 ### Production considerations — Part E
@@ -1445,7 +1465,8 @@ The read-modify-write must be atomic, so the implementation belongs in a Lua scr
 - **Key choice:** user, IP, API key, or tenant. A user key is fairer behind a NAT; an IP key is cheaper.
 - **Limits:** protect expensive endpoints (import, login, search) more tightly than reads.
 - **Storage:** Redis memory grows with distinct keys; set a TTL on every counter.
-- **Distributed correctness:** the fixed window is atomic enough for abuse control, not for billing.
+- **Atomicity:** run `INCR` and first-hit `EXPIRE` in one Lua script; separate commands can strand a counter without TTL if the process crashes.
+- **Failure policy:** process-local fallback is not a shared/global limit. Explicitly fail open only for low-risk endpoints; fail closed with `503` for login, checkout, refund, and other abuse-sensitive routes when Redis is unavailable. Do not describe local fallback as preserving the distributed limit.
 - **Client contract:** return `429` and `Retry-After`; document the limit per endpoint.
 
 ### Security notes — Part E

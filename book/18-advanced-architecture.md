@@ -1026,7 +1026,7 @@ Do not split by technical layer ("the database service", "the auth service") unl
 
 - **Boundaries are also trust boundaries.** Do not let a public module reach into another module's private data to bypass an authorization check.
 - **Authorization belongs in the service layer**, next to the business rule it protects, not only in the router.
-- **Domain invariants are a security control.** A `Money` object that cannot be negative prevents a class of injection and arithmetic bugs.
+- **Domain invariants protect business correctness.** A `Money` object that rejects invalid amounts/currencies prevents invalid domain states and arithmetic mistakes. It does not prevent SQL injection. Use parameterized queries/bound SQL parameters so untrusted input is never parsed as SQL code.
 - **ADRs can contain sensitive trade-offs.** Avoid storing secrets, credentials, or vendor keys in them.
 - **Repository interfaces must not hide authorization.** Passing a `tenant_id` into a query is not a substitute for verifying the caller may act on that tenant.
 - **Composition root is privileged.** It wires credentials; keep it out of request handlers and out of the domain.
