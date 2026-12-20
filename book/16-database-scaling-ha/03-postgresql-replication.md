@@ -28,8 +28,10 @@ CREATE ROLE replicator WITH REPLICATION LOGIN;
 ```text
 # pg_hba.conf
 # Replace this example CIDR with the private subnet of the replica hosts.
-# Never expose the replication role to the whole Internet.
-hostssl replication replicator 10.20.0.0/24 scram-sha-256
+# Never expose the replication role to the whole Internet. This private-subnet
+# lab rule does not encrypt traffic; use hostssl plus verified TLS certificates
+# and sslmode=verify-full in production.
+host replication replicator 10.20.0.0/24 scram-sha-256
 ```
 
 Take a base backup to the replica's data directory:
