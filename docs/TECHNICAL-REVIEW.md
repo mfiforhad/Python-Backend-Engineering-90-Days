@@ -38,12 +38,12 @@ A documentation correction is not evidence that the corresponding production lab
 
 ### Chapter 17 — Disaster recovery
 
-- Changed the base-backup example to plain format so `pg_verifybackup` can verify the directory produced by `pg_basebackup`.
-- Corrected the verification target to the backup directory, not a guessed manifest filename.
+- Standardized the base-backup lab on plain format so the restore steps can copy the data directory directly; PostgreSQL 19 also supports verifying tar-format backups.
+- Corrected the verification target to the actual backup directory, not a guessed manifest filename. PostgreSQL 19's verifier accepts a plain or tar backup and checks its `backup_manifest`; a successful verification still does not replace a test restore.
 - Made the PITR restore procedure explicit: same major version, fresh empty data directory, restore files, configure recovery, create `recovery.signal`, then start.
 - Made the archive command safe for an already-present identical segment and fail closed on a conflicting segment.
 - Clarified that `archive_timeout` requests a segment switch but does not guarantee an RPO.
-- Added the `pg_rewind` prerequisites: stopped target, same major version, checksums or `wal_log_hints`, `full_page_writes`, retained common WAL/timeline history, and sufficient source privileges.
+- Added the `pg_rewind` prerequisites: stopped target, same major version, checksums or `wal_log_hints`, `full_page_writes`, retained common WAL/timeline history, least-privilege source grants, archive WAL retrieval, and generated standby configuration.
 
 ### Chapter 18 — Advanced architecture
 
@@ -57,6 +57,13 @@ A documentation correction is not evidence that the corresponding production lab
 - Corrected parameterized tenant context guidance to use transaction-local `set_config(..., true)`, rather than an invalid bind placeholder in `SET LOCAL`.
 - Updated P4/P5 links to the topic-based chapter landing pages.
 - Corrected P5 outbox acceptance language: `FOR UPDATE SKIP LOCKED` prevents concurrent claims, but the relay remains at-least-once if it crashes after broker acknowledgement and before the database commit. Consumer deduplication is mandatory.
+
+## Technical references
+
+- [PostgreSQL 19 — pg_basebackup](https://www.postgresql.org/docs/19/app-pgbasebackup.html)
+- [PostgreSQL 19 — pg_verifybackup](https://www.postgresql.org/docs/19/app-pgverifybackup.html)
+- [PostgreSQL 19 — pg_rewind](https://www.postgresql.org/docs/19/app-pgrewind.html)
+- [PostgreSQL 19 — WAL configuration](https://www.postgresql.org/docs/19/runtime-config-wal.html)
 
 ## Runtime lab execution record
 
