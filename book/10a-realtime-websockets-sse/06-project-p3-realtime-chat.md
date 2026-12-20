@@ -4,7 +4,7 @@ Apply the chapter patterns to the P3 chat project and its acceptance criteria.
 
 ## Part F — The P3 project
 
-The full project spec is [P3 — Real-Time Chat](projects/P3-realtime-chat.md). The chapter lab is the reference implementation path; the spec defines the acceptance tests, rubric, security requirements, and extension challenges.
+The full project spec is [P3 — Real-Time Chat](../projects/P3-realtime-chat.md). The chapter lab is the reference implementation path; the spec defines the acceptance tests, rubric, security requirements, and extension challenges.
 
 Minimum milestones:
 
