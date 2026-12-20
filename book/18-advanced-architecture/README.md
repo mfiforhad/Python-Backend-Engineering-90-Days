@@ -170,6 +170,6 @@ You will refactor a Task API slice into a modular monolith with explicit depende
 
 ## Next
 
-Continue to [Chapter 19 — System Design and Distributed Systems](../19-system-design-distributed-systems.md).
+Continue to [Chapter 19 — System Design and Distributed Systems](../19-system-design-distributed-systems/README.md).
 
 See the [curriculum architecture](../../docs/CURRICULUM-ARCHITECTURE.md) for the topic-based authoring rules.
