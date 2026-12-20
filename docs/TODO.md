@@ -737,3 +737,12 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Update inbound/outbound links and chapter navigation.
 - [x] Remove legacy files only after content comparison and link repair.
 - [ ] Run documentation-quality CI on the latest head.
+
+
+### Chapter 11 and 12 — next migration batch
+- [ ] Inventory headings and finalize concept-level boundaries.
+- [ ] Split file/integration/search and testing/code-quality content into focused lessons.
+- [ ] Compare each migrated lesson file against its exact source range.
+- [ ] Update inbound/outbound links and reader-facing navigation.
+- [ ] Remove legacy files only after content comparison and link repair.
+- [ ] Run documentation-quality CI on the latest head.
