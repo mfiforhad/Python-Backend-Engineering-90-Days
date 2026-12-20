@@ -146,7 +146,7 @@ uv run python benchmarks/seed_perf.py
 
 ## Learning path
 
-This is a Professional chapter. Complete the Core route through Chapters 12–14 first, then read these lessons in order. Chapter 10 adds queue/cache workload context; Chapter 11 adds integration and search workloads.
+This is a Professional chapter. Its prerequisites are Chapters 04, 09, 10, 12, 13, and 14. The Core route provides 04, 09, 12, 13, and 14; complete Chapter 10 as well before starting this chapter. Chapter 11 adds optional integration/search workload context. Read these lessons in order.
 
 | Order | Lesson | Purpose |
 |---|---|---|
