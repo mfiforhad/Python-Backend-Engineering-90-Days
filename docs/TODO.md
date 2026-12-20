@@ -768,10 +768,22 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 ### Remaining migration batches
 - [x] Batch A — Chapters 02 and 10a migrated into 10 and 8 focused lessons respectively; all 18 lesson sections were checked against their exact original source ranges, and landing-page/navigation review is complete.
 - [x] Batch B — Chapters 15 and 16 migrated into six and ten focused lessons respectively; all 16 source sections were verified against their original blobs, and landing-page/navigation review is complete.
-- [x] Batch C — Chapters 17 and 18 migrated into ten and twelve focused lessons respectively; source-range verification and learner review remain open.
+- [x] Batch C — Chapters 17 and 18 migrated into ten and twelve focused lessons respectively; all 22 source sections were verified and the learner-path review is complete.
 - [x] Batch D — Chapters 19 and 20 migrated into twelve and eight focused lessons respectively; all 20 source sections were verified against their original blobs.
 - [x] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
 - [x] Trigger documentation and repository workflows after the migration batches.
-- [ ] Inspect the final latest-head CI results and fix any failures. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
+- [ ] Inspect all four latest-head CI workflows after the corrective technical-review commits and fix any failures. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
 - [x] Complete the final end-to-end learner-path pass across all 161 migrated lesson files, 20 chapter landing pages, Chapter 04, course routes, and project hand-offs.
+- [ ] Execute the PostgreSQL backup/PITR/replication/failover and k6/Locust labs on disposable infrastructure; current environment lacks the required runtime tools.
+- [ ] Obtain and verify P4/P5/P6/P7 implementation and acceptance evidence; project specifications alone do not satisfy acceptance.
+- [ ] Complete independent technical sign-off only after runtime, capstone, and latest-head CI evidence is attached.
 - [ ] Keep PR #2 draft and unmerged until all review findings and outstanding checks are closed.
+
+## Technical review and lab execution — 2026-12-21
+
+- [x] Review and correct high-risk technical examples in Chapters 15–18 and P4/P5 project specifications.
+- [x] Record findings, scope, evidence boundaries, and outstanding acceptance gates in `docs/TECHNICAL-REVIEW.md`.
+- [x] Execute the corrected Python domain-event dataclass example locally.
+- [ ] Execute PostgreSQL logical/physical backup, PITR, replication, fencing/promotion, rewind/rejoin, and k6/Locust labs on disposable infrastructure.
+- [ ] Verify capstone implementation evidence for P4/P5/P6/P7.
+- [ ] Recheck all required GitHub Actions on the final corrective head and complete independent technical sign-off.
