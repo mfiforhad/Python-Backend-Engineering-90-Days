@@ -10,11 +10,21 @@ Chapter 16 covered promotion and fencing. In a DR context, add the **recovery** 
 
 ### G.2 Rejoin the old primary
 
-After promoting a standby, the old primary may have committed writes the new primary never saw. Blindly restarting it as a standby can fork history. Fence and stop the old primary first. Before the incident, enable `wal_log_hints = on` **or** data checksums, keep `full_page_writes = on`, and ensure the required WAL/common timeline history is retained. The target must be stopped, both nodes must be on the same PostgreSQL major version, and the source connection must have the required privileges. `--restore-target-wal` (`-c`) asks the target's configured `restore_command` to retrieve missing pre-divergence WAL from the archive; it only works when that archive/restore command is configured and complete. `pg_rewind` makes the old primary's data files consistent with the new primary before it streams:
+After promoting a standby, the old primary may have committed writes the new primary never saw. Blindly restarting it as a standby can fork history. Fence and stop the old primary first. Before the incident, enable `wal_log_hints = on` **or** data checksums, keep `full_page_writes = on`, and ensure the required WAL/common timeline history is retained. The target must be stopped, both nodes must be on the same PostgreSQL major version, and the source connection must have the required privileges. For a least-privilege source role, create the following on the new primary (or use a superuser only for a disposable lab):
+
+```sql
+CREATE ROLE rewind_user LOGIN;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_ls_dir(text, boolean, boolean) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_stat_file(text, boolean) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, bigint, bigint, boolean) TO rewind_user;
+```
+
+`--restore-target-wal` (`-c`) asks the target's configured `restore_command` to retrieve missing pre-divergence WAL from the archive; it only works when that archive/restore command is configured and complete. `--write-recovery-conf` (`-R`) writes `standby.signal` and the source connection settings to `postgresql.auto.conf`; review the copied configuration before starting the node. See the [PostgreSQL 19 pg_rewind documentation](https://www.postgresql.org/docs/19/app-pgrewind.html). `pg_rewind` makes the old primary's data files consistent with the new primary before it streams:
 
 ```bash
 # RUN IN: WSL2 (Bash) on the old primary, stopped
-pg_rewind --progress --restore-target-wal \
+pg_rewind --progress --restore-target-wal --write-recovery-conf \
   --target-pgdata=/var/lib/postgresql/data \
   --source-server="host=new-primary port=5432 user=rewind_user dbname=postgres"
 ```
