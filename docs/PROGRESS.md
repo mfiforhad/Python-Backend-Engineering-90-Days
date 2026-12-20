@@ -528,7 +528,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
-**Current migration state:** Twelve chapters (01, 03, 05–14) are in topic-based directories, comprising 85 lesson files. All 85 migrated lesson files were compared against exact source ranges. Legacy monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02, Chapter 10a, and Chapters 15–20 remain to be migrated. PR #2 is draft and unmerged.
+**Current migration state:** Fourteen chapters (01, 02, 03, 05–14, and 10a) are in topic-based directories, comprising 103 lesson files. Chapter 04 already uses a directory. Chapters 15–20 remain to be migrated. The 18 Chapter 02/10a lessons were split from their source ranges; the old paths remain as compatibility pointers so existing inbound links continue to work. PR #2 is draft and unmerged.
 
 
 ## Topic migration batch — Chapters 11 and 12
@@ -578,3 +578,15 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 4. **Batch D:** Chapters 19 and 20 (distributed systems; capstone projects).
 
 Keep PR #2 draft and unmerged until learner review, source preservation, link/anchor validation, technical checks, and latest-head CI are complete.
+
+## Remaining migration — Batch A complete (2026-12-20)
+
+- [x] Migrated Chapter 02 into ten focused lessons: Git mental model; project scaffold/first commit; local verification; GitHub remote; branches/PRs/merges; first cloud deployment; rollback/recovery; release; task runners; practice/reference.
+- [x] Migrated Chapter 10a into eight focused lessons: transport choice; schema/membership/history; WebSockets; SSE; presence/fan-out; P3 project; failure drills; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map.
+- [x] Preserved old Chapter 02 and 10a paths as short compatibility pointers so existing cross-chapter links and bookmarks continue to resolve.
+- [x] Preserved the original preamble, labs, examples, expected outputs, project specification, failure drills, exercises, hints/solutions, recall, flashcards, and resources in the new chapter structure.
+- [ ] Compare all 18 new lessons against source ranges and inspect the latest-head documentation workflow after this batch.
+- [ ] Review the new Chapter 02/10a learner transitions and technical examples before marking either chapter signed off.
+
+**Remaining migration queue:** Batch B — Chapters 15 and 16; Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
