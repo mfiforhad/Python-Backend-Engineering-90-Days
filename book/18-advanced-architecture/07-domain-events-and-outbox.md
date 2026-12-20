@@ -8,21 +8,22 @@ Record business events atomically and publish them without dual writes.
 
 ```python
 # FILE: app/domain/events.py
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class DomainEvent:
-    event_id: UUID = uuid4()
-    occurred_at: datetime = datetime.now(timezone.utc)
+    # Generate a fresh identity and timestamp for every event instance.
+    event_id: UUID = field(default_factory=uuid4)
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 @dataclass(frozen=True)
 class TaskCompleted(DomainEvent):
-    task_id: UUID = None  # type: ignore[assignment]
-    owner_id: UUID = None  # type: ignore[assignment]
+    task_id: UUID
+    owner_id: UUID
 ```
 
 Phrase events in the past tense: `TaskCompleted`, `OrderPlaced`, `PaymentCaptured`. They are facts, not commands.
