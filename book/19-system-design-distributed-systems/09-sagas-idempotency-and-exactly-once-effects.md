@@ -46,7 +46,7 @@ CREATE TABLE payment_attempts (
 );
 
 INSERT INTO payment_attempts (idempotency_key, order_id, amount_cents, status)
-VALUES ('order-201-charge-1', '...', 4999, 'pending')
+VALUES ('order-201-charge-1', '00000000-0000-0000-0000-000000000201', 4999, 'pending')
 ON CONFLICT (idempotency_key) DO NOTHING;
 ```
 
