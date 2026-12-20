@@ -528,7 +528,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
-**Current migration state:** Fourteen chapters (01, 02, 03, 05–14, and 10a) are in topic-based directories, comprising 103 lesson files. Chapter 04 already uses a directory. Chapters 15–20 remain to be migrated. The 18 Chapter 02/10a lessons were split from their source ranges; the old paths remain as compatibility pointers so existing inbound links continue to work. PR #2 is draft and unmerged.
+**Current migration state:** Sixteen chapters (01, 02, 03, 05–16, and 10a) are in topic-based directories, comprising 119 lesson files. Chapter 04 already uses a directory. Chapters 17–20 remain to be migrated. The 18 Chapter 02/10a lessons were split from their source ranges; the old paths remain as compatibility pointers so existing inbound links continue to work. PR #2 is draft and unmerged.
 
 
 ## Topic migration batch — Chapters 11 and 12
@@ -592,3 +592,14 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [ ] Review technical correctness and execute Chapter 02/10a labs before marking either chapter signed off.
 
 **Remaining migration queue:** Batch B — Chapters 15 and 16; Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
+
+## Remaining migration — Batch B complete (2026-12-20)
+
+- [x] Migrated Chapter 15 into six focused lessons: performance model; profiling; database bottlenecks; trustworthy load tests; capacity planning/reporting; practice/reference.
+- [x] Migrated Chapter 16 into ten focused lessons: optimization ladder; connection pooling/PgBouncer; replication; read/write splitting; HA/failover; partitioning; sharding; CQRS; M4 ledger under replicas/partitions; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map for Chapters 15 and 16.
+- [x] Preserved the original Chapter 15 and 16 paths as compatibility pointers; existing references remain valid.
+- [ ] Compare all 16 new lessons against the exact source sections and inspect the latest-head documentation workflow after this batch.
+- [ ] Review Chapter 15/16 prerequisite transitions and technical examples before marking either chapter signed off.
+
+**Remaining migration queue:** Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
