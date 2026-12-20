@@ -14,10 +14,8 @@ On a **separate host or container running the same PostgreSQL major version**, r
 
 ```bash
 # RUN IN: WSL2 (Bash) on the restore target; PGDATA must be empty
-install -d -m 0700 "$PGDATA"
-cp -a /backups/base-2026-12-13/. "$PGDATA"/
-# Run as the PostgreSQL service account; adjust ownership for your platform.
-chown -R postgres:postgres "$PGDATA"
+sudo install -d -o postgres -g postgres -m 0700 "$PGDATA"
+sudo -u postgres cp -a /backups/base-2026-12-13/. "$PGDATA"/
 ```
 
 Confirm that the backup's required WAL is available in the archive before starting recovery. Then configure recovery:
