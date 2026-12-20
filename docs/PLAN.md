@@ -597,4 +597,4 @@ The next batch separates file/integration/search engineering from testing/code-q
 - Chapter 11: uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; outgoing/incoming webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
 - Chapter 12: test strategy/inventory; pytest unit tests/fixtures; database isolation; API/async/contract tests; property-based tests; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
 
-Preserve all labs, project specifications, code examples, security notes, exercises, recall, flashcards, and resources. Update links before removing legacy files. Compare every lesson against source ranges and require latest-head documentation CI.
+Preserve all labs, project specifications, code examples, security notes, exercises, recall, flashcards, and resources. Update links before removing legacy files. All 18 migrated lesson files have been compared against their exact source ranges and the legacy files have been removed. Require latest-head documentation CI before closing this batch.
