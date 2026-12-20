@@ -1,0 +1,86 @@
+# 17.3 — Physical Backups and WAL Archiving
+
+Build a base-backup and WAL-archive foundation for point-in-time recovery.
+
+## Part C — 🟡 Physical backups and WAL archiving
+
+### C.1 Why physical plus WAL
+
+A physical backup copies the data directory. On its own it is a snapshot. Combined with the **write-ahead log**, it becomes a replayable history: restore the base, then replay WAL forward to any moment before the last archived segment.
+
+```mermaid
+flowchart LR
+    BB["Base backup<br/>Sunday 00:00"] --> R["Restore to target"]
+    W1["WAL 00:00 → 10:41"] --> R
+    R --> P["Replay to 10:41<br/>before the DELETE"]
+    P --> V["Verify invariants"]
+```
+
+*Caption: PITR = base backup + every WAL segment up to the target; without the WAL, you can only return to the base.*
+
+### C.2 Enable WAL archiving
+
+```text
+# FILE: postgresql.conf (primary)
+wal_level = replica
+archive_mode = on
+archive_timeout = 60s
+archive_command = 'test ! -f /var/lib/postgresql/archive/%f && cp %p /var/lib/postgresql/archive/%f'
+```
+
+- **`wal_level = replica`** keeps enough information for physical replication and archiving. (`logical` is only needed for logical decoding.)
+- **`archive_mode = on`** enables the archiver process.
+- **`archive_timeout = 60s`** forces a segment switch so low-traffic systems still archive (and therefore bound RPO) within a minute.
+- **`archive_command`** must return **non-zero on failure** so PostgreSQL retries. The `test ! -f ... && cp` form avoids silently overwriting a complete segment.
+
+Production tools do this better than a shell `cp`: **pgBackRest**, **wal-g**, or your cloud provider's managed PITR. They verify checksums, retry, compress, encrypt, and upload off-host. Use one; understand the shell version so you know what it replaces.
+
+```sql
+-- RUN IN: psql (primary) -- confirm archiving works
+SELECT pg_switch_wal();
+SELECT archived_count, failed_count, last_archived_wal, last_failed_wal
+FROM pg_stat_archiver;
+```
+
+`failed_count` climbing means the archive command is broken and your RPO is quietly growing. Alert on it.
+
+### C.3 Take a base backup
+
+```bash
+# RUN IN: WSL2 (Bash)
+pg_basebackup \
+  --host=primary --username=replicator \
+  --pgdata=/backups/base-2026-12-13 \
+  --format=tar --gzip --checkpoint=fast --progress \
+  --wal-method=stream
+```
+
+- **`--wal-method=stream`** includes the WAL needed to make the base backup consistent.
+- **`--checkpoint=fast`** starts a checkpoint immediately instead of waiting.
+- **`--format=tar --gzip`** produces a portable archive.
+
+Verify the base backup where supported:
+
+```bash
+# RUN IN: Any shell (PostgreSQL 13+)
+pg_verifybackup /backups/base-2026-12-13-manifest
+```
+
+### C.4 Know your recovery window
+
+Your oldest restorable point is the **oldest retained base backup**; your newest is the head of the WAL archive. If either is missing, PITR to that range fails.
+
+- Keep at least **two** base backups so one bad backup does not erase your window.
+- Monitor the **age of the newest base backup** and the **lag of the newest archived WAL**.
+- Prune WAL only after the base backup that needs it has expired.
+
+**NOT YET RUN** (no server/archive). This is the single most common DR failure: archiving was "enabled" but never verified, and the restore fails at the WAL step.
+
+### C.5 Checkpoint
+
+- [ ] `wal_level`, `archive_mode`, and `archive_command` are set and verified.
+- [ ] `pg_stat_archiver` shows a low, stable `failed_count`.
+- [ ] A base backup exists and verifies.
+- [ ] You can state the oldest and newest restorable timestamps.
+
+---
