@@ -650,3 +650,12 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [ ] Close any remaining P0/P1 technical findings from the earlier repository audit; those are separate from the structural migration.
 
 **Final migration inventory:** 20 topic-based chapters/directories and 161 focused lesson files; Chapter 04 retains its existing topic directory. No planned chapter migrations remain. PR #2 remains draft and unmerged.
+
+## Latest-head check — 2026-12-20
+
+- **PR:** [#2](https://github.com/mfiforhad/Python-Backend-Engineering-90-Days/pull/2), still draft and unmerged.
+- **Latest head inspected:** `a79c837c542c52d7e77be4df0e6b703d49b7fac0`.
+- **Base comparison:** 201 commits ahead of `main`, zero behind.
+- **Inventory check:** 20 migrated chapter directories, every directory has a `README.md`, and the 161 focused lesson files are present.
+- **Latest-head workflows:** `documentation-quality`, `sqlalchemy-lab`, `security-atomicity`, and `checkout-integrity` are queued; no latest-head pass result or status check has been reported yet.
+- **Decision:** do not mark the PR ready or merge. Recheck the four workflows and close the technical/runtime review before changing draft status.
