@@ -149,6 +149,6 @@ You will ship one or two portfolio-quality backend systems with documented requi
 
 ## Return to the book index
 
-[Book index](../README.md) · [Project catalog](projects/README.md)
+[Book index](../README.md) · [Project catalog](../projects/README.md)
 
 See the [curriculum architecture](../../docs/CURRICULUM-ARCHITECTURE.md) for the topic-based authoring rules.
