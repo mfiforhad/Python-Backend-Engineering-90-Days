@@ -756,7 +756,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Remove legacy files only after source comparisons and link repair.
 - [x] Run documentation-quality CI on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1`; the workflow passed.
 
-## Learner-path review and remaining migration batches
+## Learner-path review and migration batches
 
 ### Review fixes
 - [x] Review the learner sequence and chapter hand-offs across all 85 migrated lesson files (Chapters 01, 03, 05–14), chapter landing pages, Chapter 04, the course index, and Core/Professional route definitions.
@@ -769,8 +769,8 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Batch A — Chapters 02 and 10a migrated into 10 and 8 focused lessons respectively; all 18 lesson sections were checked against their exact original source ranges, and landing-page/navigation review is complete.
 - [x] Batch B — Chapters 15 and 16 migrated into six and ten focused lessons respectively; all 16 source sections were verified against their original blobs, and landing-page/navigation review is complete.
 - [x] Batch C — Chapters 17 and 18 migrated into ten and twelve focused lessons respectively; source-range verification and learner review remain open.
-- [ ] Batch D — Chapters 19 and 20.
-- [ ] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
+- [x] Batch D — Chapters 19 and 20 migrated into twelve and eight focused lessons respectively; all 20 source sections were verified against their original blobs.
+- [x] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
 - [ ] Run documentation validation and inspect the latest-head CI after each batch. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
 - [ ] Complete a final end-to-end learner-path pass after all remaining chapters are migrated.
 - [ ] Keep PR #2 draft and unmerged until all review findings and outstanding checks are closed.
