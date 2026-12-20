@@ -1,6 +1,6 @@
 # 14 — Observability
 
-**Status:** Topic-based migration complete; validation is in progress.
+**Status:** Topic-based migration complete; automated documentation validation passed; learner review remains pending.
 
 ## Purpose
 
@@ -23,6 +23,6 @@ Make the backend understandable in production through useful telemetry, service-
 
 ## Chapter boundary
 
-Chapter 13 explains how to deploy and release the application. This chapter explains how to observe and operate it after release, including incidents and reliability objectives.
+Chapter 13 explains how to deploy and release the application. This chapter explains how to observe and operate it after release, including incidents and reliability objectives. Continue to [Chapter 15 — Performance and Load Testing](../15-performance-load-testing.md).
 
 See [the curriculum architecture](../../docs/CURRICULUM-ARCHITECTURE.md) for the authoring rules.
