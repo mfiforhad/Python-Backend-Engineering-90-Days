@@ -521,7 +521,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 ### Validation
 - [x] Documentation-quality passed after the Chapter 01/03 inbound-link repairs.
 - [x] Documentation-quality passed after the Chapter 05/06 migration and removal of their legacy files.
-- [ ] Latest-head documentation-quality run for the full Chapter 01/03/05–10 migration is queued; confirm it passes.
+- [x] Latest-head documentation-quality run passed on commit `7a6ab56bdea31502ef82892f6e1aa0b62f66f01d` (Markdown links, heading anchors, document structure, and revision-deck IDs).
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
