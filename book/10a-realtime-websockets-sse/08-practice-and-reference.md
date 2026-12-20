@@ -389,7 +389,7 @@ Cumulative set, organized by concept: 5 transport, 5 persistence, 3 implementati
 
 ## Flashcards
 
-Deck export: [`book/revision/10a-realtime-websockets-sse.tsv`](revision/10a-realtime-websockets-sse.tsv), cards `10a-001` to `10a-020`.
+Deck export: [`book/revision/10a-realtime-websockets-sse.tsv`](../revision/10a-realtime-websockets-sse.tsv), cards `10a-001` to `10a-020`.
 
 | ID | Front | Back |
 |---|---|---|
