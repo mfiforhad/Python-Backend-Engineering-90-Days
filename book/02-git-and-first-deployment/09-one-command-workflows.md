@@ -251,7 +251,7 @@ Success: no issues found in 2 source files
 
 > **Windows note:** GNU Make runs recipes with `sh`. Git Bash supplies `sh.exe`; WSL2 has its own. If `make` fails with `sh: command not found`, add `C:\Program Files\Git\usr\bin` to `PATH` or use WSL2. Task avoids this because it calls Windows programs directly.
 
-> **WSL2 note:** `make help` was verified in WSL2 Ubuntu with GNU Make 4.4.1. Targets that call `uv` need `uv` installed inside WSL2 (the Linux install path from [00 Setup](00-setup.md)); otherwise WSL2 uses its own `PATH`, not the Windows one.
+> **WSL2 note:** `make help` was verified in WSL2 Ubuntu with GNU Make 4.4.1. Targets that call `uv` need `uv` installed inside WSL2 (the Linux install path from [00 Setup](../00-setup.md)); otherwise WSL2 uses its own `PATH`, not the Windows one.
 
 ### I.5 Which one should you use?
 
@@ -463,4 +463,4 @@ git status
 
 ## CI preview
 
-CI belongs in chapter 13, where you will run lint, tests, type checks, and deployment gates together. The task runner you just built is the local mirror of CI: `task check` and `task test` should be the same commands CI runs. The optional first-CI lab lives in [`book/optional/first-ci.md`](optional/first-ci.md) so this chapter stays focused on Git and first deployment.
+CI belongs in chapter 13, where you will run lint, tests, type checks, and deployment gates together. The task runner you just built is the local mirror of CI: `task check` and `task test` should be the same commands CI runs. The optional first-CI lab lives in [`book/optional/first-ci.md`](../optional/first-ci.md) so this chapter stays focused on Git and first deployment.
