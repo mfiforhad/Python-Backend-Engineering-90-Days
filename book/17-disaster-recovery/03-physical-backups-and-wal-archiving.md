@@ -30,8 +30,10 @@ archive_command = 'if test -f /var/lib/postgresql/archive/%f; then cmp -s %p /va
 
 - **`wal_level = replica`** keeps enough information for physical replication and archiving. (`logical` is only needed for logical decoding.)
 - **`archive_mode = on`** enables the archiver process.
-- **`archive_timeout = 60s`** forces a segment switch so low-traffic systems still archive (and therefore bound RPO) within a minute.
+- **`archive_timeout = 60s`** requests a segment switch on low-traffic systems. It does **not** guarantee a one-minute RPO: archive-command duration, network/storage latency, failures, and the time since the last successful archive still matter. Measure and alert on actual archive lag.
 - **`archive_command`** must return **zero only after the exact segment is durably stored** and non-zero on failure so PostgreSQL retries. The example accepts an already-present segment only when its bytes match; a conflicting file fails closed. The archive directory shown is for a disposable lab only. Production WAL must be copied to durable off-host storage with encryption, access controls, monitoring, and retention.
+
+Changing `archive_mode` requires a PostgreSQL restart; changing `archive_command` can be reloaded. Ensure the archive directory exists and is writable by the PostgreSQL service account before enabling archiving.
 
 Production tools do this better than a shell `cp`: **pgBackRest**, **wal-g**, or your cloud provider's managed PITR. They verify checksums, retry, compress, encrypt, and upload off-host. Use one; understand the shell version so you know what it replaces.
 
