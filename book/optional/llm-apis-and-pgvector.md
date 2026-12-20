@@ -2,7 +2,7 @@
 
 > **You are here:** Optional → [Book index](../README.md) → **Optional · LLM APIs and pgvector**
 >
-> **Companion chapter:** [11 — Files, Email, Integrations & Search](../11-files-email-integrations-search.md)
+> **Companion chapter:** [11 — Files, Email, Integrations & Search](../11-files-email-integrations-search/README.md)
 >
 > **Tier:** 🔵 Optional · **Time:** 8–14 hours · **Prerequisite chapters:** `05`, `09`, `11`, `14`
 >
