@@ -64,6 +64,7 @@ flowchart LR
 ```sql
 CREATE TABLE outbox (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id     uuid NOT NULL UNIQUE,
   topic        text NOT NULL,
   payload      jsonb NOT NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
@@ -77,10 +78,10 @@ CREATE INDEX ix_outbox_unpublished ON outbox (created_at) WHERE published_at IS 
 
 ```sql
 CREATE TABLE processed_events (
-  consumer       text NOT NULL,
-  provider_event_id text NOT NULL,
-  processed_at   timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (consumer, provider_event_id)
+  consumer      text NOT NULL,
+  event_id      uuid NOT NULL,
+  processed_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (consumer, event_id)
 );
 ```
 
