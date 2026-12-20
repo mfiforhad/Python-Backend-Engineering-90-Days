@@ -607,7 +607,7 @@ The key lesson: **FastAPI is thin, but the contract is thick.** The route functi
 
 ## Next
 
-Next chapter: [07 Professional FastAPI](../07-professional-fastapi.md). You will keep the same Task API and add the production layer: an app factory, validated settings, RFC 9457 problem details, structured logging, request/correlation IDs, cursor pagination, idempotency keys, long-running operations with `202 Accepted`, bounded bulk operations, and a deprecation policy.
+Next chapter: [07 Professional FastAPI](../07-professional-fastapi/README.md). You will keep the same Task API and add the production layer: an app factory, validated settings, RFC 9457 problem details, structured logging, request/correlation IDs, cursor pagination, idempotency keys, long-running operations with `202 Accepted`, bounded bulk operations, and a deprecation policy.
 
 ## Resources
 
