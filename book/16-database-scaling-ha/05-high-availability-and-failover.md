@@ -37,16 +37,22 @@ Do not make a **liveness** check depend on replication lag; a lagging replica sh
 ### E.4 Failover drill
 
 ```bash
-# RUN IN: WSL2 (Bash) on the standby
+# RUN IN: WSL2 (Bash) / platform control plane
+# Fence the old primary FIRST. For a reachable lab primary:
+pg_ctl stop -m fast -D "$OLD_PGDATA"
+# For an unreachable node, use out-of-band fencing (STONITH, network isolation,
+# or the provider API). Do not continue until the old node cannot accept writes.
+
+# Only after fencing is confirmed, promote the selected standby.
 pg_ctl promote -D "$PGDATA"
 
 # RUN IN: Any shell, against the new primary
-psql "$DATABASE_URL" -c "SELECT pg_is_in_recovery();"   # f
+psql "$NEW_PRIMARY_URL" -c "SELECT pg_is_in_recovery();"   # f
 ```
 
 Then:
 
-1. Fence the old primary (stop it or revoke its endpoint).
+1. Confirm fencing is still effective.
 2. Point the app/proxy at the new primary.
 3. Confirm writes succeed.
 4. Rebuild the old node as a standby.
