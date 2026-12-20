@@ -8,7 +8,7 @@
 
 ## What you will build
 
-You will turn the Task API from Chapter 02 into a real HTTP service backed by the SQLAlchemy models and Alembic migrations from Chapter 05:
+You will turn the Task API designed and modeled in Chapter 03 into a real HTTP service, using the SQLAlchemy models and Alembic migrations built in Chapter 05:
 
 ```text
 task-api/
