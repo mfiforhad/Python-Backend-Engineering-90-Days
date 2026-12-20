@@ -1,0 +1,118 @@
+# 16.3 — PostgreSQL Replication
+
+Understand physical and logical replication, synchronous versus asynchronous commits, lag, and promotion.
+
+## Part C — 🟡 Replication
+
+### C.1 Physical streaming replication
+
+A physical replica applies the primary's WAL, block by block. It is an exact copy, including indexes and extensions.
+
+On the primary (`postgresql.conf`):
+
+```text
+wal_level = replica
+max_wal_senders = 10
+max_replication_slots = 10
+```
+
+Create a replication role and allow it in `pg_hba.conf`:
+
+```sql
+-- RUN IN: psql (primary)
+CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD '...';
+```
+
+```text
+# pg_hba.conf
+host replication replicator 0.0.0.0/0 scram-sha-256
+```
+
+Take a base backup to the replica's data directory:
+
+```bash
+# RUN IN: WSL2 (Bash) on the replica host/container
+PGPASSWORD=... pg_basebackup \
+  -h primary -U replicator \
+  -D "$PGDATA" -Fp -Xs -P -R
+```
+
+`-R` writes `standby.signal` and a `primary_conninfo`, so PostgreSQL starts as a standby. Start the replica and verify:
+
+```sql
+-- RUN IN: psql (replica)
+SELECT pg_is_in_recovery();                 -- t
+SELECT now() - pg_last_xact_replay_timestamp() AS replay_lag;
+```
+
+On the primary:
+
+```sql
+-- RUN IN: psql (primary)
+SELECT client_addr, state, sync_state, write_lag, flush_lag, replay_lag
+FROM pg_stat_replication;
+```
+
+**NOT YET RUN** (no containers). Container replicas need the same major version, matching locale/encoding, and a data volume the replica can write.
+
+### C.2 Asynchronous vs synchronous
+
+| Mode | Commit returns | Risk | Use |
+|---|---|---|---|
+| **Asynchronous** (default) | before the standby confirms | failover can lose recent commits | most read replicas |
+| **Synchronous** | after standby writes/flushes | slower commits if standby is slow | money/audit where loss is unacceptable |
+
+```text
+# primary postgresql.conf
+synchronous_standby_names = 'ANY 1 (replica1, replica2)'
+synchronous_commit = on
+```
+
+`ANY 1` means one of the two standbys must confirm. A single synchronous standby that dies can stall commits; quorum and timeout design matter. Synchronous replication trades write latency for RPO.
+
+### C.3 What lag does to your product
+
+A replica is a **copy from the past**. If writes happen at 1,000 rows/s and the replica is 2 seconds behind, a user who creates a task may not see it on the next read routed there.
+
+Decide a **staleness budget** per read:
+
+| Read | Budget | Route |
+|---|---|---|
+| Task list on a dashboard | 5 s | replica |
+| “Did my payment succeed?” | 0 s (own write) | primary or version check |
+| Public catalogue | 60 s | replica |
+| Admin analytics | minutes | replica/CQRS |
+| Ledger balance | 0 s | primary |
+| Migration/DDL | n/a | primary only |
+
+### C.4 Promoting a replica
+
+Planned promotion:
+
+```bash
+# RUN IN: WSL2 (Bash) on the replica
+pg_ctl promote -D "$PGDATA"
+```
+
+Unplanned failover requires more: detect death, **fence** the old primary (it must not accept writes), promote the most advanced standby, update the connection endpoint, and rebuild the old primary as a new standby.
+
+**Split-brain** is the failure to avoid: two nodes accepting writes and diverging. Automatic failover needs a consensus layer (Patroni, `pg_auto_failover`, or a managed service) and fencing (STONITH, network isolation, or the platform revoking the old primary). A script that promotes a replica without fencing is a data-loss machine.
+
+After promotion:
+
+- Clients must reconnect; pools hold dead connections (`pool_pre_ping` helps).
+- Migrations must not run concurrently on two primaries; use an advisory lock.
+- Rebuild the old primary from the new one before returning it to service.
+
+### C.5 Logical replication, briefly
+
+Logical replication publishes row changes for selected tables. It is useful for upgrades across major versions, selective replication, and feeding another system. It does not replace physical replication for a full standby, and schema changes need coordination.
+
+### C.6 Checkpoint
+
+- [ ] You can describe WAL, standby, and basebackup.
+- [ ] Lag is measured from both sides.
+- [ ] Async vs sync is a deliberate RPO decision.
+- [ ] Promotion includes fencing; you can name the split-brain risk.
+
+---
