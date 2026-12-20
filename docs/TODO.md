@@ -766,7 +766,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Record findings, scope, and verification boundaries in `docs/PROGRESS.md`.
 
 ### Remaining migration batches
-- [x] Batch A — Chapters 02 and 10a migrated into 10 and 8 focused lessons respectively; learner review and source-range verification remain open.
+- [x] Batch A — Chapters 02 and 10a migrated into 10 and 8 focused lessons respectively; all 18 lesson sections were checked against their exact original source ranges, and landing-page/navigation review is complete.
 - [ ] Batch B — Chapters 15 and 16.
 - [ ] Batch C — Chapters 17 and 18.
 - [ ] Batch D — Chapters 19 and 20.
