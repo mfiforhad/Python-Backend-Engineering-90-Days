@@ -166,6 +166,6 @@ You will make evidence-based decisions about pools, replicas, failover, partitio
 
 ## Next
 
-Continue to [Chapter 17 — Disaster Recovery](../17-disaster-recovery/README.md) when that chapter is migrated.
+Continue to [Chapter 17 — Disaster Recovery](../17-disaster-recovery.md) when that chapter is migrated.
 
 See the [curriculum architecture](../../docs/CURRICULUM-ARCHITECTURE.md) for the topic-based authoring rules.
