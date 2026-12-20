@@ -1,6 +1,6 @@
 # 17 — Disaster Recovery & Business Continuity
 
-> **You are here:** Stage 5 → [00 Setup](../00-setup.md) → [01 Web Fundamentals](../01-web-fundamentals/README.md) → [02 Git & First Deployment](../02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](../02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](../03-sql-and-database-design/README.md) → [04 PostgreSQL Engineering](../04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](../05-python-sqlalchemy-alembic/README.md) → [06 FastAPI Fundamentals](../06-fastapi-fundamentals/README.md) → [07 Professional FastAPI](../07-professional-fastapi/README.md) → [08 Auth, Authorization & Security](../08-auth-authorization-security/README.md) → [09 Async Python & Concurrency](../09-async-python-concurrency/README.md) → [10 Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md) → [10a Real-time: WebSockets & SSE](../10a-realtime-websockets-sse.md) → [11 Files, Email, Integrations & Search](../11-files-email-integrations-search/README.md) → [12 Testing & Code Quality](../12-testing-code-quality/README.md) → [13 Deployment & DevOps](../13-deployment-devops/README.md) → [14 Observability](../14-observability/README.md) → [15 Performance & Load Testing](../15-performance-load-testing/README.md) → [16 Database Scaling & HA](../16-database-scaling-ha/README.md) → **17 Disaster Recovery** → 18 Advanced Architecture
+> **Prerequisite path:** [04 PostgreSQL Engineering](../04-postgresql-engineering/README.md) → [10 Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md) → [11 Files, Email, Integrations & Search](../11-files-email-integrations-search/README.md) → [13 Deployment & DevOps](../13-deployment-devops/README.md) → [14 Observability](../14-observability/README.md) → [15 Performance & Load Testing](../15-performance-load-testing/README.md) → [16 Database Scaling & HA](../16-database-scaling-ha/README.md) → **17 Disaster Recovery**
 >
 > **Roadmap reference:** [Part 17 — Disaster Recovery and Business Continuity](../../archive/Python-Backend-Engineering-90-Days.md#part-17-disaster-recovery-and-business-continuity)
 >
@@ -140,7 +140,7 @@ uv run alembic upgrade head
 
 ## Learning path
 
-This is a Professional chapter. Complete Chapters 15 and 16 first. Read the lessons in order: the later PITR and failover drills assume the recovery vocabulary, backup mechanics, and database-scaling concepts introduced earlier.
+This is a Professional chapter. Its prerequisites are Chapters 04, 10, 11, 13, 14, 15, and 16. Complete Chapter 16 before this chapter; the later PITR and failover drills also assume the database operations and production foundations listed above. Read the lessons in order.
 
 | Order | Lesson | Purpose |
 |---|---|---|
