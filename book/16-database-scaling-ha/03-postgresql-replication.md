@@ -20,14 +20,16 @@ Create a replication role and allow it in `pg_hba.conf`:
 
 ```sql
 -- RUN IN: psql (primary)
-CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD '...';
+CREATE ROLE replicator WITH REPLICATION LOGIN;
+-- Then use psql's interactive password prompt (not a literal in shell history):
+\password replicator
 ```
 
 ```text
 # pg_hba.conf
 # Replace this example CIDR with the private subnet of the replica hosts.
 # Never expose the replication role to the whole Internet.
-host replication replicator 10.20.0.0/24 scram-sha-256
+hostssl replication replicator 10.20.0.0/24 scram-sha-256
 ```
 
 Take a base backup to the replica's data directory:
@@ -35,6 +37,8 @@ Take a base backup to the replica's data directory:
 ```bash
 # RUN IN: WSL2 (Bash) on the replica host/container
 # Prefer a protected PGPASSFILE (mode 0600) over shell history/process arguments.
+# The .pgpass entry must match host:port:replication:replicator:password
+# and the file must be chmod 0600.
 PGPASSFILE="$HOME/.pgpass" pg_basebackup \
   --dbname="host=primary user=replicator application_name=replica1" \
   --pgdata="$PGDATA" --format=plain --wal-method=stream \
@@ -62,7 +66,9 @@ SELECT application_name, client_addr, state, sync_state,
 FROM pg_stat_replication;
 ```
 
-**NOT YET RUN** (no containers). Container replicas need the same major version, matching locale/encoding, and a data volume the replica can write.
+The target data directory must be empty. A physical standby must use a compatible PostgreSQL major version and matching locale/encoding; give it a writable persistent data volume. Monitor replication-slot retained WAL so a disconnected replica cannot fill the primary disk.
+
+**NOT YET RUN** (no containers).
 
 ### C.2 Asynchronous vs synchronous
 
@@ -96,10 +102,13 @@ Decide a **staleness budget** per read:
 
 ### C.4 Promoting a replica
 
-Planned promotion:
+Promotion is safe only after the old primary is fenced. For a planned switchover, stop or drain writes, wait until the standby has replayed the required WAL, stop/fence the old primary, and only then promote:
 
 ```bash
-# RUN IN: WSL2 (Bash) on the replica
+# RUN IN: platform control plane / WSL2 (Bash)
+pg_ctl stop -m fast -D "$OLD_PGDATA"
+
+# RUN IN: WSL2 (Bash) on the already-synchronized standby
 pg_ctl promote -D "$PGDATA"
 ```
 
