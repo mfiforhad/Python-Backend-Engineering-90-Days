@@ -754,4 +754,4 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Compare all 18 migrated lesson files against their exact source ranges.
 - [x] Update inbound/outbound links and reader-facing navigation.
 - [x] Remove legacy files only after source comparisons and link repair.
-- [ ] Run documentation-quality CI on the latest head after the final cleanup commits.
+- [x] Run documentation-quality CI on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1`; the workflow passed.
