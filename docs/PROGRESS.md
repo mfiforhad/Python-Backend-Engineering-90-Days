@@ -525,7 +525,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
-**Current migration state:** Eight chapters (01, 03, 05–10) are in topic-based directories, comprising 49 lesson files. All 49 were compared against source ranges. Their old monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02 and Chapters 10a–20 remain to be migrated. PR #2 is draft, unmerged, and consolidated to one commit.
+**Current migration state:** Ten chapters (01, 03, 05–12) are in topic-based directories, comprising 67 lesson files. All 49 were compared against source ranges. Their old monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02 and Chapters 10a–20 remain to be migrated. PR #2 is draft, unmerged, and consolidated to one commit.
 
 
 ## Topic migration batch — Chapters 11 and 12
@@ -535,4 +535,4 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Compared all 18 new lesson files against their exact source ranges.
 - [x] Updated inbound links in Chapters 13–20, the course index, and optional search modules.
 - [x] Added chapter landing pages and removed the legacy monolithic files after source comparisons and link repairs.
-- [ ] Run documentation-quality CI on the latest head and repair any remaining links/anchors.
+- [x] Latest-head documentation-quality passed after repairing the two stale Chapter 11/12 links in `book/README.md`.
