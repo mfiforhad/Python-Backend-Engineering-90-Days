@@ -31,11 +31,10 @@ async def main() -> None:
     async with sessions() as db:
         user = User(
             email=f"perf-{uuid4().hex}@example.com",
-            hashed_password="x",
+            # Generate this with the same password hasher used by the API.
+            # Never store a plaintext password or a dummy value such as "x".
+            hashed_password=os.environ["PERF_PASSWORD_HASH"],
             display_name="Perf User",
-            is_verified=True,
-            is_active=True,
-            role="member",
         )
         db.add(user)
         await db.flush()
@@ -61,7 +60,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-**NOT YET RUN.** Tune the row count to the machine; the point is that the query plan at 50,000 rows differs from the plan at 100 rows. Use a **separate** database for load tests; never seed production.
+**NOT YET RUN.** The fields above match the course SQLAlchemy User model. Generate `PERF_PASSWORD_HASH` with the application's configured password hasher if this user will authenticate. Tune the row count to the machine; the point is that the query plan at 50,000 rows differs from the plan at 100 rows. Use a **separate** database for load tests; never seed production.
 
 ### D.3 Locust: a closed user model
 
@@ -77,16 +76,9 @@ class TaskUser(HttpUser):
     wait_time = between(1, 3)
 
     def on_start(self) -> None:
-        response = self.client.post(
-            "/api/v1/auth/login",
-            json={
-                "email": os.environ["PERF_EMAIL"],
-                "password": os.environ["PERF_PASSWORD"],
-            },
-        )
-        response.raise_for_status()
-        token = response.json()["access_token"]
-        self.client.headers["Authorization"] = f"Bearer {token}"
+        # Obtain a short-lived token for a dedicated, least-privilege perf user
+        # using the authentication flow implemented by your Task API.
+        self.client.headers["Authorization"] = f"Bearer {os.environ['PERF_TOKEN']}"
 
     @task(5)
     def list_tasks(self) -> None:
@@ -107,12 +99,11 @@ class TaskUser(HttpUser):
 
 ```bash
 # RUN IN: Any shell
-PERF_EMAIL=perf@example.com PERF_PASSWORD=... \
-  uv run locust -f benchmarks/locustfile.py \
+PERF_TOKEN=... uv run locust -f benchmarks/locustfile.py \
   --headless -u 100 -r 10 -t 3m --host http://localhost:8000
 ```
 
-**NOT YET RUN.** `-u` is concurrent users, `-r` is users spawned per second, `-t` is duration. The model is **closed**: each user waits `1–3 s` (`wait_time`) for a response before the next request. That is realistic for a human but hides coordinated omission: during a stall, the closed model generates fewer arrivals exactly when real traffic would keep arriving.
+**NOT YET RUN.** Set `PERF_TOKEN` to a short-lived token for a dedicated test account. Confirm the login/token flow and search route match your Task API; `/api/v1/search/tasks` is an example route, not part of the SQLAlchemy lab. `-u` is concurrent users, `-r` is users spawned per second, `-t` is duration. The model is **closed**: each user waits `1–3 s` (`wait_time`) for a response before the next request. That is realistic for a human but hides coordinated omission: during a stall, the closed model generates fewer arrivals exactly when real traffic would keep arriving.
 
 ### D.4 k6: an open arrival-rate model
 
@@ -125,7 +116,7 @@ export const options = {
   scenarios: {
     arrivals: {
       executor: "constant-arrival-rate",
-      rate: 200,
+      #
       timeUnit: "1s",
       duration: "3m",
       preAllocatedVUs: 100,
@@ -134,29 +125,31 @@ export const options = {
   },
   thresholds: {
     http_req_failed: ["rate<0.01"],
+    checks: ["rate>0.99"],
+    dropped_iterations: ["count==0"],
     "http_req_duration{expected_response:true}": ["p(95)<300"],
   },
 };
 
 const BASE = __ENV.BASE_URL || "http://localhost:8000";
+const HEADERS = { Authorization: `Bearer ${__ENV.PERF_TOKEN}` };
 
 export default function () {
-  const list = http.get(`${BASE}/api/v1/tasks?limit=50`);
+  const list = http.get(`${BASE}/api/v1/tasks?limit=50`, { headers: HEADERS });
   check(list, { "list 200": (r) => r.status === 200 });
 
-  const search = http.get(`${BASE}/api/v1/search/tasks?q=deploy`);
+  const search = http.get(`${BASE}/api/v1/search/tasks?q=deploy`, { headers: HEADERS });
   check(search, { "search 200": (r) => r.status === 200 });
 
-  sleep(1);
 }
 ```
 
 ```bash
 # RUN IN: Any shell
-k6 run benchmarks/k6.js
+PERF_TOKEN=... k6 run benchmarks/k6.js
 ```
 
-**NOT YET RUN.** The open model sends **200 requests per second regardless of whether the last one finished**, which is how a queue and the true tail appear. `thresholds` make the test **fail** when p95 or errors cross the line; a load test with no threshold is a screenshot.
+**NOT YET RUN.** This iteration makes two HTTP requests, so `rate: 100` means a target of approximately **200 HTTP requests per second** (not 200 iterations). The open model schedules iterations independently of prior completion; if capacity is exhausted, `dropped_iterations` makes the run fail. Set `PERF_TOKEN` to a short-lived token for a dedicated test account and verify the example routes against your API. `thresholds` make the test **fail** when p95, checks, errors, or dropped iterations cross the line; a load test with no threshold is a screenshot.
 
 ### D.5 Stress, spike, and soak
 
