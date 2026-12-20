@@ -1,6 +1,6 @@
 # 01 — Web Fundamentals
 
-**Status:** Topic-based migration complete; validation is in progress.
+**Status:** Topic-based migration complete; automated documentation validation passed; learner review remains pending.
 
 ## Purpose
 
