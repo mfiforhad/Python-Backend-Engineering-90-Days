@@ -625,4 +625,4 @@ The 2026-12-20 learner-path review covers all 85 migrated lesson files in Chapte
 6. Run the documentation validator and review the latest-head CI. Record technical/runtime work that was not run as `NOT YET RUN`.
 7. Keep the pull request draft and unmerged until the final learner-path pass and all outstanding checks are complete.
 
-**Remaining batches:** A — Chapters 02 and 10a; B — Chapters 15 and 16; C — Chapters 17 and 18; D — Chapters 19 and 20. Complete one batch at a time and review it before starting the next.
+**Remaining batches:** B — Chapters 15 and 16; C — Chapters 17 and 18; D — Chapters 19 and 20. Batch A (Chapters 02 and 10a) has been migrated into 18 focused lessons; source-range verification, learner review, and latest-head CI remain open. Complete one batch at a time and review it before starting the next.
