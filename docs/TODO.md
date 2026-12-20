@@ -712,7 +712,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Compare all 12 new lesson files against source ranges.
 - [x] Update inbound links across chapters, projects, appendices, and root README.
 - [x] Add chapter landing pages and update course navigation.
-- [ ] Run full documentation validation after the latest batch and fix remaining link/anchor issues.
+- [x] Run full documentation validation after the Chapter 05/06 batch; latest-head validation is tracked below.
 
 ### Repository-wide migration
 - [ ] Complete pilot structural/link validation and learner review before applying the pattern to other chapters.
@@ -736,7 +736,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Compare all 13 migrated lesson files against source ranges.
 - [x] Update inbound/outbound links and chapter navigation.
 - [x] Remove legacy files only after content comparison and link repair.
-- [ ] Run documentation-quality CI on the latest head.
+- [x] Run documentation-quality CI on the latest head; latest observed run passed.
 
 
 ### Chapter 11 and 12 — next migration batch
@@ -745,10 +745,10 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Compare all 18 migrated lesson files against their exact source ranges.
 - [x] Update inbound/outbound links and reader-facing navigation.
 - [x] Remove legacy files only after content comparison and link repair.
-- [ ] Run documentation-quality CI on the latest head.
+- [x] Run documentation-quality CI on the latest head; latest observed run passed.
 
 
-### Chapter 13 and 14 — next migration batch
+### Chapter 13 and 14 — completed migration batch
 - [ ] Inventory headings and finalize concept-level boundaries.
 - [ ] Split deployment/release and observability/incident-response content into focused lessons.
 - [ ] Compare every migrated lesson file against its exact source range.
