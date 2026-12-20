@@ -682,3 +682,58 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
 - [x] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md after each Phase 25 work batch.
 - [x] Open draft PR #1 against main; do not merge automatically.
+
+
+## Topic-based chapter migration workstream
+
+### Architecture and pilot setup
+- [x] Create branch `docs/topic-based-curriculum-structure` from `main`.
+- [x] Define chapter/topic/concept/part vocabulary and directory conventions in `docs/CURRICULUM-ARCHITECTURE.md`.
+- [x] Define flexible lesson composition; do not require every section in every topic.
+- [x] Distinguish active recall from flashcards and define exercise hint-ladder/solution guidance.
+- [x] Add Chapter 01 and Chapter 03 directory landing pages with provisional topic maps.
+- [x] Update the reader-facing book index to expose the new topic directories and lesson navigation.
+
+### Chapter 01 pilot
+- [x] Inventory all headings, labs, exercises, recall questions, flashcards, and resources.
+- [x] Finalize topic boundaries and prerequisite/reading order.
+- [x] Migrate lessons and supporting files without losing content.
+- [x] Verify the Task API design contract and update inbound links.
+
+### Chapter 03 pilot
+- [x] Inventory all headings, labs, exercises, recall questions, flashcards, and resources.
+- [x] Finalize topic boundaries and prerequisite/reading order.
+- [x] Migrate lessons and supporting files without losing content.
+- [x] Verify e-commerce entities and project hand-off to P2; keep advanced PostgreSQL topics in Chapter 04.
+
+### Chapter 05 and 06 — next migration batch
+- [x] Inventory headings, labs, exercises, recall, flashcards, and resources.
+- [x] Split Chapter 05 into seven lessons and Chapter 06 into five lessons.
+- [x] Compare all 12 new lesson files against source ranges.
+- [x] Update inbound links across chapters, projects, appendices, and root README.
+- [x] Add chapter landing pages and update course navigation.
+- [ ] Run full documentation validation after the latest batch and fix remaining link/anchor issues.
+
+### Repository-wide migration
+- [ ] Complete pilot structural/link validation and learner review before applying the pattern to other chapters.
+- [ ] Migrate remaining chapters in small batches.
+- [ ] Update navigation, revision decks/TSVs, project references, and progress records.
+- [ ] Run Markdown/link/anchor/code validation after each batch and full repository validation at the end.
+
+
+### Chapter 07 and 08 — next migration batch
+- [x] Inventory complete heading structure and determine concept-level boundaries.
+- [x] Create chapter landing pages and split lessons without losing source content.
+- [x] Compare all 13 new lesson files against their exact source ranges.
+- [x] Update all inbound/outbound links and reader-facing navigation.
+- [x] Remove legacy files only after source comparisons and link updates.
+- [ ] Run documentation-quality CI on the latest head.
+
+
+### Chapter 09 and 10 — next migration batch
+- [x] Inventory headings and finalize lesson boundaries.
+- [x] Split async/concurrency and caching/jobs/messaging content into focused lessons.
+- [x] Compare all 13 migrated lesson files against source ranges.
+- [x] Update inbound/outbound links and chapter navigation.
+- [x] Remove legacy files only after content comparison and link repair.
+- [ ] Run documentation-quality CI on the latest head.

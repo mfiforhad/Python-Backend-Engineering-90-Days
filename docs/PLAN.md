@@ -536,3 +536,55 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [x] Open draft PR #1 from audit/remediation-2026-12-18; do not merge automatically.
 
 **Acceptance rule:** a checkbox is complete only when the change exists on the remediation branch and its stated verification evidence exists. A corrected explanation alone does not close a code/test defect. A specification does not count as a completed infrastructure drill.
+
+
+## 16. Topic-based chapter architecture (Decision D7)
+
+The course is moving from one large Markdown file per chapter to a directory per chapter, with topic/concept lesson files inside. This supersedes the earlier assumption that a chapter is normally one file and the fixed chapter-template requirement.
+
+- The canonical structural and authoring rules are in [CURRICULUM-ARCHITECTURE.md](CURRICULUM-ARCHITECTURE.md).
+- Chapter directories use a `README.md` as their learner-facing landing page and topic index.
+- Lesson sections are selected by educational justification; no fixed list of headings is mandatory.
+- A chapter may have different topic boundaries, lesson lengths, and supporting-file layouts from another chapter.
+- Existing content must be inventoried and preserved during migration. A legacy monolithic file remains canonical until all its content has been migrated and validated.
+- Pilot Chapters 01 and 03 before migrating the remaining chapters. Chapter 04's existing directory is a useful precedent, not a universal template.
+- Numeric prefixes are used only when a meaningful reading order or stable identifier benefits from them. Filenames must describe their concept.
+- Active recall and flashcards have distinct purposes. Exercises use hint ladders where helpful, and solutions are separated when that improves practice or prevents spoilers.
+
+**Decision D7:** Adopt the topic-based directory model and flexible lesson composition. Keep the current chapter numbering and curriculum scope. No content is deleted as part of structural migration.
+
+
+## 17. Topic migration batch 2 — Chapters 05 and 06
+
+Following the initial Chapter 01/03 pilot, Chapters 05 and 06 have been split using the D7 architecture without changing their curriculum scope.
+
+- Chapter 05: seven lessons covering project/database setup, ORM modeling, Alembic, querying/performance, safe schema evolution, Pydantic/database tests, and practice/reference.
+- Chapter 06: five lessons covering the first FastAPI request, application structure/dependencies, Task API implementation, pytest, and practice/reference.
+- All 12 lesson files were compared with their exact source line ranges before the original monolithic files were removed.
+- Inbound links were updated in subsequent chapters, Chapter 04, appendices, project specifications, the course index, and the repository README.
+- Final repository-wide validation must pass on the latest PR head before the batch is considered structurally complete.
+- Review the four migrated chapters as a learner journey before extending the pattern to Chapters 07–20.
+
+**Acceptance:** source-content comparison, updated navigation, and successful latest-head documentation-quality CI. Application/infrastructure exercises are not claimed as executed by this structural migration.
+
+
+## 18. Topic migration batch 3 — Chapters 07 and 08
+
+The next batch applies the established topic model to Professional FastAPI and Authentication/Authorization/Security.
+
+Provisional boundaries, subject to heading-level source review:
+
+- Chapter 07: app factory/settings/lifespan; request IDs/logging/problem details; API design depth; advanced schemas/streaming/tests; practice/reference.
+- Chapter 08: authentication foundations; registration/login/token lifecycle; MFA/reauthentication/OIDC; authorization; application security; encryption/secrets/privacy/threat modeling; security tests; practice/reference.
+
+Preserve all implementation examples, labs, exercises, answer hints, recall, flashcards, and resource lists. Update cross-chapter and project links before removing legacy files. Compare each migrated file against its exact source range, then require documentation-quality CI on the latest head. All 13 migrated lesson files have been compared against their exact source ranges and the legacy files have been removed. Keep the PR draft and unmerged until the latest documentation-quality CI passes.
+
+
+## 19. Topic migration batch 4 — Chapters 09 and 10
+
+The next batch covers asynchronous execution and background work:
+
+- Chapter 09: event-loop/concurrency mental model; async database stack; concurrent HTTP fan-out; CPU/blocking work and cancellation; async feature tests; practice/reference.
+- Chapter 10: cache/queue/bus mental model; Redis caching; durable PostgreSQL job queue; transactional outbox; Redis rate limiting; Celery/broker selection; failure drills and practice/reference.
+
+Keep the sequence aligned with the existing curriculum. Preserve all code, labs, verification steps, exercises, recall, flashcards, and resources. Update links before removing monolithic sources and require source-range comparisons plus latest-head documentation CI.

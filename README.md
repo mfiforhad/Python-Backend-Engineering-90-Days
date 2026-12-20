@@ -18,7 +18,7 @@ The repository name says 90 days, but plan for more. These are estimates at 15â€
 | Folder | Contents |
 |---|---|
 | [`book/`](book/README.md) | Course chapters, optional topics, revision cards |
-| [`sqlalchemy-lab/`](sqlalchemy-lab/) | Runnable lab for [chapter 05](book/05-python-sqlalchemy-alembic.md) |
+| [`sqlalchemy-lab/`](sqlalchemy-lab/) | Runnable lab for [chapter 05](book/05-python-sqlalchemy-alembic/README.md) |
 | [`docs/`](docs/) | Planning and progress files |
 | [`archive/`](archive/) | The earlier roadmap, kept for reference |
 

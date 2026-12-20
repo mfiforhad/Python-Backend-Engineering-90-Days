@@ -177,7 +177,7 @@ CREATE TABLE saga_steps (
 
 ## 9. Chapter links
 
-- [10 — Caching, Jobs & Messaging](../10-caching-jobs-messaging.md)
+- [10 — Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md)
 - [18 — Advanced Architecture](../18-advanced-architecture.md)
 - [19 — System Design & Distributed Systems](../19-system-design-distributed-systems.md)
 - [20 — Capstone Projects](../20-capstone-projects.md)

@@ -1546,3 +1546,12 @@ Generate the material sequentially, one chapter at a time, maintaining consisten
 **Ultimate objective:** Do not merely teach someone how to write FastAPI endpoints. Teach them how to engineer reliable, secure, maintainable, observable, recoverable, and scalable backend systems from the ground up.
 
 A student who completes this curriculum should know how to build a backend, design its database, secure it, test it, deploy it, monitor it, debug it, recover it after failures, and scale it as traffic grows.
+
+
+## 0.8 Topic-based structure update (Decision D7)
+
+The maintained course is adopting the topic-based chapter directory model defined in [CURRICULUM-ARCHITECTURE.md](CURRICULUM-ARCHITECTURE.md). This replaces any interpretation of the earlier chapter template as a mandatory, identical set of headings in every lesson.
+
+Authors must organize content around coherent learning objectives. The sections listed in earlier curriculum guidance are a menu of teaching techniques, not a checklist. Include simple explanations, analogies, internal mechanics, production use cases, mistakes, security, exercises, hint ladders, solutions, active recall, flashcards, and resources only when they add justified value for that topic.
+
+Keep one canonical explanation for each concept. Preserve existing course content during migration, and do not delete legacy chapter files until the replacement topic files and all affected links have been validated. See [PLAN.md](PLAN.md) and the architecture document for the current structural rules.

@@ -7,7 +7,7 @@
 | **Time** | 60–90 minutes. Docker downloads may take longer. |
 | **Prerequisites** | Windows 10 or 11, internet access, permission to install software, about 10 GB of free disk space. |
 
-> **Stage 1 — Foundations.** This is the first chapter. Follow the numbered course route: **00 → 01 → 02 → 02a → 03**. After this chapter, continue to [01 — Web Fundamentals](01-web-fundamentals.md); Chapter 02a comes after Git and the first deployment.
+> **Stage 1 — Foundations.** This is the first chapter. Follow the numbered course route: **00 → 01 → 02 → 02a → 03**. After this chapter, continue to [01 — Web Fundamentals](01-web-fundamentals/README.md); Chapter 02a comes after Git and the first deployment.
 
 ## Why setup matters
 
@@ -2328,6 +2328,6 @@ The key lesson: **a verified toolchain prevents hours of "it works on my machine
 
 You now have a working environment. Keep the `backend-journey` folder open.
 
-Next chapter: [01 Web Fundamentals](01-web-fundamentals.md) — how the internet, DNS, HTTP, and REST actually work, with hands-on `curl` exercises.
+Next chapter: [01 Web Fundamentals](01-web-fundamentals/README.md) — how the internet, DNS, HTTP, and REST actually work, with hands-on `curl` exercises.
 
 If you want the roadmap view, read [Part 1 of the roadmap](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals).

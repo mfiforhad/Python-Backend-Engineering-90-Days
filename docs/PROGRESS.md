@@ -488,3 +488,49 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 **Verification boundary:** the latest observed GitHub Actions run passed, but that does not verify every chapter snippet or infrastructure exercise. This was a static content/consistency audit plus inspection of current CI configuration/results. No claim is made that Docker, cloud, KMS, MinIO, multi-node, backup/restore, browser, PowerShell, or deployment exercises were all executed.
 
 **Next action:** inspect the queued documentation workflow and fix its failures; then complete the missing recent-reauthentication endpoint and app wiring in the companion Task API project, add/run concurrent MFA and checkout tests, and execute SQL against PostgreSQL 19. Only after P0 evidence should oversized chapter splitting begin. Keep unavailable checks NOT YET RUN and record actual commands, versions, outputs, and CI URLs.
+
+
+## Topic-based curriculum migration — 2026-12-20
+
+- [x] Created branch `docs/topic-based-curriculum-structure` from current `main`.
+- [x] Added [topic-based curriculum architecture](CURRICULUM-ARCHITECTURE.md), including directory conventions, flexible lesson composition, teaching quality rules, migration safeguards, and completion criteria.
+- [x] Migrated Chapter 01 into four focused lesson files: web/network foundations; HTTP in practice; REST API design; practice/reference.
+- [x] Migrated Chapter 03 into seven focused lesson files: relational modeling; PostgreSQL setup/schema; seed data/queries; integrity/Task API design; schema evolution; e-commerce project; practice/reference.
+- [x] Migrated Chapter 05 into seven focused lesson files covering Python project setup/database connection, ORM modeling, Alembic, querying/performance, safe schema evolution, Pydantic/database tests, and practice/reference.
+- [x] Migrated Chapter 06 into five focused lesson files covering first request, app structure/dependencies, Task API implementation, pytest, and practice/reference.
+- [x] Compared all 23 migrated lesson files against their exact source line ranges before removing the four monolithic chapter files. Content was preserved; relative links and lesson headings were adjusted.
+- [x] Removed the legacy monolithic files for Chapters 01, 03, 05, and 06 after their preservation comparisons passed.
+- [x] Updated inbound links across setup, subsequent chapters, PostgreSQL Engineering, appendices, capstones, project specifications, and the repository README.
+- [x] Corrected the P2 e-commerce project link to point directly to the moved Part I schema lesson and anchor.
+- [x] Added standalone lesson titles and concise purpose statements; nested embedded lab/API-contract templates under their lesson headings.
+- [x] Updated the chapter landing pages and reader-facing `book/README.md`.
+- [x] Verified the e-commerce schema lesson covers categories, product_categories, customers, addresses, products, inventory, orders, order_items, payments, and reviews.
+- [x] Verified REST design coverage includes versioning, content negotiation, pagination, filtering, sorting, search, idempotency, and REST/GraphQL/gRPC tradeoffs.
+- [x] Opened [draft PR #2](https://github.com/mfiforhad/Python-Backend-Engineering-90-Days/pull/2) for review; it remains unmerged.
+- [x] Documentation-quality passed on commit `1dcb0294c4505c321f794c2d170830bb9c64deed` after the 54 stale Chapter 01/03 references were repaired.
+- [ ] Confirm documentation-quality passes on the latest head after lesson-heading polish and Chapter 05/06 migration.
+- [ ] Review the learner journey and content boundaries for all four migrated chapters before applying the pattern to the remaining chapters.
+- [ ] Review the remaining PR checks and record their final outcomes.
+
+**Current migration state:** Chapters 01, 03, 05, 06, 07, and 08 have been moved into topic-based directories. All 36 migrated lesson files were compared against their source ranges. The latest full documentation-quality run is pending; the earlier passing run predates the Chapter 05/06 migration. No other monolithic chapters have been migrated. Chapter 04 already used a directory structure and was not split further. Chapter 04 already had a directory-based structure and was not split further.
+
+
+## Topic migration batch — Chapters 09 and 10
+
+- [x] Split Chapter 09 into six focused lessons: event loop/concurrency, async database/Task API, HTTP fan-out, CPU/blocking/cancellation, async tests, practice/reference.
+- [x] Split Chapter 10 into seven focused lessons: cache/queue/event-bus foundations, Redis caching, durable PostgreSQL queue, transactional outbox, Redis rate limiting, Celery/broker selection, failure drills/practice.
+- [x] Compared all 13 new lesson files against their exact source ranges.
+- [x] Updated inbound links in later chapters, projects, Appendix F, and the optional messaging module.
+- [x] Updated chapter landing pages and course navigation.
+- [x] Removed the legacy monolithic files after preservation comparisons and link updates.
+- [ ] Run documentation-quality CI on the latest head and fix any remaining path/anchor issues.
+
+## Next batch queued — Chapters 07 and 08
+
+- [x] Reviewed the source heading outlines and identified provisional topic boundaries.
+- [x] Migrate Chapter 07 into five focused lessons.
+- [x] Migrate Chapter 08 into eight focused lessons.
+- [x] Compare all 13 new lesson files against their exact source ranges.
+- [x] Update inbound/outbound links in later chapters, projects, appendices, and course navigation.
+- [x] Remove legacy files after source comparisons and link updates.
+- [ ] Validate the batch with documentation-quality CI on the latest head.

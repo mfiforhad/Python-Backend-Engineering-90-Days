@@ -1,6 +1,6 @@
 # 02 — Git, GitHub, and Your First Deployment
 
-> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → **02 Git & First Deployment** → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design.md)
+> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals/README.md) → **02 Git & First Deployment** → [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](03-sql-and-database-design/README.md)
 >
 > **Roadmap reference:** [Part 2 — Git, GitHub, and Your First Deployment](../archive/Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment)
 
@@ -92,7 +92,7 @@ Git and deployment are not “extra” skills. They are the difference between c
 
 You need:
 
-- Completed [00 Setup](00-setup.md) and [01 Web Fundamentals](01-web-fundamentals.md).
+- Completed [00 Setup](00-setup.md) and [01 Web Fundamentals](01-web-fundamentals/README.md).
 - PowerShell open.
 - Git installed and configured.
 - GitHub CLI (`gh`) installed and authenticated.
@@ -3347,7 +3347,7 @@ You also learned the habits that keep this safe: small commits, clear messages, 
 
 ## Next
 
-Next chapter: [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md). You will harden your Linux environment, work with processes and permissions, and automate the database connection. Then continue to [03 SQL and Database Design](03-sql-and-database-design.md).
+Next chapter: [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md). You will harden your Linux environment, work with processes and permissions, and automate the database connection. Then continue to [03 SQL and Database Design](03-sql-and-database-design/README.md).
 
 ## Resources
 

@@ -1474,4 +1474,4 @@ LIMIT 5;
 
 ## Next
 
-Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic.md). You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely.
+Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic/README.md). You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely.

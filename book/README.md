@@ -114,6 +114,10 @@ The roadmap and curriculum contract may mention async earlier. That is intention
 
 File numbers are stable IDs so links never break. The **reading order** is the order in the tables below.
 
+## Topic-based chapter structure
+
+Chapters 01, 03, 05, 06, 07, 08, 09, and 10 have been migrated into topic-based directories. Chapter 04 already uses a directory-based structure. Each migrated chapter has a learner-facing `README.md` and focused lesson files grouped by learning objective. Lesson sections are selected according to educational value; no topic is required to contain every possible section. See the [curriculum architecture and migration rules](../docs/CURRICULUM-ARCHITECTURE.md), [Chapter 01](01-web-fundamentals/README.md), [Chapter 03](03-sql-and-database-design/README.md), [Chapter 05](05-python-sqlalchemy-alembic/README.md), and [Chapter 06](06-fastapi-fundamentals/README.md), [Chapter 07](07-professional-fastapi/README.md), and [Chapter 08](08-auth-authorization-security/README.md), [Chapter 09](09-async-python-concurrency/README.md), and [Chapter 10](10-caching-jobs-messaging/README.md).
+
 ## Course map
 
 A filename in backticks is planned; it becomes a link when published.
@@ -123,18 +127,18 @@ A filename in backticks is planned; it becomes a link when published.
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | Setup | [00-setup.md](00-setup.md) | 🟢 | — | Done (signed off) |
-| Web Fundamentals | [01-web-fundamentals.md](01-web-fundamentals.md) | 🟢 | [Part 1](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | **Review** (Phase 25 accuracy edits; content re-review pending) |
+| Web Fundamentals | [01-web-fundamentals/](01-web-fundamentals/README.md) | 🟢 | [Part 1](../archive/Python-Backend-Engineering-90-Days.md#part-1-web-fundamentals) | **Review** (topic migration complete; content re-review pending) |
 | Git & First Deployment | [02-git-and-first-deployment.md](02-git-and-first-deployment.md) | 🟢 | [Part 2](../archive/Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment) | Done (signed off) |
 | Linux, WSL2 & Shells | [02a-linux-wsl2-and-shells.md](02a-linux-wsl2-and-shells.md) | 🟢 | — | Done (signed off) |
-| SQL & Database Design | [03-sql-and-database-design.md](03-sql-and-database-design.md) | 🟢 | [Part 3](../archive/Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | **Review** (Phase 25 checkout/idempotency and schema-contract follow-up; DB regression tests pending) |
+| SQL & Database Design | [03-sql-and-database-design/](03-sql-and-database-design/README.md) | 🟢 | [Part 3](../archive/Python-Backend-Engineering-90-Days.md#part-3-sql-and-relational-database-design) | **Review** (topic migration complete; checkout/schema-contract verification tracked separately) |
 
 ### Stage 2 — Core backend
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
 | PostgreSQL Engineering (5 topic files) | [04-postgresql-engineering/](04-postgresql-engineering/README.md) | 🟢 | [Part 4](../archive/Python-Backend-Engineering-90-Days.md#part-4-postgresql-engineering) | Done (signed off) |
-| Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic.md](05-python-sqlalchemy-alembic.md) | 🟢 | [Part 5](../archive/Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | Done |
-| FastAPI Fundamentals | [06-fastapi-fundamentals.md](06-fastapi-fundamentals.md) | 🟢 | [Part 6](../archive/Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | Done |
+| Python, SQLAlchemy, Alembic | [05-python-sqlalchemy-alembic/README.md](05-python-sqlalchemy-alembic/README.md) | 🟢 | [Part 5](../archive/Python-Backend-Engineering-90-Days.md#part-5-python-sqlalchemy-and-alembic) | **Review** (topic migration complete; content re-review pending) |
+| FastAPI Fundamentals | [06-fastapi-fundamentals/README.md](06-fastapi-fundamentals/README.md) | 🟢 | [Part 6](../archive/Python-Backend-Engineering-90-Days.md#part-6-fastapi-fundamentals) | **Review** (topic migration complete; content re-review pending) |
 
 The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering/00-mental-model-and-lab.md); [data types and advanced SQL](04-postgresql-engineering/01-data-types-and-advanced-sql.md); [indexes and query plans](04-postgresql-engineering/02-indexes-and-query-plans.md); [transactions and concurrency](04-postgresql-engineering/03-transactions-and-concurrency.md); [operations and security](04-postgresql-engineering/04-operations-and-security.md).
 
@@ -142,15 +146,15 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Professional FastAPI | [07-professional-fastapi.md](07-professional-fastapi.md) | 🟢 | [Part 7](../archive/Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | Done |
-| Auth, Authorization & Security | [08-auth-authorization-security.md](08-auth-authorization-security.md) | 🟢 | [Part 8](../archive/Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | **Review** (Phase 25 security changes; app integration and regression tests pending) |
-| Async Python & Concurrency | [09-async-python-concurrency.md](09-async-python-concurrency.md) | 🟢 | [Part 9](../archive/Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | Done |
+| Professional FastAPI | [07-professional-fastapi/README.md](07-professional-fastapi/README.md) | 🟢 | [Part 7](../archive/Python-Backend-Engineering-90-Days.md#part-7-professional-fastapi) | **Review** (topic migration complete; content re-review pending) |
+| Auth, Authorization & Security | [08-auth-authorization-security/README.md](08-auth-authorization-security/README.md) | 🟢 | [Part 8](../archive/Python-Backend-Engineering-90-Days.md#part-8-authentication-authorization-and-security) | **Review** (topic migration complete; app integration and regression tests remain separate gates) |
+| Async Python & Concurrency | [09-async-python-concurrency/README.md](09-async-python-concurrency/README.md) | 🟢 | [Part 9](../archive/Python-Backend-Engineering-90-Days.md#part-9-async-python-and-concurrency) | **Review** (topic migration complete; content re-review pending) |
 
 ### Stage 4 — Production skills
 
 | Chapter | File | Tier | Roadmap reference | Status |
 |---|---|---|---|---|
-| Caching, Jobs, Messaging | [10-caching-jobs-messaging.md](10-caching-jobs-messaging.md) | 🟡 | [Part 10](../archive/Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Review** (Phase 25 limiter changes; runtime tests pending) |
+| Caching, Jobs, Messaging | [10-caching-jobs-messaging/README.md](10-caching-jobs-messaging/README.md) | 🟡 | [Part 10](../archive/Python-Backend-Engineering-90-Days.md#part-10-caching-background-jobs-and-messaging) | **Review** (Phase 25 limiter changes; runtime tests pending) |
 | Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟡 | — | Done (signed off) |
 | Files, Email, Integrations, Search | [11-files-email-integrations-search.md](11-files-email-integrations-search.md) | 🟡 | [Part 11](../archive/Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (remediation verified; sign-off pending) |
 | Testing & Code Quality | [12-testing-code-quality.md](12-testing-code-quality.md) | 🟢 | [Part 12](../archive/Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Draft** (V12 local proof complete 2026-12-18; CI runner `NOT YET RUN`) |

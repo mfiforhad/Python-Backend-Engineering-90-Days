@@ -1,6 +1,6 @@
 # 02a — Linux, WSL2, and Shells
 
-> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → **02a Linux, WSL2, and Shells** → [03 SQL & Database Design](03-sql-and-database-design.md)
+> **You are here:** Stage 1 → [00 Setup](00-setup.md) → [01 Web Fundamentals](01-web-fundamentals/README.md) → [02 Git & First Deployment](02-git-and-first-deployment.md) → **02a Linux, WSL2, and Shells** → [03 SQL & Database Design](03-sql-and-database-design/README.md)
 >
 > **Roadmap reference:** supporting chapter for [Part 2 — Git, GitHub, and Your First Deployment](../archive/Python-Backend-Engineering-90-Days.md#part-2-git-github-and-your-first-deployment); no separate roadmap part exists.
 
@@ -1133,7 +1133,7 @@ The key lesson: **your local environment should mirror production**. WSL2 gives 
 
 ## Next
 
-Next chapter: [03 SQL and Database Design](03-sql-and-database-design.md). You will model relational data, design schemas, and query PostgreSQL by hand.
+Next chapter: [03 SQL and Database Design](03-sql-and-database-design/README.md). You will model relational data, design schemas, and query PostgreSQL by hand.
 
 ## Resources
 

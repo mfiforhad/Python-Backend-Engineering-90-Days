@@ -235,5 +235,5 @@ async def fetch_one(client, url):
 
 ## See also
 
-- [09 — Async Python & Concurrency](../09-async-python-concurrency.md) for the async chapter.
+- [09 — Async Python & Concurrency](../09-async-python-concurrency/README.md) for the async chapter.
 - [18 — Advanced Architecture](../18-advanced-architecture.md) for where these patterns live.

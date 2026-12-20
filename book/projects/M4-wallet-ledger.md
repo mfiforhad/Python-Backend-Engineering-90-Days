@@ -248,8 +248,8 @@ Use these for the underlying explanations:
 
 - [Data types and advanced SQL](../04-postgresql-engineering/01-data-types-and-advanced-sql.md) — `04/01`: `NUMERIC` money, `TIMESTAMPTZ`, and constraints.
 - [Transactions and concurrency](../04-postgresql-engineering/03-transactions-and-concurrency.md) — `04/03`: isolation, lost updates, row locks, and the ledger-invariant lab.
-- [SQL and database design](../03-sql-and-database-design.md) — `03`: schema design and referential integrity.
-- [SQLAlchemy and Alembic](../05-python-sqlalchemy-alembic.md) — `05`: models, sessions, transactions, and migrations.
+- [SQL and database design](../03-sql-and-database-design/README.md) — `03`: schema design and referential integrity.
+- [SQLAlchemy and Alembic](../05-python-sqlalchemy-alembic/README.md) — `05`: models, sessions, transactions, and migrations.
 - Database scaling chapter `16` (planned) for partitioning, replicas, and hot-account strategies.
 
 ## 19. Reference solution policy
