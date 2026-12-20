@@ -526,3 +526,13 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review remaining PR checks and record final outcomes.
 
 **Current migration state:** Eight chapters (01, 03, 05–10) are in topic-based directories, comprising 49 lesson files. All 49 were compared against source ranges. Their old monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02 and Chapters 10a–20 remain to be migrated. PR #2 is draft, unmerged, and consolidated to one commit.
+
+
+## Topic migration batch — Chapters 11 and 12
+
+- [x] Split Chapter 11 into eight lessons: secure uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
+- [x] Split Chapter 12 into ten lessons: test strategy; pytest/fixtures; database testing; API/async/contracts; property-based testing; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
+- [x] Compared all 18 new lesson files against their exact source ranges.
+- [x] Updated inbound links in Chapters 13–20, the course index, and optional search modules.
+- [x] Added chapter landing pages and removed the legacy monolithic files after source comparisons and link repairs.
+- [ ] Run documentation-quality CI on the latest head and repair any remaining links/anchors.
