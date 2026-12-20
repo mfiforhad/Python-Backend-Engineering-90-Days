@@ -110,13 +110,13 @@ PERF_TOKEN=... uv run locust -f benchmarks/locustfile.py \
 ```javascript
 // FILE: benchmarks/k6.js
 import http from "k6/http";
-import { check, sleep } from "k6";
+import { check } from "k6";
 
 export const options = {
   scenarios: {
     arrivals: {
       executor: "constant-arrival-rate",
-      #
+      rate: 100, // 100 iterations/s × 2 HTTP calls = 200 requests/s
       timeUnit: "1s",
       duration: "3m",
       preAllocatedVUs: 100,
@@ -140,7 +140,6 @@ export default function () {
 
   const search = http.get(`${BASE}/api/v1/search/tasks?q=deploy`, { headers: HEADERS });
   check(search, { "search 200": (r) => r.status === 200 });
-
 }
 ```
 
