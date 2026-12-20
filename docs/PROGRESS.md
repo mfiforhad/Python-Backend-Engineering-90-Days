@@ -528,7 +528,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
-**Current migration state:** Eighteen chapters (01, 02, 03, 05–18, and 10a) are in topic-based directories, comprising 141 lesson files. Chapter 04 already uses a directory. Chapters 19–20 remain to be migrated. The 18 Chapter 02/10a lessons were split from their source ranges; the old paths remain as compatibility pointers so existing inbound links continue to work. PR #2 is draft and unmerged.
+**Current migration state:** Twenty chapters (01, 02, 03, 05–20, and 10a) are in topic-based directories, comprising 161 lesson files. Chapter 04 already uses a directory. All planned topic-based chapter migrations are complete. The 18 Chapter 02/10a lessons were split from their source ranges; the old paths remain as compatibility pointers so existing inbound links continue to work. PR #2 is draft and unmerged.
 
 
 ## Topic migration batch — Chapters 11 and 12
@@ -591,7 +591,7 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Review the Chapter 02/10a landing pages, prerequisites, lesson order, project hand-offs, and compatibility links.
 - [ ] Review technical correctness and execute Chapter 02/10a labs before marking either chapter signed off.
 
-**Remaining migration queue:** Batch B — Chapters 15 and 16; Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
+**Remaining migration queue:** None. All planned topic-based migrations are complete; final learner-path review and latest-head technical/CI checks remain before PR #2 can leave draft.
 
 ## Remaining migration — Batch B complete (2026-12-20)
 
@@ -604,7 +604,7 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Review Chapter 15/16 landing pages, lesson order, prerequisites, Chapter 15 → 16 hand-off, and course-map placement.
 - [ ] Review technical correctness and execute profiling, load-test, pooler, replication, partitioning, and failover labs before marking either chapter signed off.
 
-**Remaining migration queue:** Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
+**Remaining migration queue:** None. All planned topic-based migrations are complete; final learner-path review and latest-head technical/CI checks remain before PR #2 can leave draft.
 
 ## Remaining migration — Batch C complete (2026-12-20)
 
@@ -616,3 +616,14 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [ ] Review the Chapter 17/18 learner transitions and technical examples before marking either chapter signed off.
 
 **Remaining migration queue:** Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
+
+## Remaining migration — Batch D complete (2026-12-20)
+
+- [x] Migrated Chapter 19 into twelve focused lessons: seven-step design framework; estimation; building blocks; load balancing; caching; rate limiting; backpressure; distributed-systems fundamentals; sagas/idempotency; case studies; design documents/interview practice; practice/reference.
+- [x] Migrated Chapter 20 into eight focused lessons: capstone process; project ladder; P4; P5; P6/P7; portfolio/demo; assessment/rubric; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map for Chapters 19 and 20.
+- [x] Preserved the original Chapter 19 and 20 paths as compatibility pointers.
+- [x] Compared all 20 new lesson sections against their exact original source blobs; all destination sections were preserved (with only the intentional relative-link depth adjustment).
+- [x] Confirmed the Chapter 19 → Chapter 20 → book-index learner hand-off.
+
+**Migration inventory:** 20 topic-based chapters/directories (01, 02, 03, 05–20, and 10a), 161 focused lesson files. Chapter 04 retains its existing directory. The planned migration queue is complete. The PR remains draft pending final review and latest-head checks.
