@@ -25,16 +25,20 @@ CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD '...';
 
 ```text
 # pg_hba.conf
-host replication replicator 0.0.0.0/0 scram-sha-256
+# Replace this example CIDR with the private subnet of the replica hosts.
+# Never expose the replication role to the whole Internet.
+host replication replicator 10.20.0.0/24 scram-sha-256
 ```
 
 Take a base backup to the replica's data directory:
 
 ```bash
 # RUN IN: WSL2 (Bash) on the replica host/container
-PGPASSWORD=... pg_basebackup \
-  -h primary -U replicator \
-  -D "$PGDATA" -Fp -Xs -P -R
+# Prefer a protected PGPASSFILE (mode 0600) over shell history/process arguments.
+PGPASSFILE="$HOME/.pgpass" pg_basebackup \
+  --dbname="host=primary user=replicator application_name=replica1" \
+  --pgdata="$PGDATA" --format=plain --wal-method=stream \
+  --progress --write-recovery-conf --create-slot --slot=replica1
 ```
 
 `-R` writes `standby.signal` and a `primary_conninfo`, so PostgreSQL starts as a standby. Start the replica and verify:
@@ -43,13 +47,18 @@ PGPASSWORD=... pg_basebackup \
 -- RUN IN: psql (replica)
 SELECT pg_is_in_recovery();                 -- t
 SELECT now() - pg_last_xact_replay_timestamp() AS replay_lag;
+-- On an idle system this timestamp can be NULL; also monitor byte lag:
+SELECT pg_wal_lsn_diff(pg_last_wal_receive_lsn(),
+                       pg_last_wal_replay_lsn()) AS received_not_replayed_bytes;
 ```
 
 On the primary:
 
 ```sql
 -- RUN IN: psql (primary)
-SELECT client_addr, state, sync_state, write_lag, flush_lag, replay_lag
+SELECT application_name, client_addr, state, sync_state,
+       write_lag, flush_lag, replay_lag,
+       pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS replay_byte_lag
 FROM pg_stat_replication;
 ```
 
@@ -68,7 +77,7 @@ synchronous_standby_names = 'ANY 1 (replica1, replica2)'
 synchronous_commit = on
 ```
 
-`ANY 1` means one of the two standbys must confirm. A single synchronous standby that dies can stall commits; quorum and timeout design matter. Synchronous replication trades write latency for RPO.
+`ANY 1` means one of the two standbys must confirm. A single synchronous standby that dies can stall commits; quorum and timeout design matter. With `synchronous_commit = on`, the primary waits for synchronous standby flush confirmation, not necessarily query replay/visibility. Use `remote_apply` only when the commit must wait until the standby has replayed the transaction. Synchronous replication trades write latency and availability for a stronger RPO.
 
 ### C.3 What lag does to your product
 
