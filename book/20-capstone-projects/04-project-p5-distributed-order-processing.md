@@ -45,7 +45,7 @@ CREATE TABLE outbox (
 CREATE INDEX ix_outbox_unpublished ON outbox (created_at) WHERE published_at IS NULL;
 ```
 
-The relay claims rows with `FOR UPDATE SKIP LOCKED` so multiple relay instances share the work without double-publishing.
+The relay claims rows with `FOR UPDATE SKIP LOCKED` so multiple instances do not concurrently claim the same row. Delivery is still at-least-once: a crash after broker acknowledgement but before `published_at` commits can publish the event again, so consumers must deduplicate by the stable `event_id`.
 
 ### D.4 The saga
 
