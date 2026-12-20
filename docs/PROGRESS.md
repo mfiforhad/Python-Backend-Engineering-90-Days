@@ -612,8 +612,10 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Migrated Chapter 18 into twelve focused lessons: dependency rule; layered architecture; repositories; service layer/unit of work; composition root; domain modelling; domain events/outbox; modular monolith; architecture tests; ADRs; microservices trade-offs; practice/reference.
 - [x] Added learner-facing landing pages and updated the course map for Chapters 17 and 18.
 - [x] Preserved the original Chapter 17 and 18 paths as compatibility pointers.
-- [ ] Compare all 22 new lessons against the exact source sections and inspect latest-head documentation CI after this batch.
-- [ ] Review the Chapter 17/18 learner transitions and technical examples before marking either chapter signed off.
+- [x] Compare all 22 new lessons against the exact source sections from the original Chapter 17 and 18 blobs; all 22 destination files contain their complete source sections.
+- [ ] Inspect latest-head documentation CI after this batch.
+- [x] Review the Chapter 17/18 landing pages, prerequisite metadata, lesson order, and Chapter 17 → 18 hand-off.
+- [ ] Review technical correctness and execute backup, PITR, failover, architecture, and ADR labs before marking either chapter signed off.
 
 **Remaining migration queue:** Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
 
@@ -627,3 +629,24 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Confirmed the Chapter 19 → Chapter 20 → book-index learner hand-off.
 
 **Migration inventory:** 20 topic-based chapters/directories (01, 02, 03, 05–20, and 10a), 161 focused lesson files. Chapter 04 retains its existing directory. The planned migration queue is complete. The PR remains draft pending final review and latest-head checks.
+
+## Final learner-path review — 2026-12-20
+
+**Scope:** all 161 topic-based lesson files across Chapters 01, 02, 03, 05–20, and 10a; all 20 learner-facing chapter landing pages; the existing Chapter 04 directory; the course map; the Core/Professional route tables; project links; and old-path compatibility pointers.
+
+### Final review outcomes
+- [x] Confirmed the 161 destination lesson sections preserve their original source content; all new batches (02, 10a, 15–20) were checked against their original source blobs.
+- [x] Confirmed all migrated chapters have ordered landing-page lesson tables and retain practice/reference material at the end.
+- [x] Confirmed Core route sequencing remains 00–09 → 12 → 13 Core → 14 Core; Professional chapters 10, 10a, and 11 are not presented as mandatory Core prerequisites.
+- [x] Aligned Professional prerequisite paths for Chapters 15, 16, 17, and 19 with their explicit prerequisite metadata; Chapter 18 already matched its declared prerequisites, and Chapter 20 correctly depends on the full course.
+- [x] Corrected the Chapter 20 project-catalog link after the move into its directory.
+- [x] Updated the course map and migration summary to cover all 161 lesson files and all planned chapter migrations.
+- [x] Kept compatibility pointers at the original paths so inbound links and existing bookmarks continue to resolve.
+
+### Still outstanding (not migration failures)
+- [ ] Review technical correctness of code/SQL examples and execute all labs against their declared versions; source preservation and documentation CI do not prove runtime behavior.
+- [ ] Verify the latest-head GitHub Actions results and repair any failures before the PR leaves draft.
+- [ ] Pilot learner workload estimates and record measured durations.
+- [ ] Close any remaining P0/P1 technical findings from the earlier repository audit; those are separate from the structural migration.
+
+**Final migration inventory:** 20 topic-based chapters/directories and 161 focused lesson files; Chapter 04 retains its existing topic directory. No planned chapter migrations remain. PR #2 remains draft and unmerged.
