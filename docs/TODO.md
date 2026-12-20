@@ -755,3 +755,22 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Update inbound/outbound links and reader-facing navigation.
 - [x] Remove legacy files only after source comparisons and link repair.
 - [x] Run documentation-quality CI on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1`; the workflow passed.
+
+## Learner-path review and remaining migration batches
+
+### Review fixes
+- [x] Review the learner sequence and chapter hand-offs across all 85 migrated lesson files (Chapters 01, 03, 05–14), chapter landing pages, Chapter 04, the course index, and Core/Professional route definitions.
+- [x] Correct the Chapter 06.1 false reference to Chapter 02 as the source of the Task API.
+- [x] Update the course-index migration summary and links to include Chapters 13 and 14.
+- [x] Align Chapters 12–14 introductory navigation with the Core route; call out Professional-only prerequisites separately.
+- [x] Record findings, scope, and verification boundaries in `docs/PROGRESS.md`.
+
+### Remaining migration batches
+- [ ] Batch A — Chapters 02 and 10a.
+- [ ] Batch B — Chapters 15 and 16.
+- [ ] Batch C — Chapters 17 and 18.
+- [ ] Batch D — Chapters 19 and 20.
+- [ ] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
+- [ ] Run documentation validation and inspect the latest-head CI after each batch. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
+- [ ] Complete a final end-to-end learner-path pass after all remaining chapters are migrated.
+- [ ] Keep PR #2 draft and unmerged until all review findings and outstanding checks are closed.
