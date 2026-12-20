@@ -600,11 +600,14 @@ The next batch separates file/integration/search engineering from testing/code-q
 Preserve all labs, project specifications, code examples, security notes, exercises, recall, flashcards, and resources. Update links before removing legacy files. All 18 migrated lesson files have been compared against their exact source ranges and the legacy files have been removed. Require latest-head documentation CI before closing this batch.
 
 
-## 21. Topic migration batch 6 — Chapters 13 and 14
+## 21. Topic migration batch 6 — Chapters 13 and 14 (completed)
 
-The next batch separates deployment/release engineering from observability/incident response.
+This batch separates deployment/release engineering from observability/incident response.
 
 - Chapter 13: production images; deployable stack; reverse proxy/TLS; CI/CD; zero-downtime migrations; graceful shutdown/readiness/releases; cloud deployment; failure drills/practice.
 - Chapter 14: observability signals; logs/redaction; metrics; health/readiness; distributed tracing; error tracking; SLOs/alerts/runbooks; incidents/postmortems; profiling/cost; practice/reference.
 
 Preserve every deployment lab, verification command, observability example, runbook, exercise, recall question, flashcard, and resource. Update all references before deleting the source files, compare each new lesson against its exact source range, and require latest-head documentation CI.
+
+
+**Completion record:** Chapter 13 is now eight lessons and Chapter 14 is ten lessons. All 18 lesson files were compared against their exact source ranges. The course index, downstream chapter breadcrumbs (15–20), optional deployment/Kubernetes references, and Chapter 14's Chapter 13 hand-off were updated. The two legacy monolithic files were removed after those checks. Latest-head documentation-quality CI must pass after the final cleanup commits; learner-path review remains a separate gate.
