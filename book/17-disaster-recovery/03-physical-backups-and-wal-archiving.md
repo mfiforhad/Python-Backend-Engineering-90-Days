@@ -25,13 +25,13 @@ flowchart LR
 wal_level = replica
 archive_mode = on
 archive_timeout = 60s
-archive_command = 'test ! -f /var/lib/postgresql/archive/%f && cp %p /var/lib/postgresql/archive/%f'
+archive_command = 'if test -f /var/lib/postgresql/archive/%f; then cmp -s %p /var/lib/postgresql/archive/%f; else install -m 0600 %p /var/lib/postgresql/archive/%f; fi'
 ```
 
 - **`wal_level = replica`** keeps enough information for physical replication and archiving. (`logical` is only needed for logical decoding.)
 - **`archive_mode = on`** enables the archiver process.
 - **`archive_timeout = 60s`** forces a segment switch so low-traffic systems still archive (and therefore bound RPO) within a minute.
-- **`archive_command`** must return **non-zero on failure** so PostgreSQL retries. The `test ! -f ... && cp` form avoids silently overwriting a complete segment.
+- **`archive_command`** must return **zero only after the exact segment is durably stored** and non-zero on failure so PostgreSQL retries. The example accepts an already-present segment only when its bytes match; a conflicting file fails closed. The archive directory shown is for a disposable lab only. Production WAL must be copied to durable off-host storage with encryption, access controls, monitoring, and retention.
 
 Production tools do this better than a shell `cp`: **pgBackRest**, **wal-g**, or your cloud provider's managed PITR. They verify checksums, retry, compress, encrypt, and upload off-host. Use one; understand the shell version so you know what it replaces.
 
@@ -51,20 +51,22 @@ FROM pg_stat_archiver;
 pg_basebackup \
   --host=primary --username=replicator \
   --pgdata=/backups/base-2026-12-13 \
-  --format=tar --gzip --checkpoint=fast --progress \
+  --format=plain --checkpoint=fast --progress \
   --wal-method=stream
 ```
 
 - **`--wal-method=stream`** includes the WAL needed to make the base backup consistent.
 - **`--checkpoint=fast`** starts a checkpoint immediately instead of waiting.
-- **`--format=tar --gzip`** produces a portable archive.
+- **`--format=plain`** creates a directory-form backup that can be verified directly and copied into a fresh restore data directory.
 
-Verify the base backup where supported:
+Verify the backup directory (not a guessed manifest filename):
 
 ```bash
 # RUN IN: Any shell (PostgreSQL 13+)
-pg_verifybackup /backups/base-2026-12-13-manifest
+pg_verifybackup /backups/base-2026-12-13
 ```
+
+Keep the backup directory immutable after verification. A successful manifest check is not a substitute for a full restore drill.
 
 ### C.4 Know your recovery window
 
