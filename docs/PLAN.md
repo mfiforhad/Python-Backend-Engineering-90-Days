@@ -588,3 +588,13 @@ The next batch covers asynchronous execution and background work:
 - Chapter 10: cache/queue/bus mental model; Redis caching; durable PostgreSQL job queue; transactional outbox; Redis rate limiting; Celery/broker selection; failure drills and practice/reference.
 
 Keep the sequence aligned with the existing curriculum. Preserve all code, labs, verification steps, exercises, recall, flashcards, and resources. Update links before removing monolithic sources and require source-range comparisons plus latest-head documentation CI.
+
+
+## 20. Topic migration batch 5 — Chapters 11 and 12
+
+The next batch separates file/integration/search engineering from testing/code-quality practice.
+
+- Chapter 11: uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; outgoing/incoming webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
+- Chapter 12: test strategy/inventory; pytest unit tests/fixtures; database isolation; API/async/contract tests; property-based tests; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
+
+Preserve all labs, project specifications, code examples, security notes, exercises, recall, flashcards, and resources. Update links before removing legacy files. Compare every lesson against source ranges and require latest-head documentation CI.
