@@ -10,13 +10,24 @@ Someone ran `DELETE FROM tasks;` at 10:42 on staging. It replicated to the stand
 
 ### D.2 Restore and replay
 
-On a **separate host or container**, restore the most recent base backup from before 10:42 into a fresh data directory. Then configure recovery:
+On a **separate host or container running the same PostgreSQL major version**, restore the most recent verified base backup from before 10:42 into a **new, empty** data directory. Do not run the target server yet. For the plain-format backup from Part C:
+
+```bash
+# RUN IN: WSL2 (Bash) on the restore target; PGDATA must be empty
+install -d -m 0700 "$PGDATA"
+cp -a /backups/base-2026-12-13/. "$PGDATA"/
+# Run as the PostgreSQL service account; adjust ownership for your platform.
+chown -R postgres:postgres "$PGDATA"
+```
+
+Confirm that the backup's required WAL is available in the archive before starting recovery. Then configure recovery:
 
 ```text
 # FILE: /var/lib/postgresql/data/postgresql.conf (restore target)
 restore_command = 'cp /archive/%f %p'
 recovery_target_time = '2026-12-13 10:41:00+00'
 recovery_target_action = 'promote'
+recovery_target_timeline = 'latest'
 ```
 
 Create the recovery signal and start:
@@ -28,7 +39,7 @@ pg_ctl start -D "$PGDATA" -l /tmp/pitr.log
 tail -f /tmp/pitr.log
 ```
 
-PostgreSQL replays WAL until the target time, then promotes. Watch for `recovery stopping before ...` and `database system is ready to accept connections`.
+PostgreSQL 12+ uses `recovery.signal` and recovery settings in `postgresql.conf`; do not create the obsolete `recovery.conf`. PostgreSQL replays WAL until the target time, then promotes. Watch for `recovery stopping before ...` and `database system is ready to accept connections`.
 
 Useful target options:
 
