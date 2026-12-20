@@ -497,7 +497,6 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Added [topic-based curriculum architecture](CURRICULUM-ARCHITECTURE.md), including directory conventions, flexible lesson composition, teaching quality rules, migration safeguards, and completion criteria.
 - [x] Updated `PLAN.md`, `PROMPT.md`, `TODO.md`, `PROGRESS.md`, and the reader-facing book index.
 - [x] Opened [draft PR #2](https://github.com/mfiforhad/Python-Backend-Engineering-90-Days/pull/2); it remains unmerged.
-- [x] Consolidated the branch into one commit to make the review history manageable.
 
 ### Completed chapter migrations
 - [x] Chapter 01 — 4 lessons: web/network foundations; HTTP in practice; REST API design; practice/reference.
@@ -508,10 +507,14 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Chapter 08 — 8 lessons: authentication foundations; registration/login/token lifecycle; MFA/reauth/OIDC; authorization; application security; encryption/secrets/privacy/threat modeling; security tests; practice/reference.
 - [x] Chapter 09 — 6 lessons: event loop/concurrency; async database/Task API; HTTP fan-out; CPU/blocking/cancellation; async tests; practice/reference.
 - [x] Chapter 10 — 7 lessons: cache/queue/event bus; Redis caching; durable PostgreSQL queue; transactional outbox; Redis rate limiting; Celery/broker selection; failure drills/practice.
+- [x] Chapter 11 — 8 lessons: secure uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
+- [x] Chapter 12 — 10 lessons: test strategy; pytest/fixtures; database testing; API/async/contracts; property-based testing; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
+- [x] Chapter 13 — 8 lessons: production image; Compose stack; reverse proxy/TLS; CI/CD; zero-downtime migrations; graceful shutdown/readiness/releases; cloud deployment/failure drills; practice/reference.
+- [x] Chapter 14 — 10 lessons: observability signals; structured logging/redaction; metrics; health/readiness; OpenTelemetry tracing; Sentry; SLOs/alerts/runbooks; incidents/postmortems; profiling/cost; practice/reference.
 - [x] Chapter 04 already had a directory-based structure and was not split further.
 
 ### Preservation and navigation
-- [x] Compared all 49 migrated lesson files against their exact source line ranges before removing the eight legacy monolithic files.
+- [x] Compared all 67 migrated lesson files against their exact source line ranges before removing the eight legacy monolithic files.
 - [x] Updated inbound links across remaining chapters, PostgreSQL Engineering, projects, appendices, optional modules, and repository/course navigation.
 - [x] Corrected the P2 e-commerce project link to point directly to the moved Part I schema lesson and anchor.
 - [x] Added standalone lesson titles and concise purpose statements; nested embedded lab/API-contract templates under their lesson headings.
@@ -525,7 +528,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
-**Current migration state:** Ten chapters (01, 03, 05–12) are in topic-based directories, comprising 67 lesson files. All 49 were compared against source ranges. Their old monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02 and Chapters 10a–20 remain to be migrated. PR #2 is draft, unmerged, and consolidated to one commit.
+**Current migration state:** Twelve chapters (01, 03, 05–14) are in topic-based directories, comprising 85 lesson files. All 67 migrated lesson files were compared against exact source ranges. Legacy monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02, Chapter 10a, and Chapters 15–20 remain to be migrated. PR #2 is draft and unmerged.
 
 
 ## Topic migration batch — Chapters 11 and 12
@@ -536,3 +539,13 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Updated inbound links in Chapters 13–20, the course index, and optional search modules.
 - [x] Added chapter landing pages and removed the legacy monolithic files after source comparisons and link repairs.
 - [x] Latest-head documentation-quality passed after repairing the two stale Chapter 11/12 links in `book/README.md`.
+
+
+## Topic migration batch — Chapters 13 and 14
+
+- [x] Split Chapter 13 into eight lessons: production image; Compose stack; reverse proxy/TLS; CI/CD; zero-downtime migrations; graceful shutdown/readiness/releases; cloud deployment/failure drills; practice/reference.
+- [x] Split Chapter 14 into ten lessons: observability signals; structured logging/redaction; metrics; health/readiness; OpenTelemetry tracing; Sentry; SLOs/alerts/runbooks; incidents/postmortems; profiling/cost; practice/reference.
+- [x] Compared all 18 lesson files against their exact source line ranges; lesson headings and short purpose statements are the only added framing, and relative links were adjusted for the new directory depth.
+- [x] Updated inbound links in the course index, Chapters 15–20, optional deployment/Kubernetes guides, and the Chapter 14 breadcrumb.
+- [x] Removed both legacy monolithic files after source comparisons and inbound-link updates.
+- [ ] Complete learner-path review across Chapters 01/03, 05–14 before expanding the migration to the remaining chapters.
