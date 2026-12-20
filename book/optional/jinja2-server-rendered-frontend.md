@@ -2,7 +2,7 @@
 
 > **You are here:** Optional → [Book index](../README.md) → **Optional · Jinja2 Server-Rendered Frontend**
 >
-> **Companion chapter:** [07 — Professional FastAPI](../07-professional-fastapi.md) (section 7.9)
+> **Companion chapter:** [07 — Professional FastAPI](../07-professional-fastapi/README.md) (section 7.9)
 >
 > **Tier:** 🔵 Optional · **Time:** 4–6 hours · **Prerequisite chapters:** `06`, `07`, `08`
 
