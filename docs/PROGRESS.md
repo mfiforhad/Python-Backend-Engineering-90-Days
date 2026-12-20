@@ -599,7 +599,9 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Migrated Chapter 16 into ten focused lessons: optimization ladder; connection pooling/PgBouncer; replication; read/write splitting; HA/failover; partitioning; sharding; CQRS; M4 ledger under replicas/partitions; practice/reference.
 - [x] Added learner-facing landing pages and updated the course map for Chapters 15 and 16.
 - [x] Preserved the original Chapter 15 and 16 paths as compatibility pointers; existing references remain valid.
-- [ ] Compare all 16 new lessons against the exact source sections and inspect the latest-head documentation workflow after this batch.
-- [ ] Review Chapter 15/16 prerequisite transitions and technical examples before marking either chapter signed off.
+- [x] Compare all 16 new lessons against the exact source sections from the original Chapter 15 and 16 blobs; all 16 destination files contain their complete source sections (the practice files were verified after normalizing the intentional relative-link depth change).
+- [ ] Inspect the latest-head documentation workflow after this batch.
+- [x] Review Chapter 15/16 landing pages, lesson order, prerequisites, Chapter 15 → 16 hand-off, and course-map placement.
+- [ ] Review technical correctness and execute profiling, load-test, pooler, replication, partitioning, and failover labs before marking either chapter signed off.
 
 **Remaining migration queue:** Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
