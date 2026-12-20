@@ -514,7 +514,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Chapter 04 already had a directory-based structure and was not split further.
 
 ### Preservation and navigation
-- [x] Compared all 67 migrated lesson files against their exact source line ranges before removing the eight legacy monolithic files.
+- [x] Compared all 85 migrated lesson files against their exact source line ranges before removing the eight legacy monolithic files.
 - [x] Updated inbound links across remaining chapters, PostgreSQL Engineering, projects, appendices, optional modules, and repository/course navigation.
 - [x] Corrected the P2 e-commerce project link to point directly to the moved Part I schema lesson and anchor.
 - [x] Added standalone lesson titles and concise purpose statements; nested embedded lab/API-contract templates under their lesson headings.
@@ -528,7 +528,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
 - [ ] Review remaining PR checks and record final outcomes.
 
-**Current migration state:** Twelve chapters (01, 03, 05–14) are in topic-based directories, comprising 85 lesson files. All 67 migrated lesson files were compared against exact source ranges. Legacy monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02, Chapter 10a, and Chapters 15–20 remain to be migrated. PR #2 is draft and unmerged.
+**Current migration state:** Twelve chapters (01, 03, 05–14) are in topic-based directories, comprising 85 lesson files. All 85 migrated lesson files were compared against exact source ranges. Legacy monolithic files were removed only after those comparisons and inbound-link updates. Chapter 04 already uses a directory. Chapter 02, Chapter 10a, and Chapters 15–20 remain to be migrated. PR #2 is draft and unmerged.
 
 
 ## Topic migration batch — Chapters 11 and 12
