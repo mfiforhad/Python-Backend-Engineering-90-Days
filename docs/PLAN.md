@@ -611,3 +611,18 @@ Preserve every deployment lab, verification command, observability example, runb
 
 
 **Completion record:** Chapter 13 is now eight lessons and Chapter 14 is ten lessons. All 18 lesson files were compared against their exact source ranges. The course index, downstream chapter breadcrumbs (15–20), optional deployment/Kubernetes references, and Chapter 14's Chapter 13 hand-off were updated. The two legacy monolithic files were removed after those checks. Documentation-quality CI passed on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1`; learner-path review remains a separate gate.
+
+## 21. Learner-path review gate and remaining migration sequence
+
+The 2026-12-20 learner-path review covers all 85 migrated lesson files in Chapters 01, 03, and 05–14, their landing pages, Chapter 04, the course index, and Core/Professional route transitions. Review fixes are recorded in `PROGRESS.md`. This is a structural and pedagogical review; it does not certify every code sample or lab as executed.
+
+**Acceptance gate for each remaining batch:**
+1. Inventory the source chapter, including headings, diagrams, commands, expected outputs, labs, exercises, hint ladders, full solutions, active recall, flashcards, resources, and inbound links.
+2. Define concept-based lesson boundaries and a learner-facing `README.md`; do not force a fixed number of sections or files.
+3. Preserve all substantive content and clearly identify prerequisites, Core requirements, and Professional extensions.
+4. Compare each destination lesson with its exact source ranges before removing the legacy source.
+5. Update every inbound/outbound link, course-map row, project reference, revision deck, and progress record affected by the move.
+6. Run the documentation validator and review the latest-head CI. Record technical/runtime work that was not run as `NOT YET RUN`.
+7. Keep the pull request draft and unmerged until the final learner-path pass and all outstanding checks are complete.
+
+**Remaining batches:** A — Chapters 02 and 10a; B — Chapters 15 and 16; C — Chapters 17 and 18; D — Chapters 19 and 20. Complete one batch at a time and review it before starting the next.
