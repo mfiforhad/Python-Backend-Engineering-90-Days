@@ -550,3 +550,31 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 - [x] Removed both legacy monolithic files after source comparisons and inbound-link updates.
 - [x] Documentation-quality CI passed on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1` after fixing the remaining Dev Containers link.
 - [ ] Complete learner-path review across Chapters 01/03, 05–14 before expanding the migration to the remaining chapters.
+
+## Learner-path review — 2026-12-20
+
+**Scope reviewed:** all 85 migrated lesson files across Chapters 01, 03, and 05–14; all migrated chapter landing pages; the existing Chapter 04 navigation; the course map and Core/Professional routes; and the Chapter 10a hand-off. This was a structural, instructional-sequence, and cross-reference review. It does not claim that every code sample or infrastructure exercise has been executed.
+
+### Findings fixed
+- [x] Corrected Chapter 06.1: the Task API is designed and modeled in Chapter 03, not Chapter 02 (Git & First Deployment); Chapter 05 supplies the SQLAlchemy/Alembic layer.
+- [x] Corrected the topic-migration summary in `book/README.md` to include Chapters 13 and 14 and link both landing pages.
+- [x] Made the Core route explicit in the first lessons of Chapters 12, 13, and 14. Their previous linear breadcrumbs implied that Professional Chapters 10, 10a, and 11 were mandatory even though their own prerequisite notes correctly made those dependencies optional for the Core route.
+- [x] Confirmed the Core route can proceed 09 → 12 → 13 (Core sections) → 14 (Core sections), while the Professional route adds 10, 10a, 11, and the extended testing/deployment/observability labs.
+- [x] Confirmed the chapter sequence preserves the learning progression: HTTP/API design → relational SQL → PostgreSQL engineering → SQLAlchemy/Alembic → synchronous FastAPI → professional API patterns → authentication/security → async → production extensions.
+- [x] Confirmed chapter landing pages expose the ordered lesson sequence and the practice/reference material remains at the end of each migrated chapter.
+
+### Remaining review observations
+- [ ] Review the full technical correctness of code/SQL snippets and execute the chapter labs against their declared versions. Structural source-range comparison and documentation CI are not substitutes for runtime verification.
+- [ ] Pilot the stated workload estimates with a learner; the repository explicitly marks these as estimates, not measured durations.
+- [ ] During the remaining migrations, keep a clear distinction between required Core prerequisites and optional Professional extensions in both chapter metadata and navigation.
+- [ ] Keep Chapter 02 and Chapter 10a visible as unmigrated single-file chapters until their directory migrations are complete; do not imply they are already topic-based.
+
+**Latest-head CI observed before this review commit:** documentation-quality, SQLAlchemy-lab, security-atomicity, and checkout-integrity workflows all completed successfully on `aeb8a4357be997c30d3e0ec3a9946c604d8af857`. The next push must be rechecked because these results predate the review fixes.
+
+### Next migration batches
+1. **Batch A:** Chapters 02 and 10a (two currently single-file chapters; preserve the Core/Professional boundary).
+2. **Batch B:** Chapters 15 and 16 (performance/load testing; database scaling/HA).
+3. **Batch C:** Chapters 17 and 18 (disaster recovery; advanced architecture).
+4. **Batch D:** Chapters 19 and 20 (distributed systems; capstone projects).
+
+Keep PR #2 draft and unmerged until learner review, source preservation, link/anchor validation, technical checks, and latest-head CI are complete.
