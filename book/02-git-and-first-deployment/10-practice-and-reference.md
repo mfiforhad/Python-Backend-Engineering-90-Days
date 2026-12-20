@@ -526,7 +526,7 @@ Answer with the book closed.
 
 ## Flashcards
 
-Deck export: [`book/revision/00-03-foundations.tsv`](revision/00-03-foundations.tsv), cards `02-001` to `02-020`.
+Deck export: [`book/revision/00-03-foundations.tsv`](../revision/00-03-foundations.tsv), cards `02-001` to `02-020`.
 
 | # | Front | Back |
 |---|---|---|
@@ -686,7 +686,7 @@ You also learned the habits that keep this safe: small commits, clear messages, 
 
 ## Next
 
-Next chapter: [02a Linux, WSL2 & Shells](02a-linux-wsl2-and-shells.md). You will harden your Linux environment, work with processes and permissions, and automate the database connection. Then continue to [03 SQL and Database Design](03-sql-and-database-design/README.md).
+Next chapter: [02a Linux, WSL2 & Shells](../02a-linux-wsl2-and-shells.md). You will harden your Linux environment, work with processes and permissions, and automate the database connection. Then continue to [03 SQL and Database Design](../03-sql-and-database-design/README.md).
 
 ## Resources
 
