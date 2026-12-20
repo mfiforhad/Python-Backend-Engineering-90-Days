@@ -771,6 +771,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Batch C — Chapters 17 and 18 migrated into ten and twelve focused lessons respectively; source-range verification and learner review remain open.
 - [x] Batch D — Chapters 19 and 20 migrated into twelve and eight focused lessons respectively; all 20 source sections were verified against their original blobs.
 - [x] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
-- [ ] Run documentation validation and inspect the latest-head CI after each batch. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
-- [ ] Complete a final end-to-end learner-path pass after all remaining chapters are migrated.
+- [x] Trigger documentation and repository workflows after the migration batches.
+- [ ] Inspect the final latest-head CI results and fix any failures. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
+- [x] Complete the final end-to-end learner-path pass across all 161 migrated lesson files, 20 chapter landing pages, Chapter 04, course routes, and project hand-offs.
 - [ ] Keep PR #2 draft and unmerged until all review findings and outstanding checks are closed.
