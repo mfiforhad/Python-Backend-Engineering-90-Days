@@ -10,13 +10,13 @@ Chapter 16 covered promotion and fencing. In a DR context, add the **recovery** 
 
 ### G.2 Rejoin the old primary
 
-After promoting a standby, the old primary may have committed writes the new primary never saw. Blindly restarting it as a standby can fork history. Fence and stop the old primary first. Before the incident, enable `wal_log_hints = on` **or** data checksums, keep `full_page_writes = on`, and ensure the required WAL/common timeline history is retained. The target must be stopped, both nodes must be on the same PostgreSQL major version, and the source connection must have the required privileges. `pg_rewind` makes the old primary's data files consistent with the new primary before it streams:
+After promoting a standby, the old primary may have committed writes the new primary never saw. Blindly restarting it as a standby can fork history. Fence and stop the old primary first. Before the incident, enable `wal_log_hints = on` **or** data checksums, keep `full_page_writes = on`, and ensure the required WAL/common timeline history is retained. The target must be stopped, both nodes must be on the same PostgreSQL major version, and the source connection must have the required privileges. `--restore-target-wal` (`-c`) asks the target's configured `restore_command` to retrieve missing pre-divergence WAL from the archive; it only works when that archive/restore command is configured and complete. `pg_rewind` makes the old primary's data files consistent with the new primary before it streams:
 
 ```bash
 # RUN IN: WSL2 (Bash) on the old primary, stopped
-pg_rewind \
+pg_rewind --progress --restore-target-wal \
   --target-pgdata=/var/lib/postgresql/data \
-  --source-server="host=new-primary port=5432 user=replicator dbname=postgres"
+  --source-server="host=new-primary port=5432 user=rewind_user dbname=postgres"
 ```
 
 Then configure it as a standby (`primary_conninfo`, `standby.signal`) and start it. It replays the new primary's WAL and catches up.
