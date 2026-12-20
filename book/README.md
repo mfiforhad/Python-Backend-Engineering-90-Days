@@ -158,8 +158,8 @@ The PostgreSQL folder contains: [mental model and lab](04-postgresql-engineering
 | Real-time: WebSockets & SSE | [10a-realtime-websockets-sse.md](10a-realtime-websockets-sse.md) | 🟡 | — | Done (signed off) |
 | Files, Email, Integrations, Search | [11-files-email-integrations-search/](11-files-email-integrations-search/README.md) | 🟡 | [Part 11](../archive/Python-Backend-Engineering-90-Days.md#part-11-files-email-integrations-and-search) | **Review** (topic migration complete; content re-review pending) |
 | Testing & Code Quality | [12-testing-code-quality/](12-testing-code-quality/README.md) | 🟢 | [Part 12](../archive/Python-Backend-Engineering-90-Days.md#part-12-testing-and-code-quality) | **Review** (topic migration complete; content re-review pending) |
-| Deployment & DevOps | [13-deployment-devops/](13-deployment-devops/README.md) | 🟢/🟡 | [Part 13](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Review** (Phase 25 rollback/migration wording; infrastructure proof remains `NOT YET RUN`) |
-| Observability | [14-observability/](14-observability/README.md) | 🟢/🟡 | [Part 14](../archive/Python-Backend-Engineering-90-Days.md#part-14-observability) | **Draft** (written; collector/Prometheus/Sentry steps `NOT YET RUN`) |
+| Deployment & DevOps | [13-deployment-devops/](13-deployment-devops/README.md) | 🟢/🟡 | [Part 13](../archive/Python-Backend-Engineering-90-Days.md#part-13-deployment-and-devops) | **Review** (topic migration complete; automated docs validation passed; infrastructure proof remains `NOT YET RUN`) |
+| Observability | [14-observability/](14-observability/README.md) | 🟢/🟡 | [Part 14](../archive/Python-Backend-Engineering-90-Days.md#part-14-observability) | **Review** (topic migration complete; automated docs validation passed; collector/Prometheus/Sentry steps remain `NOT YET RUN`) |
 
 ### Stage 5 — Scale and capstones
 
