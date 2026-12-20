@@ -1,6 +1,6 @@
 # 16 — Database Scaling & High Availability
 
-> **You are here:** Stage 5 → [00 Setup](../00-setup.md) → [01 Web Fundamentals](../01-web-fundamentals/README.md) → [02 Git & First Deployment](../02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](../02a-linux-wsl2-and-shells.md) → [03 SQL & Database Design](../03-sql-and-database-design/README.md) → [04 PostgreSQL Engineering](../04-postgresql-engineering/README.md) → [05 Python, SQLAlchemy & Alembic](../05-python-sqlalchemy-alembic/README.md) → [06 FastAPI Fundamentals](../06-fastapi-fundamentals/README.md) → [07 Professional FastAPI](../07-professional-fastapi/README.md) → [08 Auth, Authorization & Security](../08-auth-authorization-security/README.md) → [09 Async Python & Concurrency](../09-async-python-concurrency/README.md) → [10 Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md) → [10a Real-time: WebSockets & SSE](../10a-realtime-websockets-sse.md) → [11 Files, Email, Integrations & Search](../11-files-email-integrations-search/README.md) → [12 Testing & Code Quality](../12-testing-code-quality/README.md) → [13 Deployment & DevOps](../13-deployment-devops/README.md) → [14 Observability](../14-observability/README.md) → [15 Performance & Load Testing](../15-performance-load-testing.md) → **16 Database Scaling & HA** → 17 Disaster Recovery
+> **Prerequisite path:** [04 PostgreSQL Engineering](../04-postgresql-engineering/README.md) → [10 Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md) → [11 Files, Email, Integrations & Search](../11-files-email-integrations-search/README.md) → [13 Deployment & DevOps](../13-deployment-devops/README.md) → [14 Observability](../14-observability/README.md) → [15 Performance & Load Testing](../15-performance-load-testing/README.md) → **16 Database Scaling & HA**
 >
 > **Roadmap reference:** [Part 16 — Database Scaling and High Availability](../../archive/Python-Backend-Engineering-90-Days.md#part-16-database-scaling-and-high-availability)
 >
@@ -145,7 +145,7 @@ uv run alembic upgrade head
 
 ## Learning path
 
-This is a Professional chapter. Complete Chapter 15 first, and revisit the Chapter 04 PostgreSQL foundations and the M4 ledger project where indicated. Read the lessons in order; the optimization ladder deliberately puts simpler remedies before high-complexity scaling patterns.
+This is a Professional chapter. Its prerequisites are Chapters 04, 10, 11, 13, 14, and 15. Complete Chapter 15 and the named production foundations first; revisit the Chapter 04 PostgreSQL foundations and M4 ledger project where indicated. Read the lessons in order: the optimization ladder deliberately puts simpler remedies before high-complexity scaling patterns.
 
 | Order | Lesson | Purpose |
 |---|---|---|
