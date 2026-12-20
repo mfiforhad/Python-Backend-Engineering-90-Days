@@ -727,7 +727,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Compare all 13 new lesson files against their exact source ranges.
 - [x] Update all inbound/outbound links and reader-facing navigation.
 - [x] Remove legacy files only after source comparisons and link updates.
-- [ ] Run documentation-quality CI on the latest head.
+- [x] Run documentation-quality CI on the latest head; latest run passed after fixing the two `book/README.md` links.
 
 
 ### Chapter 09 and 10 — next migration batch
