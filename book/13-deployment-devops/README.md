@@ -1,6 +1,6 @@
 # 13 — Deployment and DevOps
 
-**Status:** Topic-based migration complete; validation is in progress.
+**Status:** Topic-based migration complete; automated documentation validation passed; learner review remains pending.
 
 ## Purpose
 
@@ -21,6 +21,6 @@ Package, deploy, and safely operate the backend service with reproducible builds
 
 ## Chapter boundary
 
-Chapter 12 establishes automated test and quality gates. This chapter packages and releases the tested application. Chapter 14 develops the observability and incident-response capabilities needed to operate it.
+Chapter 12 establishes automated test and quality gates. This chapter packages and releases the tested application. Chapter 14 develops the observability and incident-response capabilities needed to operate it. Continue to [Chapter 14 — Observability](../14-observability/README.md).
 
 See [the curriculum architecture](../../docs/CURRICULUM-ARCHITECTURE.md) for the authoring rules.
