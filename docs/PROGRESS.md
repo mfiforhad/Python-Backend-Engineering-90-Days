@@ -586,7 +586,9 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Added learner-facing landing pages and updated the course map.
 - [x] Preserved old Chapter 02 and 10a paths as short compatibility pointers so existing cross-chapter links and bookmarks continue to resolve.
 - [x] Preserved the original preamble, labs, examples, expected outputs, project specification, failure drills, exercises, hints/solutions, recall, flashcards, and resources in the new chapter structure.
-- [ ] Compare all 18 new lessons against source ranges and inspect the latest-head documentation workflow after this batch.
-- [ ] Review the new Chapter 02/10a learner transitions and technical examples before marking either chapter signed off.
+- [x] Compare all 18 new lessons against the exact source sections from the original Chapter 02 and 10a blobs; all 18 destination files contain their complete source sections.
+- [ ] Inspect the latest-head documentation workflow after this batch.
+- [x] Review the Chapter 02/10a landing pages, prerequisites, lesson order, project hand-offs, and compatibility links.
+- [ ] Review technical correctness and execute Chapter 02/10a labs before marking either chapter signed off.
 
 **Remaining migration queue:** Batch B — Chapters 15 and 16; Batch C — Chapters 17 and 18; Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
