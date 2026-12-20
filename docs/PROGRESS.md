@@ -617,7 +617,7 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Review the Chapter 17/18 landing pages, prerequisite metadata, lesson order, and Chapter 17 → 18 hand-off.
 - [ ] Review technical correctness and execute backup, PITR, failover, architecture, and ADR labs before marking either chapter signed off.
 
-**Remaining migration queue:** Batch D — Chapters 19 and 20. Keep PR #2 draft and unmerged.
+**Remaining migration queue:** None. Chapters 19 and 20 are migrated; keep PR #2 draft and unmerged pending technical and runtime evidence.
 
 ## Remaining migration — Batch D complete (2026-12-20)
 
@@ -644,10 +644,12 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Kept compatibility pointers at the original paths so inbound links and existing bookmarks continue to resolve.
 
 ### Still outstanding (not migration failures)
-- [ ] Review technical correctness of code/SQL examples and execute all labs against their declared versions; source preservation and documentation CI do not prove runtime behavior.
-- [ ] Verify the latest-head GitHub Actions results and repair any failures before the PR leaves draft.
+- [x] Perform a targeted technical review of production-sensitive examples in Chapters 15–20 and P4/P5 specifications; correct identified dataclass, load-model, RLS, replication, failover, backup/PITR, and outbox semantics issues. See `docs/TECHNICAL-REVIEW.md`.
+- [ ] Complete runtime execution of PostgreSQL backup/PITR/replication/failover and k6/Locust labs; this environment lacks the required runtime tools.
+- [ ] Verify all four GitHub Actions workflows on the corrective latest head and repair any failures before the PR leaves draft.
 - [ ] Pilot learner workload estimates and record measured durations.
-- [ ] Close any remaining P0/P1 technical findings from the earlier repository audit; those are separate from the structural migration.
+- [ ] Obtain P4/P5/P6/P7 capstone implementation and acceptance evidence; the repository currently contains specifications only.
+- [ ] Complete independent technical sign-off after runtime and capstone evidence is attached.
 
 **Final migration inventory:** 20 topic-based chapters/directories and 161 focused lesson files; Chapter 04 retains its existing topic directory. No planned chapter migrations remain. PR #2 remains draft and unmerged.
 
@@ -659,3 +661,12 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - **Inventory check:** 20 migrated chapter directories, every directory has a `README.md`, and the 161 focused lesson files are present.
 - **Latest-head workflows:** `documentation-quality`, `sqlalchemy-lab`, `security-atomicity`, and `checkout-integrity` are queued; no latest-head pass result or status check has been reported yet.
 - **Decision:** do not mark the PR ready or merge. Recheck the four workflows and close the technical/runtime review before changing draft status.
+
+## Technical review and execution gate — 2026-12-21
+
+- [x] Reviewed and corrected high-risk examples in Chapters 15–18 and the P4/P5 project specifications; details and exact closure criteria are in [TECHNICAL-REVIEW.md](TECHNICAL-REVIEW.md).
+- [x] Executed a local Python check of the corrected domain-event dataclass default factories; unique IDs and timezone-aware timestamps passed.
+- [ ] Re-run and inspect documentation-quality, SQLAlchemy-lab, security-atomicity, and checkout-integrity workflows on the corrective latest head.
+- [ ] Execute logical backup/restore, physical backup/WAL archiving, PITR, replication, fencing/promotion, rewind/rejoin, and k6/Locust labs on disposable infrastructure. The current execution environment lacks Docker/Podman, PostgreSQL utilities, k6, and Locust.
+- [ ] Verify P4/P5/P6/P7 acceptance evidence. Current repository inventory shows project specifications and teaching material but no capstone implementation artifacts or measured acceptance reports.
+- [ ] Obtain final independent technical sign-off. Until the above items are closed, PR #2 remains draft and unmerged.
