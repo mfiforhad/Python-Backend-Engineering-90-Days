@@ -125,7 +125,7 @@ CREATE TABLE saga_steps (
 
 ### M2 — Order creation and outbox
 - `POST /orders` writes the order and `OrderCreated` in one transaction.
-- A relay publishes with `FOR UPDATE SKIP LOCKED`; two relays never double-publish.
+- A relay claims rows with `FOR UPDATE SKIP LOCKED`; concurrent relays do not claim the same row. Delivery remains at-least-once: a crash after broker acknowledgement but before `published_at` commits can publish again, so consumers deduplicate by stable event ID.
 - **Acceptance:** crashing after commit but before publish still delivers the event on the next relay tick.
 
 ### M3 — Idempotent consumers
