@@ -12,10 +12,13 @@ new_db=$(openssl rand -hex 32)
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$new_jwt/" "$env_file"
 sed -i "s/^P4_APP_DB_PASSWORD=.*/P4_APP_DB_PASSWORD=$new_db/" "$env_file"
 
+active_host=$(grep -E '^P4_ACTIVE_DB_HOST=' "$env_file" | cut -d= -f2- || true)
+active_host="${active_host:-postgres}"
 docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
-  exec -T postgres psql -U p4_admin -d p4 -v ON_ERROR_STOP=1 \
+  exec -T "$active_host" psql -U p4_admin -d p4 -v ON_ERROR_STOP=1 \
   -c "ALTER ROLE p4_app PASSWORD '$new_db';"
-docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" restart api
+docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
+  up -d --no-deps --force-recreate api
 
 api_url="${P4_API_URL:-http://127.0.0.1:8004}"
 old_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
