@@ -11,7 +11,7 @@ os.environ.setdefault("DATABASE_URL", os.getenv("TEST_DATABASE_URL", "postgresql
 os.environ.setdefault("REDIS_URL", os.getenv("TEST_REDIS_URL", "redis://localhost:6389/0"))
 os.environ.setdefault("JWT_SECRET", "test-secret-with-more-than-32-bytes-for-p4")
 
-from app.main import app, engine, password_hash, redis  # noqa: E402
+from app.main import app, engine, password_hash, redis
 
 client = TestClient(app)
 admin_engine = create_engine(os.getenv("ADMIN_DATABASE_URL", "postgresql+psycopg://p4_admin:p4_admin_local_only@localhost:5439/p4"))
