@@ -50,6 +50,14 @@
 3. Confirm Redis returns and readiness recovers.
 4. Verify no cross-tenant cache exposure or duplicate side effects.
 
+## Drill 5 — blue-green deployment and rollback
+
+1. Capture the active slot and current API image digest.
+2. Run scripts/deploy-blue-green.sh to build and health-check the inactive slot, switch Nginx, and probe the new route.
+3. Inject a failed readiness probe in a disposable change and verify the script leaves the old slot active.
+4. Run scripts/rollback-blue-green.sh and verify the previous slot serves traffic.
+5. Record deployment and rollback durations, error rate, p95, and image digests.
+
 ## Post-incident
 
 - [ ] Preserve dashboard snapshots and alert timestamps.
