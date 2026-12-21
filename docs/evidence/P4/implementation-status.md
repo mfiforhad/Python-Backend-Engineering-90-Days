@@ -28,9 +28,9 @@ CI workflow: .github/workflows/p4-acceptance.yml. It provisions PostgreSQL 19 an
 
 ## Explicitly not yet implemented
 
-- M3: cache-aside with tenant-aware keys, read-your-writes window, injected replica-lag acceptance, PgBouncer sizing.
-- M4: durable job queue, replay-safe job handler, audit mutation endpoint and metering replay proof.
-- M5: RED metrics, cross-layer trace, dashboard, burn-rate alert and forced-error test.
-- M6: measured load/tuning, measured restore RTO/RPO, failover, blue-green deployment and rollback.
+- M3: tenant-keyed cache and 15-second read-your-writes primary pinning are implemented with tests. A real injected PostgreSQL replica-lag drill and PgBouncer sizing remain unverified.
+- M4: tenant-scoped durable jobs, replay-safe usage metering, role mutation and audit-log endpoint are implemented with tests; CI execution pending.
+- M5: Prometheus RED metrics endpoint and P7 dashboard/alert configuration are implemented; CI metrics test and alert firing/trace drill pending. Cross-layer tracing is not implemented.
+- M6: PostgreSQL 19 streaming standby, failover/rejoin scripts and backup/restore scripts are present; measured load, restore RTO/RPO, failover/rollback and blue-green drill remain pending.
 
-M1/M2 passed on GitHub Actions CI; no separate local Docker runtime report has been supplied. M3–M6 and overall P4 sign-off remain open. No overall P4 acceptance or sign-off is claimed.
+M1/M2 passed on GitHub Actions CI; no separate local Docker runtime report has been supplied. M3–M6 and overall P4 sign-off remain open. No overall P4 acceptance or sign-off is claimed until M3–M6 runtime and measured operational gates pass.
