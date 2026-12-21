@@ -13,6 +13,7 @@ os.environ.setdefault("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments
 os.environ.setdefault("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
 
 from app import core
+from app.workers import replay_dlq
 from app.contracts import OrderCreated
 
 
@@ -117,4 +118,54 @@ def test_m5_rabbitmq_persistent_event_delivery() -> None:
         assert json.loads(body) == payload
         channel.basic_ack(method.delivery_tag)
     finally:
+        connection.close()
+
+def test_m5_poison_message_isolated_and_operator_replay_clears_dlq() -> None:
+    connection = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
+    channel = connection.channel()
+    channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
+    channel.exchange_declare(exchange="p5.dlx", exchange_type="direct", durable=True)
+    channel.queue_declare(queue="p5.dlq", durable=True)
+    channel.queue_bind(queue="p5.dlq", exchange="p5.dlx", routing_key="p5.dlq")
+    channel.queue_purge("p5.dlq")
+    queue = f"p5.poison.{uuid4()}"
+    channel.queue_declare(queue=queue, durable=True, arguments={
+        "x-dead-letter-exchange": "p5.dlx",
+        "x-dead-letter-routing-key": "p5.dlq",
+    })
+    channel.queue_bind(queue=queue, exchange="p5.events", routing_key="OrderCreated")
+    try:
+        poison = b'{"event_type":"OrderCreated","event_id":"not-a-uuid"}'
+        channel.basic_publish(exchange="p5.events", routing_key="OrderCreated", body=poison,
+                              properties=pika.BasicProperties(delivery_mode=2))
+        method, _, body = channel.basic_get(queue=queue, auto_ack=False)
+        assert method is not None and body == poison
+        channel.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+
+        dead, _, dead_body = channel.basic_get(queue="p5.dlq", auto_ack=False)
+        assert dead is not None and dead_body == poison
+        channel.basic_ack(dead.delivery_tag)
+
+        valid = {"event_id": str(uuid4()), "event_type": "OrderCreated",
+                 "order_id": str(uuid4()), "customer_id": str(uuid4()),
+                 "amount_cents": 1999, "sku": "SKU-1", "quantity": 1}
+        channel.basic_publish(exchange="p5.events", routing_key="OrderCreated",
+                              body=json.dumps(valid).encode(),
+                              properties=pika.BasicProperties(delivery_mode=2))
+        healthy, _, healthy_body = channel.basic_get(queue=queue, auto_ack=False)
+        assert healthy is not None and json.loads(healthy_body) == valid
+        channel.basic_ack(healthy.delivery_tag)
+
+        # Operator fixes the contract payload and places the corrected event back in the DLQ.
+        channel.basic_publish(exchange="", routing_key="p5.dlq", body=json.dumps(valid).encode(),
+                              properties=pika.BasicProperties(delivery_mode=2,
+                                                              content_type="application/json"))
+        assert replay_dlq(limit=1) == 1
+        replayed, _, replayed_body = channel.basic_get(queue=queue, auto_ack=False)
+        assert replayed is not None
+        assert json.loads(replayed_body)["event_id"] == valid["event_id"]
+        channel.basic_ack(replayed.delivery_tag)
+    finally:
+        channel.queue_purge("p5.dlq")
+        channel.queue_delete(queue=queue)
         connection.close()
