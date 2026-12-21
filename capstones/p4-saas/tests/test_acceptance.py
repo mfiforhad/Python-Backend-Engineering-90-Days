@@ -110,6 +110,9 @@ def test_m3_cache_keys_are_tenant_scoped_and_recent_write_uses_primary(monkeypat
     assert redis.exists(key_a) == 1
     assert redis.exists(key_b) == 0
 
+    cross_tenant = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_b))
+    assert cross_tenant.status_code == 404
+
     class UnavailableReplica:
         def begin(self) -> None:
             raise AssertionError("recent write must be pinned to primary during replica lag")
@@ -119,5 +122,3 @@ def test_m3_cache_keys_are_tenant_scoped_and_recent_write_uses_primary(monkeypat
     read_after_write = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
     assert read_after_write.status_code == 200
     assert read_after_write.json()["name"] == "fresh-write"
-    cross_tenant = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_b))
-    assert cross_tenant.status_code == 404
