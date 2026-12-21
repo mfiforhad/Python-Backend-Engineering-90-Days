@@ -3,7 +3,8 @@
 **Generated:** 2026-12-21 (local Windows time; lab timestamps are UTC 2026-12-20)
 **Course repo:** `mfiforhad/Python-Backend-Engineering-90-Days`
 **Branch:** `docs/topic-based-curriculum-structure`
-**Starting HEAD SHA:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
+**Starting HEAD SHA:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`  
+**Evidence-bearing commit:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (reports and execution-driven lesson corrections were committed after the execution baseline).
 **PR:** #2 (kept draft and unmerged)
 **Runtime kind:** local Docker Desktop on Windows (containers are Linux/x86_64).
 No production system, credential, or database was used.
@@ -55,6 +56,7 @@ No production system, credential, or database was used.
 - k6 ran inside Docker and reached the host via `host.docker.internal`; the
   Windows `localhost` name adds ~200 ms connect overhead (IPv6 fallback), so the
   Locust run used `127.0.0.1`.
+- The `pg_rewind` invocation reported `no rewind required`; the run verified rejoin/configuration but did not test divergent data-file reconciliation.
 - The load generator, API server, PostgreSQL, and Redis shared one host
   (Docker Desktop). This violates the lesson's "generator on a separate
   machine" guidance and limits any throughput conclusion to this environment.
