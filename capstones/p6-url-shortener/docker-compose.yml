@@ -15,6 +15,7 @@ services:
       - p6_pgdata:/var/lib/postgresql
       - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
     networks: [p6]
+
   redis:
     image: redis:8
     command: ["redis-server", "--appendonly", "yes"]
@@ -25,11 +26,6 @@ services:
       timeout: 2s
       retries: 30
     networks: [p6]
-volumes:
-  p6_pgdata:
-networks:
-  p6:
-    name: p6-shortener-net
 
   api:
     build: .
@@ -50,6 +46,7 @@ networks:
       interval: 5s
       timeout: 3s
       retries: 30
+
   nginx:
     image: nginx:1.27-alpine
     ports: ["127.0.0.1:8006:80"]
@@ -59,3 +56,10 @@ networks:
       api:
         condition: service_healthy
     networks: [p6]
+
+volumes:
+  p6_pgdata:
+
+networks:
+  p6:
+    name: p6-shortener-net
