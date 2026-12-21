@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
 import re
 import secrets
@@ -124,8 +125,18 @@ def redirect(code: str) -> RedirectResponse:
     cached = redis.get(cache_key)
     if cached == "!missing":
         raise HTTPException(404, "Short link not found")
+    expires_at: datetime | None = None
     if cached:
-        target = cached
+        try:
+            cached_value = json.loads(cached)
+            target = cached_value["target_url"]
+            expires_at = (
+                datetime.fromisoformat(cached_value["expires_at"])
+                if cached_value.get("expires_at") else None
+            )
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            # Accept legacy target-only cache entries until their short TTL expires.
+            target = cached
     else:
         with engine.connect() as conn:
             row = conn.execute(text("""SELECT target_url,expires_at FROM links
@@ -135,13 +146,26 @@ def redirect(code: str) -> RedirectResponse:
             redis.setex(cache_key, 15, "!missing")
             raise HTTPException(404, "Short link not found")
         target = row["target_url"]
+        expires_at = row["expires_at"]
         ttl = 300
-        if row["expires_at"] is not None:
-            ttl = max(1, min(ttl, int((row["expires_at"] - datetime.now(UTC)).total_seconds())))
-        redis.setex(cache_key, ttl, target)
+        if expires_at is not None:
+            ttl = max(1, min(ttl, int((expires_at - datetime.now(UTC)).total_seconds())))
+        redis.setex(cache_key, ttl, json.dumps({
+            "target_url": target,
+            "expires_at": expires_at.isoformat() if expires_at else None,
+        }))
+    cache_max_age = 30
+    if expires_at is not None:
+        remaining = int((expires_at - datetime.now(UTC)).total_seconds())
+        if remaining <= 0:
+            redis.delete(cache_key)
+            raise HTTPException(404, "Short link not found")
+        cache_max_age = min(cache_max_age, remaining)
     # Analytics is appended to a Redis stream so redirect requests do not synchronously write PostgreSQL.
     redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())})
-    return RedirectResponse(target, status_code=302, headers={"Cache-Control": "public, max-age=30"})
+    return RedirectResponse(
+        target, status_code=302, headers={"Cache-Control": f"public, max-age={cache_max_age}"}
+    )
 
 
 def process_click_batch(consumer: str = "analytics-1", batch_size: int = 100) -> int:
