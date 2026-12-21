@@ -122,3 +122,26 @@ def test_m3_cache_keys_are_tenant_scoped_and_recent_write_uses_primary(monkeypat
     read_after_write = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
     assert read_after_write.status_code == 200
     assert read_after_write.json()["name"] == "fresh-write"
+
+
+def test_m4_replayed_job_is_idempotent_and_admin_action_is_audited() -> None:
+    tenant_id, owner = tenant("tenant-a", "a@example.test")
+    queued = client.post("/api/v1/jobs", headers={**headers(owner), "Idempotency-Key": "usage-job-1"},
+                         json={"metric": "api.calls", "quantity": 7})
+    assert queued.status_code == 202
+    job_id = UUID(queued.json()["job_id"])
+    assert main.process_job(job_id, UUID(tenant_id)) is True
+    assert main.process_job(job_id, UUID(tenant_id)) is False
+    with engine.begin() as conn:
+        conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"), {"tenant": tenant_id})
+        assert conn.execute(text("SELECT count(*) FROM usage_events WHERE event_key=:key"),
+                            {"key": f"job:{job_id}"}).scalar_one() == 1
+
+        member_id = conn.execute(text("""INSERT INTO users(tenant_id,email,password_hash,role)
+            VALUES (:tenant,'member@example.test',:hash,'member') RETURNING id"""),
+            {"tenant": tenant_id, "hash": password_hash("member-password-123")}).scalar_one()
+    changed = client.post(f"/api/v1/admin/users/{member_id}/role?role=admin", headers=headers(owner))
+    assert changed.status_code == 200
+    audit = client.get("/api/v1/admin/audit", headers=headers(owner))
+    assert audit.status_code == 200
+    assert any(item["action"] == "user.role_changed" for item in audit.json())
