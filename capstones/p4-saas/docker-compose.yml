@@ -29,7 +29,11 @@ services:
       until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
       if [ ! -s "$$PGDATA/PG_VERSION" ]; then
         export PGPASSWORD=p4_replica_local_only;
-        pg_basebackup --dbname="host=postgres user=p4_replicator password=p4_replica_local_only application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
+        pg_basebackup --dbname="host=postgres user=p4_replicator password=p4_replica_local_only application_name=p4_replica" -D "$PGDATA" -Fp -Xs -P -R -S p4_replica;
+        # PostgreSQL 19 does not copy application_name from pg_basebackup's
+        # --dbname into the generated primary_conninfo. Failover fencing checks
+        # pg_stat_replication.application_name, so set it explicitly here.
+        sed -i "/^primary_conninfo =/c\\primary_conninfo = 'host=postgres port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_replica'" "$PGDATA/postgresql.auto.conf";
       fi;
       exec postgres -D "$$PGDATA" -c hot_standby=on
     environment:
