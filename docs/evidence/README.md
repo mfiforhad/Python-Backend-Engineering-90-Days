@@ -5,7 +5,9 @@ the capstone acceptance audit for PR #2.
 
 - **Course repo HEAD at start of execution (first pass):** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
 - **Evidence-bearing commit (first pass):** `da0e38e5c55a4182e8c971570e356b143fe0123d` (contains the committed reports and lesson corrections; not the execution baseline).
-- **Extended pass (17-T6, 17-T7) commit under test:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (clean working tree).
+- **Extended pass execution baseline:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (clean working tree at execution).
+- **Evidence commit:** `e9d7d20` (adds the 17-T6/17-T7 reports and supporting outputs).
+- **Final validated PR head:** `25b7f32580258dca001d4b6f1045bd278d5577b7`.
 - **Branch:** `docs/topic-based-curriculum-structure`
 - **Date:** 2026-12-21 (lab timestamps UTC 2026-12-20–21)
 - **Runtime:** local Docker Desktop (PostgreSQL 19.0, Redis 7, Locust 2.48.0, k6 v2.4.0)
@@ -45,3 +47,7 @@ The reports list exact commands. Raw container logs were intentionally not
 committed where large; the committed excerpts identify the command that
 regenerates them. All lab objects were disposable containers/volumes created
 from the public `postgres:19` image.
+
+## Final-head CI verification (2026-12-21)
+
+All four GitHub Actions workflows passed on final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7` for both `push` and `pull_request` (8/8 runs). Exact run links are maintained in PR #2. This remote CI result is separate from the local runtime evidence above.
