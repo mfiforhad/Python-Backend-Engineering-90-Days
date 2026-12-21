@@ -21,6 +21,7 @@ Cross-service OpenTelemetry trace capture has been implemented but not yet verif
 
 ## Run locally
 
+    cp .env.example .env
     docker compose up -d
     set -a; source .env; set +a
     uv sync
