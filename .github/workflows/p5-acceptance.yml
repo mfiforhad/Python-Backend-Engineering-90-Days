@@ -1,0 +1,61 @@
+name: p5-acceptance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  p5-orders:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: capstones/p5-orders
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: p5_admin
+          POSTGRES_PASSWORD: p5_admin_local_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5455:5432
+        options: >-
+          --health-cmd "pg_isready -U p5_admin -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4-management
+        env:
+          RABBITMQ_DEFAULT_USER: p5
+          RABBITMQ_DEFAULT_PASS: p5_local_only
+        ports:
+          - 5673:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGPASSWORD: p5_admin_local_only
+      PGHOST: 127.0.0.1
+      PGPORT: "5455"
+      POSTGRES_USER: p5_admin
+      ORDERS_DATABASE_URL: postgresql+psycopg://p5_orders_app:p5_orders_local_only@127.0.0.1:5455/p5_orders
+      PAYMENTS_DATABASE_URL: postgresql+psycopg://p5_payments_app:p5_payments_local_only@127.0.0.1:5455/p5_payments
+      INVENTORY_DATABASE_URL: postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@127.0.0.1:5455/p5_inventory
+      RABBITMQ_URL: amqp://p5:p5_local_only@127.0.0.1:5673/%2F
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Initialize three isolated service databases
+        run: bash migrations/init-databases.sh
+      - name: Install dependencies
+        run: uv sync
+      - name: Lint P5
+        run: uv run ruff check .
+      - name: Run P5 contract, outbox, idempotency and saga acceptance tests
+        run: uv run pytest -q
