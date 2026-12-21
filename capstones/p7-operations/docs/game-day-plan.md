@@ -50,6 +50,13 @@
 3. Confirm Redis returns and readiness recovers.
 4. Verify no cross-tenant cache exposure or duplicate side effects.
 
+## Drill 4 — physical backup and PITR
+
+1. Ensure the primary's WAL archive directory is writable and archiving is healthy.
+2. Set P4_ADMIN_PGURI and P4_REPLICATION_PGURI to the active primary and run scripts/pitr-restore-drill.sh.
+3. Verify the pre-target marker exists and the post-target marker does not exist in the isolated restore container.
+4. Record base-backup verification, target timestamp, archived WAL segment, measured RTO and measured RPO window. Preserve the backup and command output.
+
 ## Drill 5 — blue-green deployment and rollback
 
 1. Capture the active slot and current API image digest.
