@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from datetime import datetime
+from typing import Self
 from uuid import UUID
 
 import pytest
@@ -13,7 +14,7 @@ os.environ.setdefault("DATABASE_URL", os.getenv("TEST_DATABASE_URL", "postgresql
 os.environ.setdefault("REDIS_URL", os.getenv("TEST_REDIS_URL", "redis://localhost:6389/0"))
 os.environ.setdefault("JWT_SECRET", "test-secret-with-more-than-32-bytes-for-p4")
 
-import app.main as main
+from app import main
 from app.main import app, engine, password_hash, redis
 
 client = TestClient(app)
@@ -136,7 +137,7 @@ def test_m3_cache_keys_are_tenant_scoped_and_two_second_replica_lag_is_safe(
         def scalar_one(self) -> object:
             return self.value
 
-        def mappings(self) -> "QueryResult":
+        def mappings(self) -> QueryResult:
             return self
 
         def first(self) -> dict[str, object] | None:
@@ -146,7 +147,7 @@ def test_m3_cache_keys_are_tenant_scoped_and_two_second_replica_lag_is_safe(
         def __init__(self, lag: float) -> None:
             self.lag = lag
 
-        def __enter__(self) -> "LaggingConnection":
+        def __enter__(self) -> Self:
             return self
 
         def __exit__(self, *args: object) -> None:
