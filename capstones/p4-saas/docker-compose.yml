@@ -59,6 +59,7 @@ services:
       READ_REPLICA_DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@replica:5432/p4
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the API}
+      P4_METRIC_TENANTS: ${P4_METRIC_TENANTS:-}
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
       RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
     ports: ["127.0.0.1:8004:8000"]
