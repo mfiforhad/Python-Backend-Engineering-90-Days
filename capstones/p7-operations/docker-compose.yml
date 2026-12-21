@@ -21,6 +21,9 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: p7_local_only_change_me
     volumes:
       - p7_grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [p4-observe]
 volumes:
   p7_prometheus:
   p7_grafana:
