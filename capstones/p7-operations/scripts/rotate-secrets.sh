@@ -7,6 +7,15 @@ old_token="${P4_OLD_TOKEN:-}"
 [[ -f "$env_file" ]] || { echo "Missing $env_file; copy .env.example and configure it first." >&2; exit 2; }
 [[ -n "$old_token" ]] || { echo "Set P4_OLD_TOKEN to a currently valid disposable test token." >&2; exit 2; }
 
+# Read the currently active disposable credentials before replacing the env file.
+set -a
+source "$env_file"
+set +a
+old_db="${P4_APP_DB_PASSWORD:?P4_APP_DB_PASSWORD must be set in the P4 .env file}"
+: "${P4_LOGIN_TENANT_SLUG:?Set P4_LOGIN_TENANT_SLUG for a disposable owner account}"
+: "${P4_LOGIN_EMAIL:?Set P4_LOGIN_EMAIL for a disposable owner account}"
+: "${P4_LOGIN_PASSWORD:?Set P4_LOGIN_PASSWORD for a disposable owner account}"
+
 new_jwt=$(openssl rand -hex 32)
 new_db=$(openssl rand -hex 32)
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$new_jwt/" "$env_file"
@@ -40,9 +49,18 @@ curl --fail --silent --show-error "$api_url/readyz"
 psql "postgresql://p4_app:$new_db@127.0.0.1:6439/p4" -v ON_ERROR_STOP=1 -Atc "SELECT 1" >/dev/null
 active_port=5439
 [[ "$active_host" == "replica" ]] && active_port=5440
-if PGPASSWORD=p4_app_local_only psql "postgresql://p4_app:p4_app_local_only@127.0.0.1:$active_port/p4" -v ON_ERROR_STOP=1 -Atc "SELECT 1" >/dev/null 2>&1; then
+if PGPASSWORD="$old_db" psql "host=127.0.0.1 port=$active_port dbname=p4 user=p4_app" -v ON_ERROR_STOP=1 -Atc "SELECT 1" >/dev/null 2>&1; then
   echo "Old database password still authenticates; rotation failed." >&2
   exit 1
 fi
-echo "Rotation applied. Old JWT rejected and old DB password revoked. Obtain a new token through login and verify it."
-echo "Do not publish the generated secrets; keep the updated .env in the local secret store."
+
+login_response=$(curl --fail --silent --show-error "$api_url/api/v1/auth/login" \
+  -H 'Content-Type: application/json' \
+  --data "$(python -c 'import json,os; print(json.dumps({"tenant_slug":os.environ["P4_LOGIN_TENANT_SLUG"],"email":os.environ["P4_LOGIN_EMAIL"],"password":os.environ["P4_LOGIN_PASSWORD"]}))')")
+new_token=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<<"$login_response")
+new_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+  -H "Authorization: Bearer $new_token" "$api_url/api/v1/projects")
+[[ "$new_status" == "200" ]] || { echo "New JWT was not accepted (HTTP $new_status)." >&2; exit 1; }
+
+echo "Rotation applied. Old JWT rejected, new login/token accepted, old DB password revoked, and new DB password accepted."
+echo "Do not publish generated secrets or login credentials; keep the updated .env in the local secret store."
