@@ -87,3 +87,21 @@ $$;
 REVOKE ALL ON FUNCTION p4_auth_lookup(text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION p4_auth_lookup(text,text) TO p4_app;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO p4_app;
+
+CREATE TABLE jobs (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ tenant_id uuid NOT NULL REFERENCES tenants(id),
+ job_key text NOT NULL,
+ job_type text NOT NULL,
+ payload jsonb NOT NULL,
+ status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','done')),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ completed_at timestamptz,
+ UNIQUE(tenant_id,job_key)
+);
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE jobs FORCE ROW LEVEL SECURITY;
+CREATE POLICY jobs_tenant_policy ON jobs
+ USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+GRANT SELECT,INSERT,UPDATE,DELETE ON jobs TO p4_app;
