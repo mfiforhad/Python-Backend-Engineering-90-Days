@@ -36,10 +36,15 @@ RATE_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 MAX_PENDING_JOBS = int(os.getenv("P4_MAX_PENDING_JOBS_PER_TENANT", "100"))
 MAX_REPLICA_LAG_SECONDS = float(os.getenv("P4_MAX_REPLICA_LAG_SECONDS", "2"))
 READ_YOUR_WRITES_SECONDS = int(os.getenv("P4_READ_YOUR_WRITES_SECONDS", "15"))
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=10, max_overflow=10)
+DB_POOL_SIZE = int(os.getenv("P4_DB_POOL_SIZE", "10"))
+DB_MAX_OVERFLOW = int(os.getenv("P4_DB_MAX_OVERFLOW", "10"))
+DB_POOL_TIMEOUT = int(os.getenv("P4_DB_POOL_TIMEOUT", "30"))
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=DB_POOL_SIZE,
+                       max_overflow=DB_MAX_OVERFLOW, pool_timeout=DB_POOL_TIMEOUT)
 redis = Redis.from_url(REDIS_URL, decode_responses=True)
 REPLICA_URL = os.getenv("READ_REPLICA_DATABASE_URL")
-replica_engine = create_engine(REPLICA_URL, pool_pre_ping=True) if REPLICA_URL else None
+replica_engine = create_engine(REPLICA_URL, pool_pre_ping=True, pool_size=5,
+                               max_overflow=5, pool_timeout=DB_POOL_TIMEOUT) if REPLICA_URL else None
 app = FastAPI(title="P4 Multi-tenant SaaS", version="0.1.0")
 tracer_provider = TracerProvider(resource=Resource.create({"service.name": "p4-saas"}))
 trace_endpoint = os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
