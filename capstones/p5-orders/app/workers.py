@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sys
 import time
 from collections.abc import Callable
@@ -11,6 +12,8 @@ from pydantic import ValidationError
 
 from app import core
 from app.contracts import OrderCreated, OutOfStock, PaymentSucceeded, Refunded, RefundRequested, StockReserved
+
+logger = logging.getLogger(__name__)
 
 CONTRACTS = {
     "OrderCreated": OrderCreated,
@@ -81,7 +84,12 @@ def orders_handler(event: dict[str, Any]) -> None:
 
 def relay_forever() -> None:
     while True:
-        sent = core.relay_orders_once() + core.relay_payments_once() + core.relay_inventory_once()
+        try:
+            sent = core.relay_orders_once() + core.relay_payments_once() + core.relay_inventory_once()
+        except Exception:
+            logger.exception("Outbox relay failed; pending rows will be retried")
+            time.sleep(1)
+            continue
         if sent == 0:
             time.sleep(0.25)
 
@@ -95,7 +103,7 @@ def replay_dlq(limit: int = 100) -> int:
     replayed = 0
     try:
         for _ in range(limit):
-            method, properties, body = channel.basic_get(queue="p5.dlq", auto_ack=False)
+            method, _, body = channel.basic_get(queue="p5.dlq", auto_ack=False)
             if method is None:
                 break
             try:
