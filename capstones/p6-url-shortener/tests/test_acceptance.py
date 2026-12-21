@@ -48,6 +48,11 @@ def test_create_redirect_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     assert stats.status_code == 200
     assert stats.json()["clicks"] == 2
     assert stats.json()["pending_click_events"] == 0
+    first_event = main.redis.xrange("p6:clicks", min="-", max="+", count=1)[0][1]
+    main.redis.xadd("p6:clicks", {"code": code, "at": "duplicate", "event_id": first_event["event_id"]})
+    assert main.process_click_batch() == 1
+    replayed = client.get(f"/api/v1/links/{code}/stats")
+    assert replayed.json()["clicks"] == 2
 
 
 def test_private_targets_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
