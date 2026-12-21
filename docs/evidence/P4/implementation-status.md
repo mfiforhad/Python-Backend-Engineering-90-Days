@@ -11,7 +11,7 @@
 |---|---|---|
 | Tenant model and signup | PostgreSQL tenants/users schema; signup creates tenant and owner atomically | PASS — CI executed |
 | Tenant context | Request token tenant claim is applied with transaction-local set_config | PASS — CI executed |
-| Database isolation | ENABLE + FORCE RLS with USING and WITH CHECK on users, projects, usage_events, audit_log and jobs | M1/M2 earlier CI pass; expanded suite rerunning |
+| Database isolation | ENABLE + FORCE RLS with USING and WITH CHECK on users, projects, usage_events, audit_log and jobs | PASS — expanded M1–M5 GitHub Actions acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` |
 | Login | Narrow SECURITY DEFINER lookup function; application role has no BYPASSRLS | M1/M2 earlier CI pass; expanded suite rerunning |
 | Project access | Tenant-scoped project create/list/get; cross-tenant object lookup maps to 404 | M1/M2 earlier CI pass; expanded suite rerunning |
 | RBAC | Owner/admin dependency protects filtered admin user listing and role changes; member receives 403 | M1/M2 earlier CI pass; expanded suite rerunning |
@@ -29,8 +29,8 @@ CI workflow: .github/workflows/p4-acceptance.yml. It provisions PostgreSQL 19 an
 ## Additional implementation and outstanding evidence
 
 - M3: tenant-keyed cache, 15-second read-your-writes primary pinning, exact 2-second synthetic replica-lag acceptance test, and PgBouncer transaction pooling are implemented. A real PostgreSQL replay-pause/lag drill and pool saturation measurement remain unverified.
-- M4: tenant-scoped bounded durable jobs, background worker, replay-safe usage metering, usage summary, role mutation and audit-log endpoint are implemented with tests; expanded CI execution pending.
-- M5: Prometheus RED metrics, bounded tenant labels, FastAPI/SQLAlchemy OpenTelemetry instrumentation, Prometheus multi-window burn-rate alerts, Grafana dashboard, P7 OTLP Collector/Jaeger, and guarded failure injection are implemented; expanded CI, load-driven dashboard, trace capture in Jaeger and burn-rate alert firing drill pending.
+- M4: tenant-scoped bounded durable jobs, background worker, replay-safe usage metering, usage summary, role mutation and audit-log endpoint are implemented with tests; expanded M1–M5 GitHub Actions acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`.
+- M5: Prometheus RED metrics, bounded tenant labels, FastAPI/SQLAlchemy OpenTelemetry instrumentation, Prometheus multi-window burn-rate alerts, Grafana dashboard, P7 OTLP Collector/Jaeger, and guarded failure injection are implemented; P4 M1–M5 acceptance CI passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`; load-driven dashboard, trace capture in Jaeger and burn-rate alert firing drill pending.
 - M6: PostgreSQL 19 streaming standby with checksums/WAL archiving and explicit `application_name` in `primary_conninfo`, PgBouncer, Nginx blue-green API slots, physical PITR and failover/rejoin/deploy/rollback scripts are present; measured load, restore RTO/RPO, failover/rejoin and blue-green drills remain pending. The P4 k6 harness HTTP import was corrected.
 
-M1/M2 passed on an earlier GitHub Actions head (3 tests). The expanded M1–M5 suite now includes additional M2–M5 checks and is being rerun on the current implementation head. No separate local Docker runtime report has been supplied. Real M3 replica/PgBouncer, M5 dashboard/trace/alert, M6 load/restore/failover/blue-green measurements and overall P4 sign-off remain open. No overall P4 acceptance or sign-off is claimed until M3–M6 runtime and measured operational gates pass.
+The expanded M1–M5 suite passed on GitHub Actions commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. No separate local Docker runtime report has been supplied. No separate local Docker runtime report has been supplied. Real M3 replica/PgBouncer, M5 dashboard/trace/alert, M6 load/restore/failover/blue-green measurements and overall P4 sign-off remain open. No overall P4 acceptance or sign-off is claimed until M3–M6 runtime and measured operational gates pass.
