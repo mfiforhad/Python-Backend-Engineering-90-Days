@@ -161,6 +161,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      api-green:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/readyz >/dev/null"]
       interval: 5s
