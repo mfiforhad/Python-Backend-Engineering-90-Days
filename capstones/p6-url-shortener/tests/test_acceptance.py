@@ -128,6 +128,20 @@ def test_expiry_requires_timezone_and_valid_future_expiry(
     assert redirected.status_code == 302
     assert redirected.headers["location"] == "https://example.com/future"
 
+    short_expiry = datetime.now(UTC) + timedelta(seconds=8)
+    short_link = client.post("/api/v1/links", json={
+        "target_url": "https://example.com/short-expiry",
+        "custom_code": "shortexp",
+        "expires_at": short_expiry.isoformat(),
+    })
+    assert short_link.status_code == 201, short_link.text
+    first_redirect = client.get("/shortexp", follow_redirects=False)
+    second_redirect = client.get("/shortexp", follow_redirects=False)
+    assert first_redirect.status_code == second_redirect.status_code == 302
+    for response in (first_redirect, second_redirect):
+        max_age = int(response.headers["cache-control"].split("max-age=")[1])
+        assert 0 <= max_age <= 8
+
 
 def test_mixed_public_and_private_dns_answers_are_rejected(
     monkeypatch: pytest.MonkeyPatch,
