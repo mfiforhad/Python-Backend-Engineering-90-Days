@@ -57,5 +57,5 @@ jobs:
         run: uv sync
       - name: Lint P5
         run: uv run ruff check .
-      - name: Run P5 contract, outbox, idempotency and saga acceptance tests
+      - name: Run P5 contracts, outbox, idempotency, saga, RabbitMQ publisher, DLQ/replay and trace-header acceptance tests
         run: uv run pytest -q
