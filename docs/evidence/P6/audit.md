@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-21
 **Commit audited:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
 **Spec:** `book/20-capstone-projects/05-projects-p6-and-p7.md` §E.1
-**Verdict:** **NOT SUPPLIED — BLOCKED (scope)**
+**Verdict:** **PARTIAL IMPLEMENTATION — ACCEPTANCE PENDING**
 
 ## Required deliverables (from the spec)
 
@@ -20,6 +20,7 @@
 
 - An initial FastAPI/PostgreSQL/Redis URL-shortener implementation now exists under capstones/p6-url-shortener, with positive and negative caching, expiry, custom keys, rate limiting, and URL abuse validation.
 - A k6 constant-arrival-rate script targets the unchanged 10K redirects/second threshold; no P6 load run has yet been executed.
+- A containerized API origin now sits behind a local Nginx edge cache with 30-second 302 caching and `proxy_cache_lock` hot-key coalescing. This is a local CDN/cache surrogate, not managed CDN proof.
 - Clicks are appended to a Redis Stream and an idempotent consumer materializes click totals in PostgreSQL with event_id deduplication, post-commit ACK, XAUTOCLAIM recovery and safe trimming after zero pending/lag; CI execution pending.
 - CI acceptance tests, a design document, and a runbook have been added. Additional tests now cover negative-cache invalidation after custom-code creation, timezone-aware expiry, and mixed public/private DNS answers; CI execution on the expanded test head, edge-cache runtime verification and operational use remain pending.
 
@@ -33,8 +34,8 @@
 
 ## Why it is blocked (not failed)
 
-The service and test harness now exist, but the unchanged 10K+ RPS target has not been measured and CDN/hot-key coalescing/production Redis topology are not implemented. The Ch.15 load evidence is explicitly for the Task API, not for a P6 shortener, so it cannot be repurposed as a P6 pass. No P6 sign-off is claimed.
+The service, regression suite and local edge-cache surrogate now exist, but the unchanged 10K+ RPS target has not been measured. Managed CDN/provider integration, purge policy and production Redis Cluster topology remain unimplemented; edge-cache runtime behavior and cache hit ratio also require verification. The Ch.15 load evidence is explicitly for the Task API, not for a P6 shortener, so it cannot be repurposed as a P6 pass. No P6 sign-off is claimed.
 
 ## To close it
 
-Run CI, complete CDN/hot-key coalescing and production Redis topology, then execute the unchanged 10K+ RPS k6 acceptance target on a suitably provisioned independent load generator. Attach raw output and resource metrics; run the incident/abuse runbook and retain drill evidence.
+Run the expanded CI suite, verify the local Nginx edge-cache/hot-key coalescing behavior, complete managed CDN/provider integration and production Redis topology, then execute the unchanged 10K+ RPS k6 acceptance target on a suitably provisioned independent load generator. Attach raw output and resource metrics; run the incident/abuse runbook and retain drill evidence.
