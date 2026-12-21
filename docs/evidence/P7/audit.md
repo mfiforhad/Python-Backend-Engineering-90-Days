@@ -21,6 +21,7 @@ The spec requires all of the following, plus a five-page operations report with
 
 ## What exists in the repository
 
+- A P4 service stack with PostgreSQL 19 primary/standby, PgBouncer, Redis, API and worker, plus a P7 Prometheus/Grafana/Jaeger operations harness and drill scripts.
 - The P7 brief and links to observability/DR/security chapters.
 - Executed **Chapter 16/17 lab** evidence in this directory: a measured PITR
   drill (named restore point and timestamp, 4 s ready, correct invariants), a
@@ -50,12 +51,8 @@ The spec requires all of the following, plus a five-page operations report with
 
 ## Why it is blocked (not failed)
 
-The P7 deliverable is an operations report for a hardened production system.
-The repository ships the brief and the lab techniques; the system and its
-operational artifacts are not present. Lab results are recorded as technique
-evidence and are explicitly not counted as P7 acceptance. No P7 sign-off is
-claimed.
+The P7 deliverable is an operations report for a hardened system. The P4/P7 implementation harness now exists, but none of the P7-specific game-day drills has been executed and there are no actual SLO, RTO/RPO, rotation, outage, incident or cost measurements. Chapter 16/17 labs remain technique evidence only. No P7 sign-off is claimed.
 
 ## To close it
 
-Complete the P4 replica/failover topology, execute every P7 game-day step on that P4 system, retain measured raw artifacts, complete the incident postmortem and actual cost review, and publish the five-page report. Do not count Chapter 16/17 technique drills as P7 execution.
+Start the P4/P7 stack, execute every P7 game-day step, retain measured raw artifacts, complete the incident postmortem and actual cost review, and publish the five-page report. Do not count Chapter 16/17 technique drills as P7 execution.
