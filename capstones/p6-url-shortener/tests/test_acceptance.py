@@ -20,7 +20,7 @@ admin_engine = create_engine(os.getenv("ADMIN_DATABASE_URL", "postgresql+psycopg
 @pytest.fixture(autouse=True)
 def clean_state() -> Iterator[None]:
     with admin_engine.begin() as conn:
-        conn.execute(text("TRUNCATE links"))
+        conn.execute(text("TRUNCATE click_events,link_stats,links CASCADE"))
     main.redis.flushdb()
     yield
     with admin_engine.begin() as conn:
