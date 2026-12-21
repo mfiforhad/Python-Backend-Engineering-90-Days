@@ -776,7 +776,8 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Complete the final end-to-end learner-path pass across all 161 migrated lesson files, 20 chapter landing pages, Chapter 04, course routes, and project hand-offs.
 - [x] Execute the PostgreSQL physical backup/WAL archiving, PITR, streaming replication, fencing/promotion/failover, and `pg_rewind` rejoin labs on disposable PostgreSQL 19 containers; evidence under `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/`. A follow-up pass executed the logical `pg_dump`/`pg_restore` lab (17-T6) and a genuine divergent-history `pg_rewind` drill (17-T7), both PASS.
 - [x] Execute Locust and k6 load labs against an isolated, seeded Task API; evidence under `docs/evidence/chapter-15/`. The k6 200 req/s SLO run failed on host/pool capacity and is recorded as failed, not relaxed.
-- [ ] Obtain and verify P4/P5/P6/P7 implementation and acceptance evidence; project specifications alone do not satisfy acceptance.
+- [x] Add executable P4/P5/P6/P7 implementation workspaces and test/operations harnesses.
+- [ ] Obtain and verify P4/P5/P6/P7 milestone acceptance evidence; source code and harnesses alone do not satisfy acceptance.
 - [ ] Complete independent technical sign-off only after runtime, capstone, and latest-head CI evidence is attached.
 - [ ] Keep PR #2 draft and unmerged until all review findings and outstanding checks are closed.
 
@@ -790,7 +791,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Apply documentation corrections surfaced by execution (Ch.16 `application_name` propagation; Ch.17 rewind grants/`-R` conninfo; Ch.15 `owner_id` create contract).
 - [x] Execute the PostgreSQL logical `pg_dump`/`pg_restore` lab (17-T6) and a genuine divergent-history `pg_rewind` reconciliation/rejoin drill (17-T7); evidence in `docs/evidence/chapter-17/logical-backup/` and `docs/evidence/chapter-17/rewind-divergence/`.
 - [ ] Run off-site/encrypted/object-locked backup hardening; no object-storage target is available in this environment.
-- [ ] Verify capstone implementation evidence for P4/P5/P6/P7; none is present in the repository.
+- [ ] Verify capstone acceptance evidence for P4/P5/P6/P7; implementations are present, but exact-head CI and measured runtime drills remain pending.
 - [x] Recheck all required GitHub Actions on the evidence head `e9d7d20...` (documentation-quality, sqlalchemy-lab, security-atomicity, checkout-integrity passed for push and pull_request).
 - [ ] Complete independent technical sign-off. Final technical sign-off remains **withheld** pending P4–P7 acceptance evidence.
 
@@ -799,6 +800,20 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 
 - [x] Verify all four GitHub Actions workflows on final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7` for both push and pull_request (8/8 successful runs; links in PR #2).
 - [x] Record Chapter 17-T6 logical backup/restore PASS and 17-T7 genuine divergent-history pg_rewind/rejoin PASS with sanitized evidence under `docs/evidence/chapter-17/`.
-- [ ] Obtain P4/P5/P6/P7 implementation and milestone acceptance evidence; project specifications alone do not satisfy acceptance.
+- [ ] Complete P4/P5/P6/P7 milestone acceptance with exact-head CI and measured runtime evidence; project specifications and implementation code alone do not satisfy acceptance.
 - [ ] Run or explicitly scope out off-site/encrypted/object-locked backup hardening.
 - [ ] Obtain independent reviewer verification and final technical sign-off. Keep PR #2 draft and unmerged until then.
+
+
+## P4–P7 implementation tranche — 2026-12-21
+
+- [x] Add P4 tenant SaaS, RLS, Redis token bucket, bounded job worker, metering/audit, replica staleness fallback, PgBouncer, PostgreSQL standby/WAL archiving, RED/OTel instrumentation, blue-green slots and load/DR scripts.
+- [x] Add P5 distributed order services, outboxes, idempotent saga steps, RabbitMQ publisher/consumer/DLQ/replay, broker tests and trace propagation.
+- [x] Add P6 URL shortener, SSRF/abuse controls, durable Redis Stream analytics consumer, deduplication, pending recovery and safe trimming.
+- [x] Add P7 dashboards/alerts/tracing and backup/PITR/failover/rejoin/rotation/dependency/blue-green/alert-injection scripts.
+- [ ] Inspect and fix all current-head P4/P5/P6/P7 and course CI runs.
+- [ ] Execute P4 measured M3–M6 runtime acceptance; include real replica pause/lag, PgBouncer, RED/trace/alert, load tuning, physical PITR, failover/rejoin and blue-green rollback.
+- [ ] Execute P5 live broker-driven order saga, DLQ/replay, Jaeger trace, consumer-kill recovery and throughput acceptance.
+- [ ] Execute P6 10K+ RPS acceptance on suitable independent load-generation infrastructure.
+- [ ] Execute P7 full game-day, SLO/RTO/RPO, secret rotation, dependency outage, postmortem and actual cost review.
+- [ ] Obtain independent reviewer verification; do not mark final technical sign-off or remove draft status before all acceptance evidence is verified.
