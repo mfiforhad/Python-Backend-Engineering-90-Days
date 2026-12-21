@@ -37,10 +37,14 @@ def test_m1_contract_rejects_unknown_field_and_invalid_quantity() -> None:
 
 def test_m2_order_and_outbox_are_atomic_and_relay_recovers() -> None:
     order_id = core.create_order(uuid4(), 2500, "SKU-1", 1, "idempotency-001")
-    with core.orders_engine.connect() as conn:
-        row = conn.execute(text("SELECT event_id,topic,payload,published_at FROM outbox WHERE payload->>'order_id'=:id"),
-                           {"id": str(order_id)}).mappings().one()
     deliveries: list[dict] = []
+    def failed_publisher(topic: str, payload: dict) -> None:
+        raise RuntimeError("simulated broker outage")
+    with pytest.raises(RuntimeError, match="simulated broker outage"):
+        core.relay_once(core.orders_engine, failed_publisher)
+    with core.orders_engine.connect() as conn:
+        pending = conn.execute(text("SELECT count(*) FROM outbox WHERE published_at IS NULL")).scalar_one()
+    assert pending == 1
     def publisher(topic: str, payload: dict) -> None:
         deliveries.append(payload)
     assert core.relay_once(core.orders_engine, publisher) == 1
