@@ -29,7 +29,7 @@ restore_done=$(date +%s)
   echo "Logical restore marker assertions failed: before=$before_count after=$after_count" >&2; exit 1;
 }
 rpo_seconds=$(python -c 'from datetime import datetime; import sys; a=datetime.fromisoformat(sys.argv[1]); b=datetime.fromisoformat(sys.argv[2]); print(round((b-a).total_seconds(),3))' "$snapshot_time" "$after_time")
-printf 'dump_seconds=%s\nrestore_seconds=%s\nrestore_rto_seconds=%s\ntotal_elapsed_seconds=%s\nrpo_window_seconds=%s\ndump_bytes=%s\ntenant_rows=%s\nbefore_marker=%s\nafter_marker=%s\nsha256=%s\n' \
+printf 'dump_seconds=%s\nrestore_rto_seconds=%s\ntotal_elapsed_seconds=%s\nrpo_window_seconds=%s\ndump_bytes=%s\ntenant_rows=%s\nbefore_marker=%s\nafter_marker=%s\nsha256=%s\n' \
   "$((dump_done-start_epoch))" "$((restore_done-restore_started))" "$((restore_done-start_epoch))" "$rpo_seconds" \
   "$(wc -c < "$dump")" "$tenant_count" "$before_marker" "$after_marker" "$(sha256sum "$dump" | cut -d' ' -f1)" \
   | tee "$artifact_dir/backup-restore-measurements.txt"
