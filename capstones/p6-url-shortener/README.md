@@ -5,7 +5,7 @@ Implementation workspace for the P6 brief in book/20-capstone-projects/05-projec
 ## Implemented slice
 
 - PostgreSQL mapping storage, generated short keys and custom-key collision handling.
-- Containerized FastAPI origin behind an Nginx edge-cache layer; redirect responses use a bounded 30-second cache and `proxy_cache_lock` coalesces concurrent cold requests for hot keys. Create/stats endpoints bypass the edge cache.
+- Containerized FastAPI origin behind an Nginx edge-cache layer; redirect responses use a bounded 30-second cache and `proxy_cache_lock` coalesces concurrent cold requests for hot keys. Create/stats endpoints bypass the edge cache. Nginx mirrors every redirect request (including edge hits) to a private origin analytics endpoint, so cached redirects still increment click analytics exactly once.
 - Redis positive cache and 15-second negative cache.
 - Optional host allowlist, HTTP(S)-only validation, no embedded credentials, and rejection of private/reserved/loopback/link-local/metadata targets.
 - Redis-backed creation rate limit.
