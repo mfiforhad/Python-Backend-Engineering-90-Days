@@ -137,6 +137,9 @@ def test_m4_replayed_job_is_idempotent_and_admin_action_is_audited() -> None:
         conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"), {"tenant": tenant_id})
         assert conn.execute(text("SELECT count(*) FROM usage_events WHERE event_key=:key"),
                             {"key": f"job:{job_id}"}).scalar_one() == 1
+    usage = client.get("/api/v1/usage", headers=headers(owner))
+    assert usage.status_code == 200
+    assert any(item["metric"] == "api.calls" and item["quantity"] == 7 for item in usage.json())
 
         member_id = conn.execute(text("""INSERT INTO users(tenant_id,email,password_hash,role)
             VALUES (:tenant,'member@example.test',:hash,'member') RETURNING id"""),
@@ -154,3 +157,14 @@ def test_m5_red_metrics_endpoint_exposes_route_latency_and_status() -> None:
     assert response.status_code == 200
     assert "p4_http_requests_total" in response.text
     assert "p4_http_request_duration_seconds_bucket" in response.text
+
+def test_m2_tenant_job_queue_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    _, owner = tenant("tenant-a", "a@example.test")
+    monkeypatch.setattr(main, "MAX_PENDING_JOBS", 1)
+    first = client.post("/api/v1/jobs", headers={**headers(owner), "Idempotency-Key": "bounded-1"},
+                        json={"metric": "api.calls", "quantity": 1})
+    second = client.post("/api/v1/jobs", headers={**headers(owner), "Idempotency-Key": "bounded-2"},
+                         json={"metric": "api.calls", "quantity": 1})
+    assert first.status_code == 202
+    assert second.status_code == 429
+    assert second.headers.get("retry-after") == "5"
