@@ -793,3 +793,12 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [ ] Verify capstone implementation evidence for P4/P5/P6/P7; none is present in the repository.
 - [x] Recheck all required GitHub Actions on the evidence head `e9d7d20...` (documentation-quality, sqlalchemy-lab, security-atomicity, checkout-integrity passed for push and pull_request).
 - [ ] Complete independent technical sign-off. Final technical sign-off remains **withheld** pending P4–P7 acceptance evidence.
+
+
+## Final PR-head validation — 2026-12-21
+
+- [x] Verify all four GitHub Actions workflows on final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7` for both push and pull_request (8/8 successful runs; links in PR #2).
+- [x] Record Chapter 17-T6 logical backup/restore PASS and 17-T7 genuine divergent-history pg_rewind/rejoin PASS with sanitized evidence under `docs/evidence/chapter-17/`.
+- [ ] Obtain P4/P5/P6/P7 implementation and milestone acceptance evidence; project specifications alone do not satisfy acceptance.
+- [ ] Run or explicitly scope out off-site/encrypted/object-locked backup hardening.
+- [ ] Obtain independent reviewer verification and final technical sign-off. Keep PR #2 draft and unmerged until then.
