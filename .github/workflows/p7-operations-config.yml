@@ -22,6 +22,7 @@ jobs:
           bash -n capstones/p7-operations/scripts/deploy-blue-green.sh
           bash -n capstones/p7-operations/scripts/rollback-blue-green.sh
           bash -n capstones/p7-operations/scripts/force-error-spike.sh
+          bash -n capstones/p7-operations/scripts/pitr-restore-drill.sh
       - name: Validate Grafana dashboard JSON
         run: python -m json.tool capstones/p7-operations/grafana/dashboards/p4-slo.json >/dev/null
       - name: Validate Prometheus configuration and alert rules
