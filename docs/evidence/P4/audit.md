@@ -14,11 +14,10 @@
 
 ## What does not exist
 
-- No P4 service source tree, migrations, RLS policies, tenant middleware, RBAC,
-  rate limiting, cache layer, replica routing, job runner, metering, dashboards,
-  or deployment manifests.
-- No P4 test suite, no measured load report, no restore/rollback run, no
-  two-tenant isolation test artifacts.
+- An initial P4 implementation workspace now exists at capstones/p4-saas with a FastAPI service, PostgreSQL 19 schema, transaction-local tenant context, forced RLS, a restricted runtime role, RBAC, and Redis per-tenant rate limiting.
+- M1/M2 acceptance tests and a PostgreSQL 19 + Redis 8 GitHub Actions workflow have been authored. Their first execution is pending; authored tests are not evidence of a pass.
+- M3 cache/replica/read-your-writes, M4 jobs/audit/metering, M5 observability, and M6 load/DR/deploy are not yet implemented.
+- No measured P4 load report, restore/rollback run, dashboard/alert proof, or full two-tenant acceptance report has been produced.
 
 `git ls-files` at the audited commit contains only `book/`, `docs/`, `scripts/`,
 `sql/`, `sqlalchemy-lab/`, `tests/`, and root files. The only code is the
@@ -29,12 +28,12 @@ SQLAlchemy lab, the checkout/MFA test files, and course scripts. The local
 
 | Milestone | Acceptance criterion | Evidence in repo | Result |
 |---|---|---|---|
-| M1 | Two-tenant test proves cross-tenant id → 404; raw query under tenant B returns zero of A's rows; removing the policy fails the test | None | **NOT SUPPLIED** |
+| M1 | Two-tenant test proves cross-tenant id → 404; raw query under tenant B returns zero of A's rows; removing RLS exposes the row in a negative control | Implemented test in capstones/p4-saas/tests/test_acceptance.py; CI execution pending | **PENDING EXECUTION** |
 | M2 | `member` gets 403 on admin routes; over-limit → 429 + `Retry-After`; second tenant unaffected | None | **NOT SUPPLIED** |
 | M3 | 2 s injected replica lag still passes create-then-read; disabling tenant cache isolation fails a test | None | **NOT SUPPLIED** |
-| M4 | Replayed job does not double-count usage; admin action appears in audit log | None | **NOT SUPPLIED** |
-| M5 | Load test moves the dashboard; forced error spike fires the alert | None | **NOT SUPPLIED** |
-| M6 | Documented p95 at target RPS; restore within target; rollback exercised | None | **NOT SUPPLIED** |
+| M4 | Replayed job does not double-count usage; admin action appears in audit log | Not implemented | **NOT SUPPLIED** |
+| M5 | Load test moves the dashboard; forced error spike fires the alert | Not implemented | **NOT SUPPLIED** |
+| M6 | Documented p95 at target RPS; restore within target; rollback exercised | Not implemented | **NOT SUPPLIED** |
 
 ## Why it is blocked (not failed)
 
