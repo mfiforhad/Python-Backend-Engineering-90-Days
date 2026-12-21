@@ -58,6 +58,13 @@
 4. Run scripts/rollback-blue-green.sh and verify the previous slot serves traffic.
 5. Record deployment and rollback durations, error rate, p95, and image digests.
 
+## Drill 6 — dashboard movement and burn-rate alert
+
+1. Set P4_ENABLE_FAILURE_INJECTION=true in the disposable P4 .env and recreate both API slots.
+2. Confirm Prometheus scrapes both slots and Grafana panels show baseline request rate/p95.
+3. Run scripts/force-error-spike.sh; it sends sustained 500 responses, waits for P4FastBurnRate to fire, then disables the injection route and recreates both slots in its EXIT cleanup.
+4. Record dashboard snapshots, alert state and timestamps, error ratio, and Jaeger traces.
+
 ## Post-incident
 
 - [ ] Preserve dashboard snapshots and alert timestamps.
