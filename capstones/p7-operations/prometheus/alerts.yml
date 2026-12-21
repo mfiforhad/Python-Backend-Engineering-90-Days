@@ -9,14 +9,22 @@ groups:
         annotations:
           summary: P4 API metrics endpoint is unavailable
           runbook: Check API health, database readiness, Redis readiness, and the latest deployment.
-      - alert: P4HighServerErrorRate
-        expr: sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[5m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[5m])), 0.001) > 0.01
-        for: 5m
+      - alert: P4FastBurnRate
+        expr: (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[5m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[5m])), 0.001) > 0.0144) and (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[1h])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[1h])), 0.001) > 0.0144)
+        for: 2m
         labels:
-          severity: page
+          severity: critical
         annotations:
-          summary: P4 5xx ratio exceeds 1% for five minutes
-          runbook: Follow the P4 incident runbook; check database pool saturation and Redis dependency health.
+          summary: P4 is burning the 99.9% availability error budget at 14.4x
+          runbook: Check route/tenant RED metrics, database saturation, Redis, and recent deployments.
+      - alert: P4SlowBurnRate
+        expr: (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[30m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[30m])), 0.001) > 0.006) and (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[6h])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[6h])), 0.001) > 0.006)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: P4 is burning the 99.9% availability error budget at 6x
+          runbook: Check route/tenant RED metrics and plan mitigation before the error budget is exhausted.
       - alert: P4HighP95Latency
         expr: histogram_quantile(0.95, sum by (le,route) (rate(p4_http_request_duration_seconds_bucket{job="p4-api"}[5m]))) > 0.3
         for: 10m
