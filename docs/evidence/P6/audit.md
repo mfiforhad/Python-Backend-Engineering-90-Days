@@ -21,7 +21,7 @@
 - An initial FastAPI/PostgreSQL/Redis URL-shortener implementation now exists under capstones/p6-url-shortener, with positive and negative caching, expiry, custom keys, rate limiting, and URL abuse validation.
 - A k6 constant-arrival-rate script targets the unchanged 10K redirects/second threshold; no P6 load run has yet been executed.
 - Clicks are appended to a Redis Stream and an idempotent consumer materializes click totals in PostgreSQL with event_id deduplication, post-commit ACK, XAUTOCLAIM recovery and safe trimming after zero pending/lag; CI execution pending.
-- CI acceptance tests, a design document, and a runbook have been added. Additional tests now cover negative-cache invalidation after custom-code creation, timezone-aware expiry, and mixed public/private DNS answers; CI execution on the expanded test head and operational use remain pending.
+- CI acceptance tests, a design document, and a runbook have been added. Additional tests now cover negative-cache invalidation after custom-code creation, timezone-aware expiry, and mixed public/private DNS answers; CI execution on the expanded test head, edge-cache runtime verification and operational use remain pending.
 
 ## Criteria vs evidence
 
