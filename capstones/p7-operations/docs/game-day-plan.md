@@ -32,7 +32,7 @@
 - [ ] Verify no split-brain writes and no lost acknowledged marker.
 - [ ] Record measured RTO/RPO and rollback/rejoin result.
 
-**Current blocker:** the initial P4 compose workspace has no configured standby. Do not mark this drill passed using the separate Chapter 16/17 lab.
+**Current state:** P4 compose now defines a PostgreSQL 19 streaming standby and failover/rejoin scripts. This drill is still PENDING until the topology is started, the standby is promoted, the old primary is rewound/rejoined, and actual RTO/RPO are recorded.
 
 ## Drill 3 — secret rotation
 
