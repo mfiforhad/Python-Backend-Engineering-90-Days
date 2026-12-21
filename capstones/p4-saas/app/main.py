@@ -74,7 +74,7 @@ def principal_from_request(request: Request) -> dict[str, str] | None:
         raise HTTPException(401, "Invalid or expired token") from None
 
 
-def get_db(request: Request) -> Generator[Connection, None, None]:
+def get_db(request: Request) -> Generator[Connection]:
     principal = principal_from_request(request)
     with engine.begin() as conn:
         if principal:
