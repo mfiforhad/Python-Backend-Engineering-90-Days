@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import os
 import socket
-from datetime import UTC, datetime, timedelta
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
