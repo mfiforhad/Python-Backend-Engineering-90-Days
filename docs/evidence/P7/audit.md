@@ -28,7 +28,7 @@ The spec requires all of the following, plus a five-page operations report with
 - Those labs prove the *techniques* run on PostgreSQL 19, but they are course
   labs against disposable containers, not a P7 production system's game day.
 
-## What does not exist
+## Implementation added and remaining gaps
 
 - A P7 operations harness now exists under capstones/p7-operations: SLO definitions, Prometheus alert rules, Grafana dashboard provisioning, backup/restore and Redis outage scripts, JWT/database credential rotation script, game-day plan, and report/postmortem/cost templates.
 - P4 exposes RED metrics and has an API container on a private Docker network shared with P7 monitoring.
