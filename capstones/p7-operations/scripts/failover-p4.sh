@@ -7,6 +7,21 @@ compose=(docker compose --project-directory "$p4_dir" --env-file "$env_file" -f 
 api_url="${P4_API_URL:-http://127.0.0.1:8004}"
 [[ -f "$env_file" ]] || { echo "Missing P4 .env file" >&2; exit 2; }
 
+# If the pre-promotion catch-up check fails, restore service availability.
+# Once the old primary is fenced, never restart it automatically: that would
+# risk split brain and requires an explicit operator recovery decision.
+old_primary_fenced=0
+cleanup() {
+  local rc=$?
+  if [[ "$rc" -ne 0 && "$old_primary_fenced" -eq 0 ]]; then
+    echo "Failover aborted before fencing; restarting the original P4 services." >&2
+    "${compose[@]}" up -d pgbouncer api api-green worker || true
+  elif [[ "$rc" -ne 0 ]]; then
+    echo "Failover failed after fencing; old primary remains stopped for safety." >&2
+  fi
+}
+trap cleanup EXIT
+
 echo "Stopping API writes and checking the standby has replayed the primary WAL."
 "${compose[@]}" stop api api-green worker pgbouncer
 lag=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc \
@@ -17,6 +32,7 @@ if [[ "$lag" != "0" ]]; then
 fi
 echo "Fencing old primary before promotion."
 "${compose[@]}" stop postgres
+old_primary_fenced=1
 echo "Promoting the streaming standby."
 "${compose[@]}" exec -T replica pg_ctl -D /var/lib/postgresql/19/docker promote -w
 sed -i 's/^P4_ACTIVE_DB_HOST=.*/P4_ACTIVE_DB_HOST=replica/' "$env_file"
