@@ -82,6 +82,7 @@ def test_m2_member_forbidden_and_rate_limit_is_per_tenant() -> None:
     # A second user is created through the admin fixture path solely to issue a member token.
     with admin_engine.begin() as conn:
         tenant_id = conn.execute(text("SELECT id FROM tenants WHERE slug='tenant-a'")).scalar_one()
+        conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"), {"tenant": str(tenant_id)})
         user_id = conn.execute(text("""INSERT INTO users(tenant_id,email,password_hash,role)
             VALUES (:tenant,'member@example.test',:hash,'member') RETURNING id"""),
             {"tenant": tenant_id, "hash": password_hash("member-password-123")}).scalar_one()
