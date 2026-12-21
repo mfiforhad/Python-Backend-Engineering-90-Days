@@ -673,3 +673,11 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [ ] Re-run and inspect documentation-quality, SQLAlchemy-lab, security-atomicity, and checkout-integrity workflows on the corrective latest head.
 - [ ] Verify P4/P5/P6/P7 acceptance evidence. Current repository inventory shows project specifications and teaching material but no capstone implementation artifacts or measured acceptance reports.
 - [ ] Obtain final independent technical sign-off. Until the above items are closed, PR #2 remains draft and unmerged.
+
+
+## Final PR-head verification — 2026-12-21
+
+- Branch `docs/topic-based-curriculum-structure` final inspected head: `25b7f32580258dca001d4b6f1045bd278d5577b7`.
+- GitHub Actions on that exact head: all four workflows passed for both `push` and `pull_request` (8/8 successful runs). See PR #2 for the run links.
+- Chapter 17-T6 logical backup/restore and 17-T7 genuine divergent-history `pg_rewind` reconciliation/rejoin both passed; sanitized commands and outputs are in `docs/evidence/chapter-17/`.
+- Outstanding: P4/P5/P6/P7 implementation and milestone acceptance evidence; off-site/encrypted/object-locked backup hardening; independent reviewer verification. Final technical sign-off remains withheld; PR #2 remains draft and unmerged.
