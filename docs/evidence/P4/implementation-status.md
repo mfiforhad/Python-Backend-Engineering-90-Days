@@ -9,8 +9,8 @@
 
 | Area | Implementation | Acceptance status |
 |---|---|---|
-| Tenant model and signup | PostgreSQL tenants/users schema; signup creates tenant and owner atomically | Implemented; runtime pending |
-| Tenant context | Request token tenant claim is applied with transaction-local set_config | Implemented; runtime pending |
+| Tenant model and signup | PostgreSQL tenants/users schema; signup creates tenant and owner atomically | PASS — CI executed |
+| Tenant context | Request token tenant claim is applied with transaction-local set_config | PASS — CI executed |
 | Database isolation | ENABLE + FORCE RLS with USING and WITH CHECK on users, projects, usage_events, audit_log | Implemented; runtime pending |
 | Login | Narrow SECURITY DEFINER lookup function; application role has no BYPASSRLS | Implemented; runtime pending |
 | Project access | Tenant-scoped project create/list/get; cross-tenant object lookup maps to 404 | Implemented; runtime pending |
@@ -33,4 +33,4 @@ CI workflow: .github/workflows/p4-acceptance.yml. It provisions PostgreSQL 19 an
 - M5: RED metrics, cross-layer trace, dashboard, burn-rate alert and forced-error test.
 - M6: measured load/tuning, measured restore RTO/RPO, failover, blue-green deployment and rollback.
 
-No M1/M2 PASS is claimed until CI and a local runtime report show the tests passed. No overall P4 acceptance or sign-off is claimed.
+M1/M2 passed on GitHub Actions CI; no separate local Docker runtime report has been supplied. M3–M6 and overall P4 sign-off remain open. No overall P4 acceptance or sign-off is claimed.
