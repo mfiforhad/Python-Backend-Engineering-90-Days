@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 import os
 from uuid import uuid4
 
+import pika
 import pytest
 from sqlalchemy import create_engine, text
 
@@ -93,3 +95,24 @@ def test_m4_out_of_stock_compensates_once_and_cancels() -> None:
         assert conn.execute(text("SELECT count(*) FROM refunds WHERE order_id=:id"), {"id": order_id}).scalar_one() == 1
     with core.orders_engine.connect() as conn:
         assert conn.execute(text("SELECT status FROM orders WHERE id=:id"), {"id": order_id}).scalar_one() == "cancelled"
+
+
+def test_m5_rabbitmq_persistent_event_delivery() -> None:
+    connection = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
+    channel = connection.channel()
+    channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
+    queue = channel.queue_declare(queue="", exclusive=True, auto_delete=True).method.queue
+    channel.queue_bind(queue=queue, exchange="p5.events", routing_key="OrderCreated")
+    payload = {"event_id": str(uuid4()), "event_type": "OrderCreated",
+               "order_id": str(uuid4()), "customer_id": str(uuid4()),
+               "amount_cents": 1999, "sku": "SKU-1", "quantity": 1}
+    try:
+        core.rabbit_publish("OrderCreated", payload)
+        method, properties, body = channel.basic_get(queue=queue, auto_ack=False)
+        assert method is not None
+        assert properties is not None
+        assert properties.delivery_mode == 2
+        assert json.loads(body) == payload
+        channel.basic_ack(method.delivery_tag)
+    finally:
+        connection.close()
