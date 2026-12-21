@@ -80,7 +80,7 @@ def charge_payment(event: dict[str, Any]) -> dict[str, Any]:
     amount = int(event["amount_cents"])
     with payments_engine.begin() as conn:
         if not _claim_event(conn, "payments.order-created", event_id):
-            row = conn.execute(text("SELECT status FROM payments WHERE order_id=:order"), {"order": order_id}).scalar_one()
+            conn.execute(text("SELECT status FROM payments WHERE order_id=:order"), {"order": order_id}).scalar_one()
             return {"event_type": "PaymentSucceeded", "event_id": str(uuid4()),
                     "order_id": str(order_id), "amount_cents": amount, "sku": event["sku"], "quantity": int(event["quantity"]), "duplicate": True}
         conn.execute(text("""INSERT INTO payments(order_id,amount_cents,status)
