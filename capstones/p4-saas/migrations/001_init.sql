@@ -70,4 +70,20 @@ CREATE POLICY audit_tenant_policy ON audit_log
 GRANT USAGE ON SCHEMA public TO p4_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON users,projects,usage_events,audit_log TO p4_app;
 GRANT SELECT,INSERT ON tenants TO p4_app;
+-- Authentication lookup is narrowly exposed through a SECURITY DEFINER function.
+-- The function owner is the migration superuser; the application role gets no table-wide RLS bypass.
+CREATE OR REPLACE FUNCTION p4_auth_lookup(p_slug text, p_email text)
+RETURNS TABLE(id uuid, tenant_id uuid, password_hash text, role text, is_active boolean)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $
+  SELECT u.id,u.tenant_id,u.password_hash,u.role,u.is_active
+  FROM public.users AS u
+  JOIN public.tenants AS t ON t.id=u.tenant_id
+  WHERE t.slug=p_slug AND lower(u.email)=lower(p_email)
+  LIMIT 1
+$;
+REVOKE ALL ON FUNCTION p4_auth_lookup(text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION p4_auth_lookup(text,text) TO p4_app;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO p4_app;
