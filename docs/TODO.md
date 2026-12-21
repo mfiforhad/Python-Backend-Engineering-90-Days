@@ -772,7 +772,7 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Batch D — Chapters 19 and 20 migrated into twelve and eight focused lessons respectively; all 20 source sections were verified against their original blobs.
 - [x] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
 - [x] Trigger documentation and repository workflows after the migration batches.
-- [ ] Inspect all four latest-head CI workflows after the corrective technical-review commits and fix any failures. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
+- [x] Inspect all four latest-head CI workflows after the corrective technical-review commits and fix any failures. All four passed on `e9d7d20...` for push and pull_request. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
 - [x] Complete the final end-to-end learner-path pass across all 161 migrated lesson files, 20 chapter landing pages, Chapter 04, course routes, and project hand-offs.
 - [x] Execute the PostgreSQL physical backup/WAL archiving, PITR, streaming replication, fencing/promotion/failover, and `pg_rewind` rejoin labs on disposable PostgreSQL 19 containers; evidence under `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/`. A follow-up pass executed the logical `pg_dump`/`pg_restore` lab (17-T6) and a genuine divergent-history `pg_rewind` drill (17-T7), both PASS.
 - [x] Execute Locust and k6 load labs against an isolated, seeded Task API; evidence under `docs/evidence/chapter-15/`. The k6 200 req/s SLO run failed on host/pool capacity and is recorded as failed, not relaxed.
@@ -791,4 +791,5 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [x] Execute the PostgreSQL logical `pg_dump`/`pg_restore` lab (17-T6) and a genuine divergent-history `pg_rewind` reconciliation/rejoin drill (17-T7); evidence in `docs/evidence/chapter-17/logical-backup/` and `docs/evidence/chapter-17/rewind-divergence/`.
 - [ ] Run off-site/encrypted/object-locked backup hardening; no object-storage target is available in this environment.
 - [ ] Verify capstone implementation evidence for P4/P5/P6/P7; none is present in the repository.
-- [ ] Recheck all required GitHub Actions on the final corrective head and complete independent technical sign-off. Final technical sign-off remains **withheld**.
+- [x] Recheck all required GitHub Actions on the evidence head `e9d7d20...` (documentation-quality, sqlalchemy-lab, security-atomicity, checkout-integrity passed for push and pull_request).
+- [ ] Complete independent technical sign-off. Final technical sign-off remains **withheld** pending P4–P7 acceptance evidence.

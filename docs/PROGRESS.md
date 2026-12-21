@@ -617,7 +617,7 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Review the Chapter 17/18 landing pages, prerequisite metadata, lesson order, and Chapter 17 → 18 hand-off.
 - [ ] Review technical correctness and execute backup, PITR, failover, architecture, and ADR labs before marking either chapter signed off.
 
-**Remaining migration queue:** None. Chapters 19 and 20 are migrated; keep PR #2 draft and unmerged pending technical and runtime evidence.
+**Remaining migration queue:** None. Chapters 19 and 20 are migrated; PR #2 remains draft and unmerged pending P4–P7 acceptance evidence and final independent sign-off.
 
 ## Remaining migration — Batch D complete (2026-12-20)
 
@@ -628,7 +628,7 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Compared all 20 new lesson sections against their exact original source blobs; all destination sections were preserved (with only the intentional relative-link depth adjustment).
 - [x] Confirmed the Chapter 19 → Chapter 20 → book-index learner hand-off.
 
-**Migration inventory:** 20 topic-based chapters/directories (01, 02, 03, 05–20, and 10a), 161 focused lesson files. Chapter 04 retains its existing directory. The planned migration queue is complete. The PR remains draft pending final review and latest-head checks.
+**Migration inventory:** 20 topic-based chapters/directories (01, 02, 03, 05–20, and 10a), 161 focused lesson files. Chapter 04 retains its existing directory. The planned migration queue is complete. The PR remains draft pending P4–P7 acceptance evidence and independent sign-off; CI passed on evidence head `e9d7d20...`.
 
 ## Final learner-path review — 2026-12-20
 

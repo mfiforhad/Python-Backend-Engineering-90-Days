@@ -14,8 +14,9 @@
 | Load-test execution | **Executed** on an isolated seeded Task API (Locust 50 users/3 min passed its p95 SLO; k6 100 iter/s ≈ 200 req/s **failed** on host/pool capacity; deliberate threshold break exited 99) | [docs/evidence/chapter-15/](evidence/chapter-15/performance-report.md) |
 | Local CI-equivalent checks | Passed: docs validator (235 files), checkout 7 passed, MFA 5 passed, sqlalchemy-lab ruff/mypy/alembic/seed/pytest/demo all rc=0 | [docs/evidence/validation/local-ci-equivalent.txt](evidence/validation/local-ci-equivalent.txt), [runtime-acceptance-2026-12-21.txt](evidence/validation/runtime-acceptance-2026-12-21.txt) |
 | Remote CI on evidence-bearing head `da0e38e...` | **Passed** | Four workflows completed successfully; run links recorded in PR #2 |
+| Remote CI on logical-backup/divergence evidence head `e9d7d20...` | **Passed** | Eight runs (four workflows for push and pull_request) completed successfully; run links recorded in PR #2 |
 | Capstone acceptance evidence | Not supplied | Repository contains project specifications and teaching material, not P4/P5/P6/P7 implementation artifacts or measured acceptance reports ([P4](evidence/P4/audit.md)–[P7](evidence/P7/audit.md)) |
-| Final technical sign-off | **Withheld** | P4–P7 acceptance evidence absent; remote CI on the new logical-backup/divergence evidence head not yet inspected |
+| Final technical sign-off | **Withheld** | P4–P7 acceptance evidence absent; independent reviewer verification pending |
 
 A documentation correction is not evidence that the corresponding production lab has executed successfully. The executed results below are local, disposable-container evidence; the k6 200 req/s SLO run failed and is recorded as failed, not relaxed.
 
@@ -146,7 +147,7 @@ Detailed per-project audits: [P4](evidence/P4/audit.md), [P5](evidence/P5/audit.
 1. **Done for logical backup/restore, physical backup, PITR, replication, fencing, promotion, genuine divergent-history rewind, and rejoin** — results in `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/` (including `logical-backup/` and `rewind-divergence/`). Off-site/encrypted/object-locked backup hardening was not run (no object-storage target) and is outside this local lab evidence.
 2. **Done** — Locust and k6 results in `docs/evidence/chapter-15/performance-report.md`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the SLO is not established in this single-host environment.
 3. Supply the P4/P5/P6/P7 implementation artifacts and evidence listed above, or explicitly narrow the PR's scope so the project specifications are not represented as completed capstones. **Open** — not supplied.
-4. **Done on `da0e38e...`** — all four GitHub Actions workflows passed; run links are in PR #2. Re-inspect CI on the new logical-backup/divergence evidence head after push. **Open**.
+4. **Done** — all four GitHub Actions workflows passed on `da0e38e...` and again (push + pull_request, eight runs) on the logical-backup/divergence evidence head `e9d7d20...`; run links are in PR #2.
 5. Have a reviewer verify the evidence and record the final sign-off. **Open**.
 
-**Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied and remote CI on the new evidence head has not yet been inspected. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
+**Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied and independent reviewer verification is pending. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
