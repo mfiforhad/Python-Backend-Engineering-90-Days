@@ -14,7 +14,7 @@ compose=(docker compose --project-directory "$p4_dir" --env-file "$env_file" -f 
   'PGPASSWORD=p4_admin_local_only pg_rewind --target-pgdata="$PGDATA" --source-server="host=replica dbname=postgres user=p4_admin password=p4_admin_local_only" --progress --write-recovery-conf'
 # Replace the temporary superuser connection written by -R with the replication-only account.
 "${compose[@]}" run --rm --no-deps --entrypoint bash postgres -lc \
-  'printf "%s\n" "primary_conninfo = '''host=replica port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_old_primary'''" "primary_slot_name = '''p4_primary_rejoin'''" >> "$PGDATA/postgresql.auto.conf"'
+  "printf '%s\\n' \"primary_conninfo = 'host=replica port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_old_primary'\" \"primary_slot_name = 'p4_primary_rejoin'\" >> \"\$PGDATA/postgresql.auto.conf\""
 "${compose[@]}" start postgres
 for attempt in $(seq 1 60); do
   state=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc "SELECT pg_is_in_recovery()" 2>/dev/null || true)
