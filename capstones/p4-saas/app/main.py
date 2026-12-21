@@ -308,11 +308,21 @@ def enqueue_job(
 ) -> dict[str, str]:
     if not idempotency_key or len(idempotency_key) > 128:
         raise HTTPException(422, "A bounded Idempotency-Key is required")
+    tenant_id = principal["tenant_id"]
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:tenant,0))"),
+               {"tenant": tenant_id})
+    existing = db.execute(text("""SELECT id,status FROM jobs
+        WHERE tenant_id=:tenant AND job_key=:key"""),
+        {"tenant": tenant_id, "key": idempotency_key}).mappings().first()
+    if existing:
+        return {"job_id": str(existing["id"]), "status": existing["status"]}
+    pending = db.execute(text("""SELECT count(*) FROM jobs
+        WHERE tenant_id=:tenant AND status='queued'"""), {"tenant": tenant_id}).scalar_one()
+    if int(pending) >= MAX_PENDING_JOBS:
+        raise HTTPException(429, "Tenant job queue is full", headers={"Retry-After": "5"})
     row = db.execute(text("""INSERT INTO jobs(tenant_id,job_key,job_type,payload)
-        VALUES (:tenant,:key,'usage',CAST(:payload AS jsonb))
-        ON CONFLICT(tenant_id,job_key) DO UPDATE SET job_key=EXCLUDED.job_key
-        RETURNING id,status"""),
-        {"tenant": principal["tenant_id"], "key": idempotency_key,
+        VALUES (:tenant,:key,'usage',CAST(:payload AS jsonb)) RETURNING id,status"""),
+        {"tenant": tenant_id, "key": idempotency_key,
          "payload": json.dumps(payload.model_dump())}).mappings().one()
     return {"job_id": str(row["id"]), "status": row["status"]}
 
