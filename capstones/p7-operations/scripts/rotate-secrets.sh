@@ -18,7 +18,7 @@ docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/
   exec -T "$active_host" psql -U p4_admin -d p4 -v ON_ERROR_STOP=1 \
   -c "ALTER ROLE p4_app PASSWORD '$new_db';"
 docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
-  up -d --no-deps --force-recreate api
+  up -d --no-deps --force-recreate api worker
 
 api_url="${P4_API_URL:-http://127.0.0.1:8004}"
 old_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
