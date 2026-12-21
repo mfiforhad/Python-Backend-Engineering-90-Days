@@ -24,7 +24,7 @@
 | Runbook | Initial version added; operational drill pending |
 | 10K+ RPS load report | **Not supplied** — must be measured on a suitable generator/service environment |
 | CDN/hot-key request coalescing and production Redis topology | Not implemented |
-| Durable analytics consumer/materialized click totals | Not implemented; click events currently accumulate in Redis Stream |
+| Durable analytics consumer/materialized click totals | Implemented with Redis consumer group, PostgreSQL deduplication and post-commit ACK; CI execution pending |
 
 CI workflow: .github/workflows/p6-acceptance.yml. It provisions PostgreSQL 19 and Redis 8 and runs integration tests. A passing CI result validates only the tested behavior; it does not establish the 10K RPS target.
 
