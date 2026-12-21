@@ -146,8 +146,8 @@ def test_m4_replayed_job_is_idempotent_and_admin_action_is_audited() -> None:
                          json={"metric": "api.calls", "quantity": 7})
     assert queued.status_code == 202
     job_id = UUID(queued.json()["job_id"])
-    assert main.process_job(job_id, UUID(tenant_id)) is True
-    assert main.process_job(job_id, UUID(tenant_id)) is False
+    assert main.run_pending_jobs() == 1
+    assert main.run_pending_jobs() == 0
     with engine.begin() as conn:
         conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"), {"tenant": tenant_id})
         assert conn.execute(text("SELECT count(*) FROM usage_events WHERE event_key=:key"),
