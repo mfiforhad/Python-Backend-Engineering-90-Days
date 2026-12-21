@@ -139,13 +139,26 @@ def require_admin(principal: dict[str, str] = Depends(require_principal)) -> dic
 
 def rate_limit(principal: dict[str, str] = Depends(require_principal)) -> None:
     key = f"p4:rate:{principal['tenant_id']}"
-    script = ("local n=redis.call('INCR',KEYS[1]); "
-              "if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; "
-              "return {n,redis.call('TTL',KEYS[1])}")
-    current, ttl = redis.eval(script, 1, key, RATE_WINDOW)
-    if int(current) > RATE_LIMIT:
+    script = (
+        "local capacity=tonumber(ARGV[1]); local refill=tonumber(ARGV[2]); "
+        "local now=tonumber(ARGV[3]); "
+        "local values=redis.call('HMGET',KEYS[1],'tokens','updated'); "
+        "local tokens=tonumber(values[1]) or capacity; "
+        "local updated=tonumber(values[2]) or now; "
+        "tokens=math.min(capacity,tokens+math.max(0,now-updated)*refill); "
+        "if tokens<1 then "
+        "local retry=math.ceil((1-tokens)/refill); "
+        "redis.call('HSET',KEYS[1],'tokens',tokens,'updated',now); "
+        "redis.call('EXPIRE',KEYS[1],math.ceil(capacity/refill*2)); "
+        "return {0,retry}; end; "
+        "tokens=tokens-1; redis.call('HSET',KEYS[1],'tokens',tokens,'updated',now); "
+        "redis.call('EXPIRE',KEYS[1],math.ceil(capacity/refill*2)); return {1,0}"
+    )
+    allowed, retry_after = redis.eval(script, 1, key, RATE_LIMIT,
+                                      RATE_LIMIT / RATE_WINDOW, time.time())
+    if int(allowed) == 0:
         raise HTTPException(429, "Tenant rate limit exceeded",
-                            headers={"Retry-After": str(max(1, int(ttl)))})
+                            headers={"Retry-After": str(max(1, int(retry_after)))})
 
 
 @app.get("/healthz")
