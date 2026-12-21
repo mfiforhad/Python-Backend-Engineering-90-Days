@@ -208,6 +208,11 @@ def test_m5_red_metrics_endpoint_exposes_route_latency_and_status() -> None:
     assert response.status_code == 200
     assert "p4_http_requests_total" in response.text
     assert "p4_http_request_duration_seconds_bucket" in response.text
+    failure = client.get("/__test/fail")
+    assert failure.status_code == 500
+    metrics_after_failure = client.get("/metrics")
+    assert 'route="/__test/fail"' in metrics_after_failure.text
+    assert 'status="500"' in metrics_after_failure.text
 
 def test_m2_tenant_job_queue_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     _, owner = tenant("tenant-a", "a@example.test")
