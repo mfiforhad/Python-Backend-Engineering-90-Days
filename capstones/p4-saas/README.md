@@ -39,6 +39,6 @@ Set a random JWT_SECRET and keep the local P4_APP_DB_PASSWORD and replication pa
     uv sync
     uv run pytest -q
 
-The stack starts PostgreSQL 19 primary/standby, PgBouncer, Redis, API and the job worker. PostgreSQL, PgBouncer, Redis, and API host ports bind to loopback; internal services share a private Docker network. The API and worker connect through PgBouncer as p4_app. Replica reads use the restricted app role and transaction-local tenant context. ADMIN_DATABASE_URL/P4_ADMIN_PGURI are for disposable test setup and recovery tooling only; do not use local credentials outside this isolated lab.
+The stack starts PostgreSQL 19 primary/standby, PgBouncer, Redis, blue/green API slots, Nginx and the job worker. Use capstones/p7-operations/scripts/deploy-blue-green.sh to switch slots and rollback-blue-green.sh to revert. PostgreSQL, PgBouncer, Redis, and API host ports bind to loopback; internal services share a private Docker network. The API and worker connect through PgBouncer as p4_app. Replica reads use the restricted app role and transaction-local tenant context. ADMIN_DATABASE_URL/P4_ADMIN_PGURI are for disposable test setup and recovery tooling only; do not use local credentials outside this isolated lab.
 
 The acceptance tests require disposable PostgreSQL and Redis. Test files are not execution evidence; record actual output, versions, commit and environment under docs/evidence/P4/. For P7, start this stack before starting the monitoring compose project so the shared network exists.
