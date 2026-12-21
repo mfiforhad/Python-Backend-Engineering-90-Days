@@ -25,6 +25,7 @@ JWT_SECRET = os.getenv("JWT_SECRET", "local-development-secret-change-me-32-byte
 TOKEN_TTL = 900
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_REQUESTS", "30"))
 RATE_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+MAX_PENDING_JOBS = int(os.getenv("P4_MAX_PENDING_JOBS_PER_TENANT", "100"))
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=10, max_overflow=10)
 redis = Redis.from_url(REDIS_URL, decode_responses=True)
 REPLICA_URL = os.getenv("READ_REPLICA_DATABASE_URL")
@@ -260,11 +261,26 @@ def get_project(
 
 @app.get("/api/v1/admin/users")
 def admin_users(
+    email_prefix: str | None = None, limit: int = 50,
     principal: dict[str, str] = Depends(require_admin), _: None = Depends(rate_limit),
     db: Connection = Depends(get_db),
 ) -> list[dict[str, str]]:
-    rows = db.execute(text("SELECT id,email,role FROM users ORDER BY email"))
+    if not 1 <= limit <= 100:
+        raise HTTPException(422, "Limit must be between 1 and 100")
+    rows = db.execute(text("""SELECT id,email,role FROM users
+        WHERE (:prefix IS NULL OR email LIKE :prefix || '%')
+        ORDER BY email LIMIT :limit"""),
+        {"prefix": email_prefix.lower() if email_prefix else None, "limit": limit})
     return [{"id": str(r.id), "email": r.email, "role": r.role} for r in rows]
+
+
+@app.get("/api/v1/usage")
+def usage_summary(
+    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+) -> list[dict[str, str | int]]:
+    rows = db.execute(text("""SELECT metric,sum(quantity)::bigint AS quantity
+        FROM usage_events GROUP BY metric ORDER BY metric"""))
+    return [{"metric": r.metric, "quantity": int(r.quantity)} for r in rows]
 
 def process_job(job_id: UUID, tenant_id: UUID) -> bool:
     """Process a durable job once; the usage event's unique key is the effect guard."""
