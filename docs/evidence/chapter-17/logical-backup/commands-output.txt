@@ -1,0 +1,462 @@
+Chapter 17 logical backup/restore (17-T6) — sanitized command output
+Execution date: 2026-12-21 (UTC container timestamps 00:20–00:22)
+Commit under test: da0e38e5c55a4182e8c971570e356b143fe0123d (clean working tree)
+PostgreSQL: 19.0 (Debian 19.0-2.pgdg13+1)
+Host runtime: Windows, Docker Desktop 29.8.2
+Network: lab19_accept_net 172.30.0.0/24 (no published ports)
+Credentials: passed via env/socket only; redacted here.
+
+=====================================================================
+1. Seed source database `shop` (lab19_logical_src, 172.30.0.2)
+   docker exec lab19_logical_src psql -v ON_ERROR_STOP=1 -U postgres -d shop -f /tmp/seed_shop.sql
+=====================================================================
+BEGIN
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE VIEW
+INSERT 0 5
+INSERT 0 6
+INSERT 0 8
+INSERT 0 13
+COMMIT
+      t      | n
+-------------+----
+ customers   |  5
+ order_items | 13
+ orders      |  8
+ products    |  6
+(4 rows)
+
+ALTER TABLE orders ADD COLUMN total_amount numeric(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD CONSTRAINT orders_total_ck CHECK (total_amount >= 0);
+UPDATE orders o SET total_amount = COALESCE((SELECT sum(i.qty*i.unit_price) FROM order_items i WHERE i.order_id=o.order_id),0);
+ALTER TABLE
+ALTER TABLE
+UPDATE 8
+
+=====================================================================
+2. Source verification (before backup)
+   docker exec lab19_logical_src psql -U postgres -d shop -f /tmp/verify_shop.sql
+   rc=0
+=====================================================================
+Pager usage is off.
+ database |                                                      version
+----------+--------------------------------------------------------------------------------------------------------------------
+ shop     | PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+== tables ==
+ table_name
+-------------
+ customers
+ order_items
+ orders
+ products
+(4 rows)
+
+== views ==
+   table_name
+----------------
+ v_order_totals
+(1 row)
+
+== row counts ==
+      t      | n
+-------------+----
+ customers   |  5
+ order_items | 13
+ orders      |  8
+ products    |  6
+(4 rows)
+
+== constraints ==
+     tbl     |             conname             | contype
+-------------+---------------------------------+---------
+ customers   | customers_created_at_not_null   | n
+ customers   | customers_customer_id_not_null  | n
+ customers   | customers_email_ck              | c
+ customers   | customers_email_key             | u
+ customers   | customers_email_not_null        | n
+ customers   | customers_full_name_not_null    | n
+ customers   | customers_pkey                  | p
+ products    | products_active_not_null        | n
+ products    | products_name_not_null          | n
+ products    | products_pkey                   | p
+ products    | products_price_ck               | c
+ products    | products_product_id_not_null    | n
+ products    | products_sku_key                | u
+ products    | products_sku_not_null           | n
+ products    | products_unit_price_not_null    | n
+ orders      | orders_created_at_not_null      | n
+ orders      | orders_customer_id_fkey         | f
+ orders      | orders_customer_id_not_null     | n
+ orders      | orders_order_id_not_null        | n
+ orders      | orders_pkey                     | p
+ orders      | orders_status_ck                | c
+ orders      | orders_status_not_null          | n
+ orders      | orders_total_amount_not_null    | n
+ orders      | orders_total_ck                 | c
+ order_items | order_items_order_id_fkey       | f
+ order_items | order_items_order_id_not_null   | n
+ order_items | order_items_pkey                | p
+ order_items | order_items_price_ck            | c
+ order_items | order_items_product_id_fkey     | f
+ order_items | order_items_product_id_not_null | n
+ order_items | order_items_qty_ck              | c
+ order_items | order_items_qty_not_null        | n
+ order_items | order_items_unit_price_not_null | n
+(33 rows)
+
+== indexes ==
+  tablename  |        indexname
+-------------+-------------------------
+ customers   | customers_email_key
+ customers   | customers_pkey
+ order_items | idx_order_items_product
+ order_items | order_items_pkey
+ orders      | idx_orders_customer
+ orders      | idx_orders_status
+ orders      | orders_pkey
+ products    | products_pkey
+ products    | products_sku_key
+(9 rows)
+
+== invariants (all expected 0 unless noted) ==
+ orders_without_items
+----------------------
+                    0
+(1 row)
+
+ total_amount_mismatches
+-------------------------
+                       0
+(1 row)
+
+ nonpositive_price_products
+----------------------------
+                          0
+(1 row)
+
+ orphan_order_items
+--------------------
+                  0
+(1 row)
+
+ invalid_order_status
+----------------------
+                    0
+(1 row)
+
+== business aggregates ==
+ paid_orders | paid_revenue
+-------------+--------------
+           3 |       118.23
+(1 row)
+
+ customers_with_orders
+-----------------------
+                     5
+(1 row)
+
+== identity sequence state ==
+       sequencename        | last_value
+---------------------------+------------
+ customers_customer_id_seq |          5
+ orders_order_id_seq       |          8
+ products_product_id_seq   |          6
+(3 rows)
+
+== extensions ==
+ extname | extversion
+---------+------------
+ plpgsql | 1.0
+(1 row)
+
+=====================================================================
+3. Backup identity
+   source container lab19_logical_src (172.30.0.2)
+   source database  shop, sysid 7721545540874211371, size 8087 kB
+   dump file /backups/logical-backup.dump (volume lab19_logical_backups)
+=====================================================================
+pg_dump (PostgreSQL) 19.0 (Debian 19.0-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+pg_dump_rc=0
+duration_ms=476
+-rw-r--r-- 1 root root 10681 Dec 21 00:21 /backups/logical-backup.dump
+
+Exact pg_dump invocation (inside container):
+  pg_dump --format=custom --no-owner --no-acl \
+    --dbname="host=/var/run/postgresql user=postgres dbname=shop" \
+    --file=/backups/logical-backup.dump
+
+=====================================================================
+4. pg_restore --list
+   docker exec lab19_logical_src pg_restore --list /backups/logical-backup.dump
+   rc=0
+=====================================================================
+;
+; Archive created at 2026-12-21 00:21:29 UTC
+;     dbname: shop
+;     TOC Entries: 31
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 19.0 (Debian 19.0-2.pgdg13+1)
+;     Dumped by pg_dump version: 19.0 (Debian 19.0-2.pgdg13+1)
+;
+;
+; Selected TOC Entries:
+;
+226; 1259 16386 TABLE public customers postgres
+225; 1259 16385 SEQUENCE public customers_customer_id_seq postgres
+231; 1259 16437 TABLE public order_items postgres
+230; 1259 16419 TABLE public orders postgres
+229; 1259 16418 SEQUENCE public orders_order_id_seq postgres
+228; 1259 16402 TABLE public products postgres
+227; 1259 16401 SEQUENCE public products_product_id_seq postgres
+232; 1259 16461 VIEW public v_order_totals postgres
+3510; 0 16386 TABLE DATA public customers postgres
+3515; 0 16437 TABLE DATA public order_items postgres
+3514; 0 16419 TABLE DATA public orders postgres
+3512; 0 16402 TABLE DATA public products postgres
+3522; 0 0 SEQUENCE SET public customers_customer_id_seq postgres
+3523; 0 0 SEQUENCE SET public orders_order_id_seq postgres
+3524; 0 0 SEQUENCE SET public products_product_id_seq postgres
+3338; 2606 16400 CONSTRAINT public customers customers_email_key postgres
+3340; 2606 16398 CONSTRAINT public customers customers_pkey postgres
+3351; 2606 16447 CONSTRAINT public order_items order_items_pkey postgres
+3348; 2606 16431 CONSTRAINT public orders orders_pkey postgres
+3342; 2606 16415 CONSTRAINT public products products_pkey postgres
+3344; 2606 16417 CONSTRAINT public products products_sku_key postgres
+3349; 1259 16460 INDEX public idx_order_items_product postgres
+3345; 1259 16458 INDEX public idx_orders_customer postgres
+3346; 1259 16459 INDEX public idx_orders_status postgres
+3353; 2606 16448 FK CONSTRAINT public order_items order_items_order_id_fkey postgres
+3354; 2606 16453 FK CONSTRAINT public order_items order_items_product_id_fkey postgres
+3352; 2606 16432 FK CONSTRAINT public orders orders_customer_id_fkey postgres
+
+=====================================================================
+5. Restore into a fresh cluster/database
+   restore container lab19_logical_restore (172.30.0.3)
+   restore database restore_verification, sysid 7721545924293423147, size 8167 kB
+=====================================================================
+docker run -d --name lab19_logical_restore --network lab19_accept_net \
+  -e POSTGRES_PASSWORD=<redacted> -e POSTGRES_DB=postgres \
+  -v lab19_logical_restore_data:/var/lib/postgresql \
+  -v lab19_logical_backups:/backups postgres:19
+docker exec lab19_logical_restore psql -U postgres -d postgres -c "CREATE DATABASE restore_verification;"
+CREATE DATABASE
+
+Exact pg_restore invocation (inside container):
+  pg_restore --exit-on-error --no-owner --no-acl \
+    --dbname="host=/var/run/postgresql user=postgres dbname=restore_verification" \
+    /backups/logical-backup.dump
+
+pg_restore_rc=0
+duration_ms=611
+
+=====================================================================
+6. Restore verification
+   docker exec lab19_logical_restore psql -U postgres -d restore_verification -f /tmp/verify_shop.sql
+   rc=0
+=====================================================================
+Pager usage is off.
+       database       |                                                      version
+----------------------+--------------------------------------------------------------------------------------------------------------------
+ restore_verification | PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+== tables ==
+ table_name
+-------------
+ customers
+ order_items
+ orders
+ products
+(4 rows)
+
+== views ==
+   table_name
+----------------
+ v_order_totals
+(1 row)
+
+== row counts ==
+      t      | n
+-------------+----
+ customers   |  5
+ order_items | 13
+ orders      |  8
+ products    |  6
+(4 rows)
+
+== constraints ==
+     tbl     |             conname             | contype
+-------------+---------------------------------+---------
+ customers   | customers_created_at_not_null   | n
+ customers   | customers_customer_id_not_null  | n
+ customers   | customers_email_ck              | c
+ customers   | customers_email_key             | u
+ customers   | customers_email_not_null        | n
+ customers   | customers_full_name_not_null    | n
+ customers   | customers_pkey                  | p
+ order_items | order_items_order_id_fkey       | f
+ order_items | order_items_order_id_not_null   | n
+ order_items | order_items_pkey                | p
+ order_items | order_items_price_ck            | c
+ order_items | order_items_product_id_fkey     | f
+ order_items | order_items_product_id_not_null | n
+ order_items | order_items_qty_ck              | c
+ order_items | order_items_qty_not_null        | n
+ order_items | order_items_unit_price_not_null | n
+ orders      | orders_created_at_not_null      | n
+ orders      | orders_customer_id_fkey         | f
+ orders      | orders_customer_id_not_null     | n
+ orders      | orders_order_id_not_null        | n
+ orders      | orders_pkey                     | p
+ orders      | orders_status_ck                | c
+ orders      | orders_status_not_null          | n
+ orders      | orders_total_amount_not_null    | n
+ orders      | orders_total_ck                 | c
+ products    | products_active_not_null        | n
+ products    | products_name_not_null          | n
+ products    | products_pkey                   | p
+ products    | products_price_ck               | c
+ products    | products_product_id_not_null    | n
+ products    | products_sku_key                | u
+ products    | products_sku_not_null           | n
+ products    | products_unit_price_not_null    | n
+(33 rows)
+
+== indexes ==
+  tablename  |        indexname
+-------------+-------------------------
+ customers   | customers_email_key
+ customers   | customers_pkey
+ order_items | idx_order_items_product
+ order_items | order_items_pkey
+ orders      | idx_orders_customer
+ orders      | idx_orders_status
+ orders      | orders_pkey
+ products    | products_pkey
+ products    | products_sku_key
+(9 rows)
+
+== invariants (all expected 0 unless noted) ==
+ orders_without_items
+----------------------
+                    0
+(1 row)
+
+ total_amount_mismatches
+-------------------------
+                       0
+(1 row)
+
+ nonpositive_price_products
+----------------------------
+                          0
+(1 row)
+
+ orphan_order_items
+--------------------
+                  0
+(1 row)
+
+ invalid_order_status
+----------------------
+                    0
+(1 row)
+
+== business aggregates ==
+ paid_orders | paid_revenue
+-------------+--------------
+           3 |       118.23
+(1 row)
+
+ customers_with_orders
+-----------------------
+                     5
+(1 row)
+
+== identity sequence state ==
+       sequencename        | last_value
+---------------------------+------------
+ customers_customer_id_seq |          5
+ orders_order_id_seq       |          8
+ products_product_id_seq   |          6
+(3 rows)
+
+== extensions ==
+ extname | extversion
+---------+------------
+ plpgsql | 1.0
+(1 row)
+
+=====================================================================
+7. Normalized schema-set comparison (raw order differs only by OID ordering)
+=====================================================================
+source constraint rows: 34  restore: 34
+CONSTRAINT_SETS_IDENTICAL
+INDEX_SETS_IDENTICAL
+
+=====================================================================
+8. Deterministic row-data digest on a pristine second restore
+   Fresh database restore_digest, restored with the same archive, rc=0.
+=====================================================================
+restore_digest_rc=0
+=== source digests ===
+customers|cf8ec56e707993919831e3b5e0f67b86
+order_items|15da42cdf01d68324b637102237c2d0c
+orders|a90d8ab1447e928896a9c4a1946b8239
+products|883680c881a671f096461de87a033e64
+=== restore_digest digests ===
+customers|cf8ec56e707993919831e3b5e0f67b86
+order_items|15da42cdf01d68324b637102237c2d0c
+orders|a90d8ab1447e928896a9c4a1946b8239
+products|883680c881a671f096461de87a033e64
+DROP DATABASE
+
+=====================================================================
+9. Sequence usability + representative write/read on restored DB
+   (restore_verification; rc=0)
+=====================================================================
+ customer_id
+-------------
+           6
+(1 row)
+
+INSERT 0 1
+ order_id
+----------
+        9
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+ order_id | customer_id | status  | item_lines | order_total
+----------+-------------+---------+------------+-------------
+        9 |           6 | pending |          1 |        9.99
+(1 row)
+
+       email       | order_id
+-------------------+----------
+ frank@example.com |        9
+(1 row)
+
+=====================================================================
+10. Ownership, roles, database-level metadata
+=====================================================================
+source object owners:       customers|postgres, order_items|postgres, orders|postgres, products|postgres
+restore object owners:      customers|postgres, order_items|postgres, orders|postgres, products|postgres
+source database locale:     shop|en_US.utf8|en_US.utf8|UTF8
+restore database locale:    restore_verification|en_US.utf8|en_US.utf8|UTF8
+source non-system roles:    postgres (only)
+restore non-system roles:   postgres (only)
+extensions:                 plpgsql 1.0 (built-in only)

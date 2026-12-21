@@ -123,7 +123,7 @@ Use the `task-api` project from Chapters 05–15. The database is PostgreSQL 19 
 
 Environment during authoring: Windows, Python 3.13.7, uv 0.12.7, Docker 29.8.2 installed but **not running**. No replica, PgBouncer, partitioning, or failover was executed here, so those steps are labeled **NOT YET RUN**. The pool math and code are written against SQLAlchemy 2.x and PostgreSQL 19.
 
-> **Execution status (2026-12-21):** PostgreSQL 19.0 streaming replication, synchronous-commit behavior, fencing/promotion to timeline 2, and old-primary rejoin were executed. The rejoin command reported `pg_rewind: no rewind required`, so actual divergent-history reconciliation is **not verified**. PgBouncer, partitioning, and sharding/CQRS exercises were not run. Evidence and corrections: `docs/evidence/chapter-16/replication-report.md` and `docs/evidence/chapter-17/disaster-recovery-report.md`.
+> **Execution status (2026-12-21):** PostgreSQL 19.0 streaming replication, synchronous-commit behavior, fencing/promotion to timeline 2, and old-primary rejoin were executed. In that drill the rejoin command reported `pg_rewind: no rewind required`, so divergent-history reconciliation was not exercised there; a separate controlled divergent-history drill (17-T7) verified it (`docs/evidence/chapter-17/rewind-divergence/report.md`). PgBouncer, partitioning, and sharding/CQRS exercises were not run. Evidence and corrections: `docs/evidence/chapter-16/replication-report.md` and `docs/evidence/chapter-17/disaster-recovery-report.md`.
 
 ```bash
 # RUN IN: Any shell
@@ -140,7 +140,7 @@ docker compose up -d db redis
 uv run alembic upgrade head
 ```
 
-**EXECUTED (2026-12-21)** for streaming replication, synchronous commit, fencing, and promotion (PostgreSQL 19.0). Old-primary rejoin was verified, but divergent-history `pg_rewind` reconciliation was not demonstrated. PgBouncer, partitioning, and sharding/CQRS exercises were not run. Every PostgreSQL command below assumes a running server; do not paste them into a production console without reading them first.
+**EXECUTED (2026-12-21)** for streaming replication, synchronous commit, fencing, and promotion (PostgreSQL 19.0). Old-primary rejoin after fencing was verified in the first drill (`no rewind required`); the separate controlled divergent-history drill 17-T7 verified `pg_rewind` reconciliation. PgBouncer, partitioning, and sharding/CQRS exercises were not run. Every PostgreSQL command below assumes a running server; do not paste them into a production console without reading them first.
 
 ---
 

@@ -3,10 +3,11 @@
 This directory holds sanitized, reproducible evidence for the runtime labs and
 the capstone acceptance audit for PR #2.
 
-- **Course repo HEAD at start of execution:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
-- **Evidence-bearing commit:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (contains the committed reports and lesson corrections; not the execution baseline).
+- **Course repo HEAD at start of execution (first pass):** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
+- **Evidence-bearing commit (first pass):** `da0e38e5c55a4182e8c971570e356b143fe0123d` (contains the committed reports and lesson corrections; not the execution baseline).
+- **Extended pass (17-T6, 17-T7) commit under test:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (clean working tree).
 - **Branch:** `docs/topic-based-curriculum-structure`
-- **Date:** 2026-12-21 (lab timestamps UTC 2026-12-20)
+- **Date:** 2026-12-21 (lab timestamps UTC 2026-12-20–21)
 - **Runtime:** local Docker Desktop (PostgreSQL 19.0, Redis 7, Locust 2.48.0, k6 v2.4.0)
 
 ## What was actually executed
@@ -22,15 +23,16 @@ the capstone acceptance audit for PR #2.
 | Ch.17 physical backup + verify | Done | [chapter-17/disaster-recovery-report.md](chapter-17/disaster-recovery-report.md) |
 | Ch.17 WAL archiving + failure injection | Done | [chapter-17/disaster-recovery-report.md](chapter-17/disaster-recovery-report.md) |
 | Ch.17 PITR (named point + timestamp) | Done | [chapter-17/disaster-recovery-report.md](chapter-17/disaster-recovery-report.md) |
-| Ch.17 pg_rewind rejoin | Partial: rejoin verified; divergence reconciliation not demonstrated (`no rewind required`) | [chapter-17/disaster-recovery-report.md](chapter-17/disaster-recovery-report.md) |
+| Ch.17 pg_rewind rejoin after fencing (17-T5) | Partial for that run: rejoin verified; divergence reconciliation not demonstrated (`no rewind required`) | [chapter-17/disaster-recovery-report.md](chapter-17/disaster-recovery-report.md) |
+| Ch.17 logical backup + restore (17-T6) | Done (PASS) | [chapter-17/logical-backup/report.md](chapter-17/logical-backup/report.md) |
+| Ch.17 genuine divergent-history pg_rewind + rejoin (17-T7) | Done (PASS) | [chapter-17/rewind-divergence/report.md](chapter-17/rewind-divergence/report.md) |
 | Ch.18 domain-event dataclass example | Done | [chapter-18/verify_domain_events.py](chapter-18/verify_domain_events.py) |
 | P4/P5/P6/P7 capstone acceptance | Not supplied (specs only) | [P4/audit.md](P4/audit.md) … [P7/audit.md](P7/audit.md) |
 
 ## What was NOT executed (and why)
 
-- Controlled divergent-history `pg_rewind` reconciliation: not run; the executed rejoin reported `no rewind required` because the old primary had no divergent writes.
-
-- PostgreSQL **logical** `pg_dump`/`pg_restore` lab: not run in this pass.
+- Off-site/encrypted/object-locked backup (Ch.17 backup-hardening lab): not run;
+  no cloud object storage or HSM/KMS target was available.
 - PgBouncer, partitioning, sharding, CQRS read-model labs (Ch.16 exercises):
   not run in this pass.
 - P4/P5/P6/P7 capstones: the repository contains specifications and teaching

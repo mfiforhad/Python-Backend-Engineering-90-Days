@@ -1,0 +1,89 @@
+# Runtime acceptance validation record — 2026-12-21
+
+Commit under test: da0e38e5c55a4182e8c971570e356b143fe0123d (clean baseline;
+evidence/docs updates applied on top for this record).
+Host: Windows, Python 3.13.7, uv 0.12.7, Docker Desktop 29.8.2.
+PostgreSQL lab server: PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1).
+Credentials are redacted. Fresh uniquely named databases were used for each
+suite so existing databases were not dropped or overwritten.
+
+## Documentation validation
+
+$ python scripts/validate_docs.py
+Documentation validation passed: 235 Markdown files; revision TSV IDs unique.
+rc=0
+
+$ git diff --check
+rc=0 (no whitespace errors)
+
+## PostgreSQL 19 lab tests (task-api-db-1, PostgreSQL 19.0)
+
+$ DATABASE_URL=postgresql://app:<redacted>@127.0.0.1:5433/ci_checkout_accept \
+  uv run --with pytest --with "psycopg[binary]" python -m pytest -q \
+  tests/test_ecommerce_checkout.py
+.......                                                                  [100%]
+7 passed in 4.70s
+rc=0
+
+$ DATABASE_URL=postgresql://app:<redacted>@127.0.0.1:5433/ci_mfa_accept \
+  uv run --with pytest --with "psycopg[binary]" python -m pytest -q \
+  tests/test_mfa_atomicity.py
+.....                                                                    [100%]
+5 passed in 1.91s
+rc=0
+
+## sqlalchemy-lab (working directory sqlalchemy-lab)
+
+$ DATABASE_URL=postgresql+psycopg://app:<redacted>@127.0.0.1:5433/ci_sqla_accept
+$ uv sync --locked
+Resolved 30 packages in 58ms
+Checked 29 packages in 305ms
+
+$ uv run ruff check .
+All checks passed!
+rc=0
+
+$ uv run ruff format --check .
+27 files already formatted
+rc=0
+
+$ uv run mypy app
+Success: no issues found in 18 source files
+rc=0
+
+$ uv run alembic upgrade head
+Running upgrade -> 0b293180dcaf -> 1586ffbcff99 -> 40fbcc91d2de -> 2f4c78e13aeb
+rc=0
+
+$ uv run alembic check
+No new upgrade operations detected.
+rc=0
+
+$ uv run alembic downgrade base
+Running downgrade 40fbcc91d2de -> 1586ffbcff99 -> 0b293180dcaf -> (
+rc=0
+
+$ uv run alembic upgrade head
+Running upgrade -> ... -> 2f4c78e13aeb
+rc=0
+
+$ uv run python -m app.seed
+Seeded 3 users, 5 tasks, 4 comments.
+rc=0
+
+$ uv run pytest -q
+..                                                                       [100%]
+2 passed in 0.48s
+rc=0
+
+$ uv run python -m app.main
+All demos completed successfully!
+rc=0
+
+## Notes
+
+- Remote GitHub Actions results are tracked separately after push; these are
+  local CI-equivalent checks and do not replace inspecting the remote workflows.
+- The dedicated Chapter 17 PostgreSQL 19 runtime evidence is in:
+  docs/evidence/chapter-17/logical-backup/report.md
+  docs/evidence/chapter-17/rewind-divergence/report.md
