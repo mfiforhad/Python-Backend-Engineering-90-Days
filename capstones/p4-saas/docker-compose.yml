@@ -23,11 +23,11 @@ services:
     command: >-
       set -euo pipefail;
       until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
-      if [ ! -s "$PGDATA/PG_VERSION" ]; then
+      if [ ! -s "$$PGDATA/PG_VERSION" ]; then
         export PGPASSWORD=p4_replica_local_only;
-        pg_basebackup --dbname="host=postgres user=p4_replicator application_name=p4_replica" -D "$PGDATA" -Fp -Xs -P -R -S p4_replica;
+        pg_basebackup --dbname="host=postgres user=p4_replicator application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
       fi;
-      exec postgres -D "$PGDATA" -c hot_standby=on
+      exec postgres -D "$$PGDATA" -c hot_standby=on
     environment:
       PGDATA: /var/lib/postgresql/19/docker
     ports: ["127.0.0.1:5440:5432"]
@@ -102,6 +102,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      pgbouncer:
+        condition: service_started
 
 volumes:
   p4_pgdata:
