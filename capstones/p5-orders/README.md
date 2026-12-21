@@ -17,7 +17,7 @@ M1 typed event contracts; M2 atomic order/outbox plus relay; M3 idempotent charg
 
 ## Not yet implemented / verified
 
-The first implementation slice does not yet include a continuously running RabbitMQ consumer topology, a durable DLQ/replay operator, cross-service OpenTelemetry traces, M6 consumer-kill incident drill, or measured consumer throughput. Those are not claimed complete. The current test relay uses a deterministic publisher callback for the outbox recovery invariant; RabbitMQ publisher confirms are implemented but require a live broker drill.
+Cross-service OpenTelemetry traces, a measured consumer-kill incident drill, and measured consumer throughput are not yet supplied. The M1–M4 tests use deterministic database-level event processing; the live RabbitMQ worker topology and DLQ/replay tool are implemented but still require broker integration and failure-drill verification.
 
 ## Run locally
 
@@ -25,5 +25,9 @@ The first implementation slice does not yet include a continuously running Rabbi
     uv sync
     uv run pytest -q
     uv run uvicorn app.main:app --host 127.0.0.1 --port 8005
+    uv run python -m app.workers relay
+    uv run python -m app.workers payments
+    uv run python -m app.workers inventory
+    uv run python -m app.workers orders
 
 The database init script creates three independent databases and least-privilege application roles. Keep all local credentials confined to the disposable compose environment.
