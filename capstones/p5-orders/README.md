@@ -17,7 +17,7 @@ M1 typed event contracts; M2 atomic order/outbox plus relay; M3 idempotent charg
 
 ## Not yet implemented / verified
 
-Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. The M1–M4 tests use deterministic database-level event processing; the live RabbitMQ worker topology and DLQ/replay tool are implemented but still require broker integration and failure-drill verification.
+Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. M1–M4 tests exercise database-level service functions. RabbitMQ publisher, poison-message DLQ isolation, corrected replay and trace-header tests now exercise the live broker in CI; a complete worker-driven cross-service saga and consumer-kill drill remain pending.
 
 ## Run locally
 
