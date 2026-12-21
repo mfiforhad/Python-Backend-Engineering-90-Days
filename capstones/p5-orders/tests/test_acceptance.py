@@ -105,13 +105,15 @@ def test_m5_rabbitmq_persistent_event_delivery() -> None:
     channel.queue_bind(queue=queue, exchange="p5.events", routing_key="OrderCreated")
     payload = {"event_id": str(uuid4()), "event_type": "OrderCreated",
                "order_id": str(uuid4()), "customer_id": str(uuid4()),
-               "amount_cents": 1999, "sku": "SKU-1", "quantity": 1}
+               "amount_cents": 1999, "sku": "SKU-1", "quantity": 1,
+               "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}
     try:
         core.rabbit_publish("OrderCreated", payload)
         method, properties, body = channel.basic_get(queue=queue, auto_ack=False)
         assert method is not None
         assert properties is not None
         assert properties.delivery_mode == 2
+        assert properties.headers["traceparent"] == payload["traceparent"]
         assert json.loads(body) == payload
         channel.basic_ack(method.delivery_tag)
     finally:
