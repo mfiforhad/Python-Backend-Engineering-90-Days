@@ -42,6 +42,23 @@ services:
       interval: 3s
       timeout: 3s
       retries: 60
+  pgbouncer:
+    image: edoburu/pgbouncer:1.24.1
+    environment:
+      DB_HOST: ${P4_ACTIVE_DB_HOST:-postgres}
+      DB_PORT: 5432
+      DB_USER: p4_app
+      DB_PASSWORD: ${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}
+      DB_NAME: p4
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 20
+      AUTH_TYPE: scram-sha-256
+    ports: ["127.0.0.1:6439:5432"]
+    networks: [p4-observe]
+    depends_on:
+      postgres:
+        condition: service_healthy
   redis:
     image: redis:8
     ports: ["127.0.0.1:6389:6379"]
@@ -55,7 +72,7 @@ services:
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@${P4_ACTIVE_DB_HOST:-postgres}:5432/p4
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@pgbouncer:5432/p4
       READ_REPLICA_DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@replica:5432/p4
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the API}
@@ -71,12 +88,14 @@ services:
         condition: service_healthy
       replica:
         condition: service_healthy
+      pgbouncer:
+        condition: service_started
 
   worker:
     build: .
     command: ["uv", "run", "--no-sync", "python", "-m", "app.worker"]
     environment:
-      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@${P4_ACTIVE_DB_HOST:-postgres}:5432/p4
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@pgbouncer:5432/p4
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the worker}
     networks: [p4-observe]
