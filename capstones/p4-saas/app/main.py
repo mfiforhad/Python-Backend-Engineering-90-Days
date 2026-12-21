@@ -79,6 +79,12 @@ async def observe_http(request: Request, call_next: Any) -> Response:
     return response
 
 
+if os.getenv("P4_ENABLE_FAILURE_INJECTION", "false").lower() == "true":
+    @app.get("/__test/fail")
+    def injected_failure() -> None:
+        raise HTTPException(500, "intentional P4 observability failure injection")
+
+
 @app.get("/metrics")
 def metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
