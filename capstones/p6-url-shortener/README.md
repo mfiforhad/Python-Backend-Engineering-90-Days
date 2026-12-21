@@ -16,7 +16,7 @@ Implementation workspace for the P6 brief in book/20-capstone-projects/05-projec
 
 ## Acceptance status
 
-This is an implementation slice, not a P6 pass. A 10K+ RPS run has not been executed. CDN, edge request coalescing and Redis cluster topology remain outstanding. The analytics consumer is implemented. Regression tests cover negative-cache invalidation, expiry and mixed DNS answers; expanded CI execution is pending. A 10K+ RPS run has not been executed. The target must not be reduced to accommodate a weak generator.
+The P6 GitHub Actions workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`: Compose validation, API image build, lint and integration tests all passed. This is not a P6 performance pass. A 10K+ RPS run has not been executed. Local Nginx edge request coalescing is implemented but runtime verification is pending; a managed CDN and production Redis Cluster topology remain outstanding. The analytics consumer is implemented. The target must not be reduced to accommodate a weak generator.
 
 ## Run locally
 
