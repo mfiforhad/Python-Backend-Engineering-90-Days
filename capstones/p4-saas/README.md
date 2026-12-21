@@ -13,7 +13,8 @@ Runnable implementation workspace for the P4 acceptance contract in book/project
 - Bounded per-tenant durable usage-job queue, idempotent handler, usage summary endpoint, and worker.
 - Tenant-prefixed project cache, 15-second read-your-writes window, 2-second replica staleness budget, and primary fallback.
 - Prometheus RED metrics with bounded tenant labels.
-- PostgreSQL 19 primary/streaming standby, PgBouncer transaction pooling, Redis, API and worker Compose services.
+- PostgreSQL 19 primary/streaming standby initialized with data checksums and WAL archiving, PgBouncer transaction pooling, Redis, blue/green API slots behind Nginx, and a durable job worker.
+- P7 scripts provide physical PITR, failover/rejoin and blue-green rollout/rollback drills; none is considered passed until executed with measured evidence.
 
 ## Acceptance status
 
