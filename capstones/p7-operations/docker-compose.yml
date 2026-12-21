@@ -7,12 +7,11 @@ services:
       - --web.enable-lifecycle
     ports:
       - "127.0.0.1:9095:9090"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - p7_prometheus:/prometheus
+    networks: [p4-observe]
   grafana:
     image: grafana/grafana:11.5.2
     ports:
@@ -25,3 +24,8 @@ services:
 volumes:
   p7_prometheus:
   p7_grafana:
+
+networks:
+  p4-observe:
+    external: true
+    name: p4-observe-net
