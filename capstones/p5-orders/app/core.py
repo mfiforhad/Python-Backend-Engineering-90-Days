@@ -1,0 +1,154 @@
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Callable
+from typing import Any
+from uuid import UUID, uuid4
+
+import pika
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
+
+ORDERS_URL = os.getenv("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@localhost:5455/p5_orders")
+PAYMENTS_URL = os.getenv("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
+INVENTORY_URL = os.getenv("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
+RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://p5:p5_local_only@localhost:5673/%2F")
+orders_engine = create_engine(ORDERS_URL, pool_pre_ping=True)
+payments_engine = create_engine(PAYMENTS_URL, pool_pre_ping=True)
+inventory_engine = create_engine(INVENTORY_URL, pool_pre_ping=True)
+
+
+def create_order(customer_id: UUID, amount_cents: int, sku: str, quantity: int, key: str) -> UUID:
+    order_id, event_id = uuid4(), uuid4()
+    payload = {"event_id": str(event_id), "event_type": "OrderCreated", "order_id": str(order_id),
+               "customer_id": str(customer_id), "amount_cents": amount_cents,
+               "sku": sku, "quantity": quantity}
+    with orders_engine.begin() as conn:
+        existing = conn.execute(text("SELECT id FROM orders WHERE idempotency_key=:key"), {"key": key}).scalar_one_or_none()
+        if existing:
+            return existing
+        conn.execute(text("""INSERT INTO orders(id,customer_id,total_cents,idempotency_key)
+            VALUES (:id,:customer,:amount,:key)"""),
+            {"id": order_id, "customer": customer_id, "amount": amount_cents, "key": key})
+        conn.execute(text("""INSERT INTO outbox(event_id,topic,payload)
+            VALUES (:event,'OrderCreated',CAST(:payload AS jsonb))"""),
+            {"event": event_id, "payload": json.dumps(payload)})
+    return order_id
+
+
+def relay_once(engine: Engine, publish: Callable[[str, dict[str, Any]], None], batch_size: int = 50) -> int:
+    sent = 0
+    # Keep the row locked through broker confirmation and DB update. A crash after broker ACK
+    # but before commit can duplicate; the stable event_id and consumer inbox make that safe.
+    with engine.begin() as conn:
+        rows = conn.execute(text("""SELECT event_id,topic,payload FROM outbox
+            WHERE published_at IS NULL ORDER BY created_at
+            FOR UPDATE SKIP LOCKED LIMIT :limit"""), {"limit": batch_size}).mappings().all()
+        for row in rows:
+            payload = row["payload"] if isinstance(row["payload"], dict) else json.loads(row["payload"])
+            publish(row["topic"], payload)
+            conn.execute(text("""UPDATE outbox SET published_at=now(),attempts=attempts+1
+                WHERE event_id=:id"""), {"id": row["event_id"]})
+            sent += 1
+    return sent
+
+
+def rabbit_publish(topic: str, payload: dict[str, Any]) -> None:
+    params = pika.URLParameters(RABBITMQ_URL)
+    connection = pika.BlockingConnection(params)
+    try:
+        channel = connection.channel()
+        channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
+        channel.confirm_delivery()
+        channel.basic_publish(exchange="p5.events", routing_key=topic, body=json.dumps(payload),
+                              properties=pika.BasicProperties(delivery_mode=2,
+                                  content_type="application/json", message_id=payload["event_id"]))
+    finally:
+        connection.close()
+
+
+def _claim_event(conn: Any, consumer: str, event_id: UUID) -> bool:
+    result = conn.execute(text("""INSERT INTO processed_events(consumer,event_id)
+        VALUES (:consumer,:event) ON CONFLICT DO NOTHING RETURNING event_id"""),
+        {"consumer": consumer, "event": event_id})
+    return result.first() is not None
+
+
+def charge_payment(event: dict[str, Any]) -> dict[str, Any]:
+    order_id, event_id = UUID(event["order_id"]), UUID(event["event_id"])
+    amount = int(event["amount_cents"])
+    with payments_engine.begin() as conn:
+        if not _claim_event(conn, "payments.order-created", event_id):
+            row = conn.execute(text("SELECT status FROM payments WHERE order_id=:order"), {"order": order_id}).scalar_one()
+            return {"event_type": "PaymentSucceeded", "event_id": str(uuid4()),
+                    "order_id": str(order_id), "amount_cents": amount, "duplicate": True}
+        conn.execute(text("""INSERT INTO payments(order_id,amount_cents,status)
+            VALUES (:order,:amount,'charged') ON CONFLICT(order_id) DO NOTHING"""),
+            {"order": order_id, "amount": amount})
+    return {"event_type": "PaymentSucceeded", "event_id": str(uuid4()),
+            "order_id": str(order_id), "amount_cents": amount}
+
+
+def reserve_stock(event: dict[str, Any]) -> dict[str, Any]:
+    order_id, event_id = UUID(event["order_id"]), UUID(event["event_id"])
+    sku, quantity = str(event["sku"]), int(event["quantity"])
+    with inventory_engine.begin() as conn:
+        if not _claim_event(conn, "inventory.payment-succeeded", event_id):
+            row = conn.execute(text("SELECT status FROM reservations WHERE order_id=:order"), {"order": order_id}).scalar_one()
+            event_type = "StockReserved" if row == "reserved" else "OutOfStock"
+            return {"event_type": event_type, "event_id": str(uuid4()), "order_id": str(order_id),
+                    "sku": sku, "quantity": quantity, "duplicate": True}
+        changed = conn.execute(text("""UPDATE stock SET available=available-:qty
+            WHERE sku=:sku AND available>=:qty RETURNING available"""),
+            {"sku": sku, "qty": quantity}).first()
+        state = "reserved" if changed else "out_of_stock"
+        conn.execute(text("""INSERT INTO reservations(order_id,sku,quantity,status)
+            VALUES (:order,:sku,:qty,:status) ON CONFLICT(order_id) DO NOTHING"""),
+            {"order": order_id, "sku": sku, "qty": quantity, "status": state})
+    return {"event_type": "StockReserved" if changed else "OutOfStock",
+            "event_id": str(uuid4()), "order_id": str(order_id), "sku": sku, "quantity": quantity}
+
+
+def refund_payment(event: dict[str, Any]) -> dict[str, Any]:
+    order_id, event_id = UUID(event["order_id"]), UUID(event["event_id"])
+    amount = int(event["amount_cents"])
+    with payments_engine.begin() as conn:
+        if not _claim_event(conn, "payments.refund-requested", event_id):
+            return {"event_type": "Refunded", "event_id": str(uuid4()), "order_id": str(order_id),
+                    "amount_cents": amount, "duplicate": True}
+        conn.execute(text("""INSERT INTO refunds(order_id,amount_cents)
+            VALUES (:order,:amount) ON CONFLICT(order_id) DO NOTHING"""),
+            {"order": order_id, "amount": amount})
+        conn.execute(text("UPDATE payments SET status='refunded' WHERE order_id=:order"), {"order": order_id})
+    return {"event_type": "Refunded", "event_id": str(uuid4()), "order_id": str(order_id),
+            "amount_cents": amount}
+
+
+def apply_saga_result(event: dict[str, Any]) -> None:
+    order_id = UUID(event["order_id"])
+    event_type = event["event_type"]
+    with orders_engine.begin() as conn:
+        if event_type == "PaymentSucceeded":
+            conn.execute(text("UPDATE orders SET status='paid',updated_at=now() WHERE id=:id AND status='pending'"),
+                         {"id": order_id})
+        elif event_type == "StockReserved":
+            conn.execute(text("UPDATE orders SET status='confirmed',updated_at=now() WHERE id=:id AND status='paid'"),
+                         {"id": order_id})
+        elif event_type == "OutOfStock":
+            order = conn.execute(text("SELECT total_cents FROM orders WHERE id=:id FOR UPDATE"),
+                                 {"id": order_id}).mappings().first()
+            if order:
+                refund_id = uuid4()
+                payload = {"event_id": str(refund_id), "event_type": "RefundRequested",
+                           "order_id": str(order_id), "amount_cents": int(order["total_cents"])}
+                conn.execute(text("""INSERT INTO outbox(event_id,topic,payload)
+                    VALUES (:id,'RefundRequested',CAST(:payload AS jsonb)) ON CONFLICT DO NOTHING"""),
+                    {"id": refund_id, "payload": json.dumps(payload)})
+        elif event_type == "Refunded":
+            conn.execute(text("UPDATE orders SET status='cancelled',updated_at=now() WHERE id=:id"),
+                         {"id": order_id})
+
+
+def relay_orders_once() -> int:
+    return relay_once(orders_engine, rabbit_publish)
