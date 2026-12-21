@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import socket
+from datetime import UTC, datetime, timedelta
 from collections.abc import Iterator
 
 import pytest
@@ -76,3 +77,66 @@ def test_negative_cache_and_custom_code_conflict(monkeypatch: pytest.MonkeyPatch
         "target_url": "https://example.com/b", "custom_code": "fixed123",
     })
     assert conflict.status_code == 409
+
+
+
+def test_negative_cache_is_invalidated_when_custom_code_is_created(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main.socket, "getaddrinfo", public_dns)
+    code = "later123"
+    assert client.get(f"/{code}", follow_redirects=False).status_code == 404
+    assert main.redis.get(f"p6:link:{code}") == "!missing"
+
+    created = client.post("/api/v1/links", json={
+        "target_url": "https://example.com/new", "custom_code": code,
+    })
+    assert created.status_code == 201, created.text
+    assert main.redis.get(f"p6:link:{code}") is None
+
+    redirected = client.get(f"/{code}", follow_redirects=False)
+    assert redirected.status_code == 302
+    assert redirected.headers["location"] == "https://example.com/new"
+
+
+def test_expiry_requires_timezone_and_valid_future_expiry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main.socket, "getaddrinfo", public_dns)
+    naive = client.post("/api/v1/links", json={
+        "target_url": "https://example.com/naive",
+        "custom_code": "naive123",
+        "expires_at": "2030-01-01T00:00:00",
+    })
+    assert naive.status_code == 422
+
+    expired = client.post("/api/v1/links", json={
+        "target_url": "https://example.com/past",
+        "custom_code": "past123",
+        "expires_at": "2020-01-01T00:00:00Z",
+    })
+    assert expired.status_code == 422
+
+    future_expiry = datetime.now(UTC) + timedelta(minutes=5)
+    created = client.post("/api/v1/links", json={
+        "target_url": "https://example.com/future",
+        "custom_code": "future123",
+        "expires_at": future_expiry.isoformat(),
+    })
+    assert created.status_code == 201, created.text
+    redirected = client.get("/future123", follow_redirects=False)
+    assert redirected.status_code == 302
+    assert redirected.headers["location"] == "https://example.com/future"
+
+
+def test_mixed_public_and_private_dns_answers_are_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main.socket, "getaddrinfo", lambda *a, **k: [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0)),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.7", 0)),
+    ])
+    response = client.post("/api/v1/links", json={
+        "target_url": "https://mixed.example/resource",
+    })
+    assert response.status_code == 422
