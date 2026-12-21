@@ -34,7 +34,7 @@ jobs:
           docker run --rm -v "$PWD/capstones/p7-operations/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
           docker run --rm -v "$PWD/capstones/p5-orders/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
       - name: Validate Nginx blue-green proxy configuration
-        run: docker run --rm -v "$PWD/capstones/p4-saas/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/capstones/p4-saas/nginx/active-upstream.conf:/etc/nginx/conf.d/active-upstream.conf:ro" nginx:1.27-alpine nginx -t
+        run: docker run --rm --add-host api:127.0.0.1 --add-host api-green:127.0.0.1 -v "$PWD/capstones/p4-saas/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/capstones/p4-saas/nginx/active-upstream.conf:/etc/nginx/conf.d/active-upstream.conf:ro" nginx:1.27-alpine nginx -t
       - name: Validate P6 edge-cache Nginx configuration
         run: docker run --rm --add-host api:127.0.0.1 -v "$PWD/capstones/p6-url-shortener/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine nginx -t
       - name: Validate compose manifests
