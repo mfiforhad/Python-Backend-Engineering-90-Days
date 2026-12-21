@@ -70,6 +70,18 @@ services:
       replica:
         condition: service_healthy
 
+  worker:
+    build: .
+    command: ["uv", "run", "--no-sync", "python", "-m", "app.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@${P4_ACTIVE_DB_HOST:-postgres}:5432/p4
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the worker}
+    networks: [p4-observe]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   p4_pgdata:
   p4_replica_data:
