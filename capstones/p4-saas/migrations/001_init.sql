@@ -77,13 +77,13 @@ RETURNS TABLE(id uuid, tenant_id uuid, password_hash text, role text, is_active 
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
-AS $
+AS $$
   SELECT u.id,u.tenant_id,u.password_hash,u.role,u.is_active
   FROM public.users AS u
   JOIN public.tenants AS t ON t.id=u.tenant_id
   WHERE t.slug=p_slug AND lower(u.email)=lower(p_email)
   LIMIT 1
-$;
+$$;
 REVOKE ALL ON FUNCTION p4_auth_lookup(text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION p4_auth_lookup(text,text) TO p4_app;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO p4_app;
