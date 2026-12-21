@@ -17,14 +17,14 @@
 ## Acceptance tests authored
 
 - M1: event contract rejects schema drift and invalid quantity.
-- M2: simulated broker failure after order/outbox commit rolls back relay marking; next tick delivers the pending event; idempotent order retry returns the original order.
-- M3: duplicate payment and inventory delivery results in one payment and one stock decrement/reservation.
+- M2: concurrent idempotency-key retries claim one order/outbox event; simulated broker failure after order/outbox commit rolls back relay marking; next tick delivers the pending event. A broker-confirmed publish followed by simulated relay crash proves duplicate delivery retains the same event ID.
+- M3: duplicate payment and inventory delivery results in one payment and one stock decrement/reservation. A RabbitMQ unacked-message redelivery test simulates a consumer restart after the payment DB commit and proves one charge.
 - M4: OutOfStock produces one refund and terminal cancelled order state.
 
 ## Remaining acceptance gaps
 
 - M5: live RabbitMQ publisher, poison-message DLQ isolation, corrected replay integration test, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture and consumer metrics/DLQ alert verification remain open; CI execution pending.
-- M6: incident runbook is authored. Consumer-kill mid-saga drill and measured throughput/failure-injection report remain open.
+- M6: incident runbook is authored. The test suite now simulates a worker connection dying after a committed payment effect but before ACK, then verifies RabbitMQ redelivery and one charge. A separately measured process-kill mid-saga drill, runbook incident execution, cross-service Jaeger trace, consumer metrics and throughput/failure-injection report remain open.
 - The current acceptance tests exercise service logic, outbox callback behavior, RabbitMQ publisher delivery, DLQ isolation/replay, and trace headers. They do not yet prove the full worker-driven end-to-end saga or cross-service trace in Jaeger.
 
 CI workflow: .github/workflows/p5-acceptance.yml. Runtime evidence must be attached after the workflow runs; test source is not a PASS. The worker and replay commands are in capstones/p5-orders/README.md and the incident runbook is capstones/p5-orders/docs/runbook.md.
