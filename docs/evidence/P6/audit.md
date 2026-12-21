@@ -19,11 +19,11 @@
   directory (Locust/k6 against the local Task API) — this is evidence that the
   load-testing *method* runs, not a P6 URL-shortener load report.
 
-## What does not exist
+## Implementation added and remaining gaps
 
 - An initial FastAPI/PostgreSQL/Redis URL-shortener implementation now exists under capstones/p6-url-shortener, with positive and negative caching, expiry, custom keys, rate limiting, and URL abuse validation.
 - A k6 constant-arrival-rate script targets the unchanged 10K redirects/second threshold; no P6 load run has yet been executed.
-- Clicks are appended to a Redis Stream, but a durable analytics consumer/materialized click-total pipeline has been added; CI execution pending.
+- Clicks are appended to a Redis Stream and an idempotent consumer materializes click totals in PostgreSQL; CI execution pending.
 - CI acceptance tests, a design document, and a runbook have been added; their runtime execution and operational use remain pending.
 
 ## Criteria vs evidence
