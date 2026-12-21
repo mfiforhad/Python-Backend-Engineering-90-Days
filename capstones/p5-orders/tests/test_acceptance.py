@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import pika
@@ -169,3 +170,25 @@ def test_m5_poison_message_isolated_and_operator_replay_clears_dlq() -> None:
         channel.queue_purge("p5.dlq")
         channel.queue_delete(queue=queue)
         connection.close()
+
+
+
+def test_m2_concurrent_retries_claim_one_order_and_one_outbox_event() -> None:
+    key = "concurrent-idempotency-key"
+    customer_ids = [uuid4() for _ in range(8)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        order_ids = list(pool.map(
+            lambda customer_id: core.create_order(customer_id, 2500, "SKU-1", 1, key),
+            customer_ids,
+        ))
+
+    assert len(set(order_ids)) == 1
+    with core.orders_engine.connect() as conn:
+        assert conn.execute(
+            text("SELECT count(*) FROM orders WHERE idempotency_key=:key"), {"key": key}
+        ).scalar_one() == 1
+        assert conn.execute(
+            text("""SELECT count(*) FROM outbox
+                WHERE topic='OrderCreated' AND payload->>'order_id'=:order_id"""),
+            {"order_id": str(order_ids[0])},
+        ).scalar_one() == 1
