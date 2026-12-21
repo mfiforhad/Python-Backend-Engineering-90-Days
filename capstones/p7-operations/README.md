@@ -14,6 +14,13 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 
 This is an operations harness, not a completed game day. No P7 dashboard, alert firing, P7-system restore/failover, secret rotation, dependency outage, postmortem, or cost review is claimed as executed. The Chapter 16/17 PostgreSQL lab evidence remains technique evidence only and is not substituted for P7 acceptance.
 
+## Start the disposable system
+
+1. Copy capstones/p4-saas/.env.example to capstones/p4-saas/.env and replace the JWT secret with a random value.
+2. Start P4 with docker compose up -d --build from capstones/p4-saas and wait for /readyz.
+3. Start P7 monitoring with docker compose up -d from capstones/p7-operations. Prometheus and Grafana join the private p4-observe-net network.
+4. Use scripts/failover-p4.sh and scripts/rejoin-old-primary.sh only after capturing a baseline and confirming this is a disposable stack.
+
 ## Safe execution boundary
 
 Use only disposable local containers and synthetic data. Do not point these scripts at production. Record exact commit, versions, start/end timestamps, commands, raw output, and measured RTO/RPO. Do not fill report fields with targets or estimates and label them measurements.
