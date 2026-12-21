@@ -9,7 +9,7 @@
 - P4 RED metrics, OpenTelemetry FastAPI/SQLAlchemy traces, OTLP Collector and Jaeger.
 - Private Docker monitoring network shared by P4 API slots and P7 Prometheus/Grafana/Jaeger.
 - Logical pg_dump/pg_restore and physical basebackup/PITR measurement scripts.
-- PostgreSQL 19 standby promotion, pg_rewind rejoin, JWT/DB credential rotation, Redis outage, blue-green deploy/rollback and forced-error alert scripts.
+- PostgreSQL 19 standby promotion (with explicit replica `application_name`), pg_rewind rejoin, JWT/DB credential rotation, Redis outage, blue-green deploy/rollback and forced-error alert scripts. Failover now restarts services if the zero-lag precheck aborts before fencing, and never auto-restarts a fenced primary.
 - Game-day plan, five-page report template, postmortem template, and cost-review template.
 
 ## Acceptance matrix
