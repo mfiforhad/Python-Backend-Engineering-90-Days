@@ -8,7 +8,7 @@ the capstone acceptance audit for PR #2.
 - **Extended pass execution baseline:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (clean working tree at execution).
 - **Evidence commit:** `e9d7d20` (adds the 17-T6/17-T7 reports and supporting outputs).
 - **Final course-runtime evidence head:** `25b7f32580258dca001d4b6f1045bd278d5577b7`.
-- **Current PR head:** `500d9427c8d4258f227193b1573a82916bb03c95`.
+- **Current PR head:** `503a54acf5d85a75758553edc3c81b7a09db39ef`.
 - **Latest code-bearing capstone head:** `3418754f1593db5a5dfc84d6923287a429d312cd`.
 - The eight workflow types (course documentation, SQLAlchemy, security, checkout, P4, P5, P6, P7) were queued for push and pull_request on the latest code-bearing capstone head; those runs have not reached terminal conclusions in the inspected status. The PR's latest head is a subsequent documentation update. No expanded capstone CI pass is claimed.
 - **Branch:** `docs/topic-based-curriculum-structure`
