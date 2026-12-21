@@ -13,17 +13,14 @@
 
 ## What exists in the repository
 
-- The P6 brief (redirect path, read-heavy workload, key design, caching, rate
-  limiting, analytics) and links to the relevant chapters.
-- Chapter 15 load-testing material and the executed Ch.15 evidence in this
-  directory (Locust/k6 against the local Task API) — this is evidence that the
-  load-testing *method* runs, not a P6 URL-shortener load report.
+- A runnable FastAPI/PostgreSQL/Redis URL-shortener service, acceptance tests and a 10K RPS k6 harness.
+- Chapter 15 Task API load evidence remains method evidence only; it is not a P6 shortener load report.
 
 ## Implementation added and remaining gaps
 
 - An initial FastAPI/PostgreSQL/Redis URL-shortener implementation now exists under capstones/p6-url-shortener, with positive and negative caching, expiry, custom keys, rate limiting, and URL abuse validation.
 - A k6 constant-arrival-rate script targets the unchanged 10K redirects/second threshold; no P6 load run has yet been executed.
-- Clicks are appended to a Redis Stream and an idempotent consumer materializes click totals in PostgreSQL; CI execution pending.
+- Clicks are appended to a Redis Stream and an idempotent consumer materializes click totals in PostgreSQL with event_id deduplication, post-commit ACK, XAUTOCLAIM recovery and safe trimming after zero pending/lag; CI execution pending.
 - CI acceptance tests, a design document, and a runbook have been added; their runtime execution and operational use remain pending.
 
 ## Criteria vs evidence
@@ -36,11 +33,8 @@
 
 ## Why it is blocked (not failed)
 
-The deliverables are project artifacts for a service that is not in this
-repository. The Ch.15 load evidence is explicitly for the Task API, not for a
-P6 shortener, so it cannot be repurposed as a P6 pass. No P6 sign-off is
-claimed.
+The service and test harness now exist, but the unchanged 10K+ RPS target has not been measured and CDN/hot-key coalescing/production Redis topology are not implemented. The Ch.15 load evidence is explicitly for the Task API, not for a P6 shortener, so it cannot be repurposed as a P6 pass. No P6 sign-off is claimed.
 
 ## To close it
 
-Complete the analytics consumer and remaining production scale controls, run CI, then execute the unchanged 10K+ RPS k6 acceptance target on a suitably provisioned independent load generator. Attach raw output and resource metrics; run the incident/abuse runbook and retain drill evidence.
+Run CI, complete CDN/hot-key coalescing and production Redis topology, then execute the unchanged 10K+ RPS k6 acceptance target on a suitably provisioned independent load generator. Attach raw output and resource metrics; run the incident/abuse runbook and retain drill evidence.
