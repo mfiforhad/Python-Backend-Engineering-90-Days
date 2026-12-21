@@ -16,8 +16,8 @@
 
 | Requirement | Current state |
 |---|---|
-| SLOs and dashboards | SLO definitions, metrics and dashboard configuration implemented; actual measurement window and dashboard verification pending |
-| Alerts with runbooks | Multi-window fast/slow burn-rate rules and response guidance authored; Prometheus firing drill pending |
+| SLOs and dashboards | SLO definitions, metrics and dashboard configuration implemented; P7 configuration-validation workflow passed; actual measurement window and dashboard verification pending |
+| Alerts with runbooks | Multi-window fast/slow burn-rate rules and response guidance authored; P7 configuration-validation workflow passed; Prometheus firing drill pending |
 | Backup + PITR restore (measured) | Logical restore and physical basebackup/PITR scripts authored; target restore and measured RTO/RPO pending |
 | Failover drill (measured) | P4 PostgreSQL 19 streaming standby, zero-lag fence/promote, pg_rewind rejoin and verification scripts implemented; execution and measured RTO/RPO pending |
 | Secret rotation | JWT + active-primary DB password rotation script checks old-token rejection and old-password revocation; execution/new-token verification pending |
@@ -25,7 +25,7 @@
 | Incident postmortem | Template only; no P7 incident executed |
 | Cost review | Template only; no actual deployment bill or measured cost supplied |
 | Blue-green deployment/rollback | Nginx two-slot deployment and rollback scripts authored; execution and measured rollback pending |
-| Dashboard/alert drill | Guarded 500 injection script checks P4FastBurnRate and disables injection on exit; execution pending |
+| Dashboard/alert drill | Guarded 500 injection script checks P4FastBurnRate and disables injection on exit; P7 configuration-validation workflow passed; runtime execution pending |
 | Five-page operations report | Template only; no acceptance report until all measurements exist |
 
 No P7 game-day pass or sign-off is claimed.
