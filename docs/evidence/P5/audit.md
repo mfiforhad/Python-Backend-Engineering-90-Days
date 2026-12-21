@@ -19,7 +19,7 @@
 - An implementation workspace now exists at capstones/p5-orders with separate orders/payments/inventory PostgreSQL databases and application roles.
 - Typed event contracts, atomic order/outbox creation, a SKIP LOCKED relay, RabbitMQ publisher confirms, idempotent payment/reservation/refund operations, and an OutOfStock compensation path have been added.
 - M1–M4 acceptance tests and a CI workflow have been authored. CI execution is pending; the live RabbitMQ consumer chain is not yet exercised by these tests.
-- M5 DLQ/replay/tracing and M6 failure drill/runbook/throughput evidence are not implemented.
+- M5 RabbitMQ consumers, DLQ and schema-validated replay are implemented; distributed tracing and live broker drill evidence remain open. M6 runbook is authored; consumer-kill drill and measured throughput remain open.
 
 ## Acceptance criteria vs evidence
 
@@ -30,7 +30,7 @@
 | M3 | Delivering the same message twice produces one charge and one reservation | Duplicate delivery integration test against separate PostgreSQL service DBs; CI execution pending | **PENDING EXECUTION** |
 | M4 | Injected `OutOfStock` yields a refund and a terminal state; replay does not refund twice | Compensation/refund-once integration test; CI execution pending | **PENDING EXECUTION** |
 | M5 | Malformed event isolated in DLQ without blocking the queue; replay clears it | None | **NOT SUPPLIED** |
-| M6 | Runbook resolves an injected incident; traces and metrics confirm | Not implemented | **NOT SUPPLIED** |
+| M6 | Runbook resolves an injected incident; traces and metrics confirm | Runbook authored; consumer-kill drill and trace/metric proof pending | **PENDING EXECUTION** |
 
 ## Why it is blocked (not failed)
 
