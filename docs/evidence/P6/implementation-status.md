@@ -21,14 +21,14 @@
 | Deliverable | State |
 |---|---|
 | Design document | Implemented; architecture and scale limitations documented |
-| URL-shortener service | Initial implementation and regression tests added; expanded CI execution pending |
-| Abuse/SSRF controls | Initial implementation and expanded DNS safety tests added; expanded CI execution pending |
+| URL-shortener service | PASS — P6 acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` |
+| Abuse/SSRF controls | PASS — P6 acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` |
 | Runbook | Initial version added; operational drill pending |
 | 10K+ RPS load report | **Not supplied** — must be measured on a suitable generator/service environment |
 | Local edge hot-key coalescing | Implemented with Nginx `proxy_cache_lock`; runtime verification pending |
 | Managed CDN/provider integration and production Redis topology | Not implemented |
-| Durable analytics consumer/materialized click totals | Implemented with Redis consumer group, PostgreSQL deduplication and post-commit ACK; CI execution pending |
+| Durable analytics consumer/materialized click totals | Implemented with Redis consumer group, PostgreSQL deduplication and post-commit ACK; P6 acceptance CI passed |
 
-CI workflow: .github/workflows/p6-acceptance.yml. It provisions PostgreSQL 19 and Redis 8 and runs integration tests. A passing CI result validates only the tested behavior; it does not establish the 10K RPS target.
+CI workflow: `.github/workflows/p6-acceptance.yml` passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. It provisions PostgreSQL 19 and Redis 8, validates the Compose manifest, builds the API image, lints the project and runs integration tests. A passing CI result validates only the tested behavior; it does not establish the 10K RPS target.
 
 CDN, edge hot-key coalescing and production Redis Cluster topology are not implemented. No P6 load report or completion/sign-off is claimed.
