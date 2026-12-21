@@ -43,8 +43,8 @@ def relay_once(engine: Engine, publish: Callable[[str, dict[str, Any]], None], b
     # but before commit can duplicate; the stable event_id and consumer inbox make that safe.
     with engine.begin() as conn:
         rows = conn.execute(text("""SELECT event_id,topic,payload FROM outbox
-            WHERE published_at IS NULL ORDER BY created_at
-            FOR UPDATE SKIP LOCKED LIMIT :limit"""), {"limit": batch_size}).mappings().all()
+            WHERE published_at IS NULL ORDER BY created_at LIMIT :limit
+            FOR UPDATE SKIP LOCKED"""), {"limit": batch_size}).mappings().all()
         for row in rows:
             payload = row["payload"] if isinstance(row["payload"], dict) else json.loads(row["payload"])
             publish(row["topic"], payload)
@@ -82,23 +82,25 @@ def charge_payment(event: dict[str, Any]) -> dict[str, Any]:
         if not _claim_event(conn, "payments.order-created", event_id):
             row = conn.execute(text("SELECT status FROM payments WHERE order_id=:order"), {"order": order_id}).scalar_one()
             return {"event_type": "PaymentSucceeded", "event_id": str(uuid4()),
-                    "order_id": str(order_id), "amount_cents": amount, "duplicate": True}
+                    "order_id": str(order_id), "amount_cents": amount, "sku": event["sku"], "quantity": int(event["quantity"]), "duplicate": True}
         conn.execute(text("""INSERT INTO payments(order_id,amount_cents,status)
             VALUES (:order,:amount,'charged') ON CONFLICT(order_id) DO NOTHING"""),
             {"order": order_id, "amount": amount})
     return {"event_type": "PaymentSucceeded", "event_id": str(uuid4()),
-            "order_id": str(order_id), "amount_cents": amount}
+            "order_id": str(order_id), "amount_cents": amount, "sku": event["sku"], "quantity": int(event["quantity"])}
 
 
 def reserve_stock(event: dict[str, Any]) -> dict[str, Any]:
     order_id, event_id = UUID(event["order_id"]), UUID(event["event_id"])
     sku, quantity = str(event["sku"]), int(event["quantity"])
     with inventory_engine.begin() as conn:
-        if not _claim_event(conn, "inventory.payment-succeeded", event_id):
-            row = conn.execute(text("SELECT status FROM reservations WHERE order_id=:order"), {"order": order_id}).scalar_one()
-            event_type = "StockReserved" if row == "reserved" else "OutOfStock"
-            return {"event_type": event_type, "event_id": str(uuid4()), "order_id": str(order_id),
-                    "sku": sku, "quantity": quantity, "duplicate": True}
+        existing = conn.execute(text("SELECT status FROM reservations WHERE order_id=:order"),
+                                {"order": order_id}).scalar_one_or_none()
+        if existing is not None:
+            return {"event_type": "StockReserved" if existing == "reserved" else "OutOfStock",
+                    "event_id": str(uuid4()), "order_id": str(order_id), "sku": sku,
+                    "quantity": quantity, "duplicate": True}
+        _claim_event(conn, "inventory.payment-succeeded", event_id)
         changed = conn.execute(text("""UPDATE stock SET available=available-:qty
             WHERE sku=:sku AND available>=:qty RETURNING available"""),
             {"sku": sku, "qty": quantity}).first()
