@@ -31,6 +31,8 @@ jobs:
           docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check rules /etc/prometheus/alerts.yml
       - name: Validate OpenTelemetry collector configuration
         run: docker run --rm -v "$PWD/capstones/p7-operations/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
+      - name: Validate Nginx blue-green proxy configuration
+        run: docker run --rm -v "$PWD/capstones/p4-saas/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/capstones/p4-saas/nginx/active-upstream.conf:/etc/nginx/conf.d/active-upstream.conf:ro" nginx:1.27-alpine nginx -t
       - name: Validate compose manifests
         run: |
           cp capstones/p4-saas/.env.example capstones/p4-saas/.env
