@@ -55,7 +55,8 @@ services:
       DB_NAME: p4
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 200
-      DEFAULT_POOL_SIZE: 20
+      DEFAULT_POOL_SIZE: ${P4_PGBOUNCER_POOL_SIZE:-20}
+      MAX_CLIENT_CONN: ${P4_PGBOUNCER_MAX_CLIENTS:-200}
       AUTH_TYPE: scram-sha-256
     ports: ["127.0.0.1:6439:5432"]
     networks: [p4-observe]
@@ -88,6 +89,9 @@ services:
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
       RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
       P4_METRIC_TENANTS: ${P4_METRIC_TENANTS:-}
+      P4_DB_POOL_SIZE: ${P4_DB_POOL_SIZE:-10}
+      P4_DB_MAX_OVERFLOW: ${P4_DB_MAX_OVERFLOW:-10}
+      P4_DB_POOL_TIMEOUT: ${P4_DB_POOL_TIMEOUT:-30}
       P4_ENABLE_FAILURE_INJECTION: ${P4_ENABLE_FAILURE_INJECTION:-false}
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     networks: [p4-observe]
@@ -136,6 +140,9 @@ services:
       DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@pgbouncer:5432/p4
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the worker}
+      P4_DB_POOL_SIZE: ${P4_DB_POOL_SIZE:-10}
+      P4_DB_MAX_OVERFLOW: ${P4_DB_MAX_OVERFLOW:-10}
+      P4_DB_POOL_TIMEOUT: ${P4_DB_POOL_TIMEOUT:-30}
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     networks: [p4-observe]
     depends_on:
