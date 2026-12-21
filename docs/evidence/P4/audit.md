@@ -12,12 +12,12 @@
 - Teaching chapters that the spec links to (RLS, caching, pooling, jobs,
   observability, load testing, DR).
 
-## What does not exist
+## Implementation added and remaining gaps
 
 - An initial P4 implementation workspace now exists at capstones/p4-saas with a FastAPI service, PostgreSQL 19 schema, transaction-local tenant context, forced RLS, a restricted runtime role, RBAC, and Redis per-tenant rate limiting.
 - M1/M2 acceptance tests and a PostgreSQL 19 + Redis 8 GitHub Actions workflow have been authored. Their first execution is pending; authored tests are not evidence of a pass.
-- M3 cache/replica/read-your-writes, M4 jobs/audit/metering, M5 observability, and M6 load/DR/deploy are not yet implemented.
-- No measured P4 load report, restore/rollback run, dashboard/alert proof, or full two-tenant acceptance report has been produced.
+- M3 tenant cache and read-your-writes primary pinning, M4 durable jobs/audit/metering, and M5 RED metrics are implemented with tests; their latest CI run and remaining replica-lag/alert drills are pending.
+- M6 now has a PostgreSQL 19 standby and failover/rejoin scripts; no measured P4 load, restore RTO/RPO, failover/rollback or blue-green report has been produced.
 
 `git ls-files` at the audited commit contains only `book/`, `docs/`, `scripts/`,
 `sql/`, `sqlalchemy-lab/`, `tests/`, and root files. The only code is the
@@ -29,7 +29,7 @@ SQLAlchemy lab, the checkout/MFA test files, and course scripts. The local
 | Milestone | Acceptance criterion | Evidence in repo | Result |
 |---|---|---|---|
 | M1 | Two-tenant test proves cross-tenant id → 404; raw query under tenant B returns zero of A's rows; removing RLS exposes the row in a negative control | Executed in CI (PostgreSQL 19 + Redis 8); 3 tests passed on push and pull_request. See implementation-status.md and acceptance-m1-m2-2026-12-21.md | **PASS** |
-| M2 | `member` gets 403 on admin routes; over-limit → 429 + `Retry-After`; second tenant unaffected | None | **NOT SUPPLIED** |
+| M2 | `member` gets 403 on admin routes; over-limit → 429 + `Retry-After`; second tenant unaffected | Executed in CI with M1; 3 tests passed on push and pull_request. See acceptance-m1-m2-2026-12-21.md | **PASS** |
 | M3 | 2 s injected replica lag still passes create-then-read; disabling tenant cache isolation fails a test | None | **NOT SUPPLIED** |
 | M4 | Replayed job does not double-count usage; admin action appears in audit log | Durable job table/handler, idempotent usage insert and audit endpoint/tests added; CI execution pending | **PENDING EXECUTION** |
 | M5 | Load test moves the dashboard; forced error spike fires the alert | RED metrics endpoint, Prometheus alert rules and Grafana dashboard added; metrics CI/alert firing drill pending | **PENDING EXECUTION** |
