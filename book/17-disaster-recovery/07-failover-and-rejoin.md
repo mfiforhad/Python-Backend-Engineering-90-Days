@@ -55,7 +55,7 @@ Two writers that both accept traffic diverge, and merging them is manual and los
 - Fencing (STONITH, endpoint revocation) before promotion.
 - Idempotent, replay-safe business operations so a retry after a false failover does not double-charge.
 
-**EXECUTED (2026-12-21, PostgreSQL 19.0).** The old primary was fenced before promotion; `pg_rewind --progress --restore-target-wal --write-recovery-conf` reported "servers diverged at WAL location 0/0A0000A8 on timeline 1; no rewind required" (it was fenced before any divergent write), then `-R` still wrote `standby.signal`/`primary_conninfo`. After correcting `primary_conninfo` to the replication role and `application_name=replica1`, the old node rejoined as a standby, streamed from the new primary, and held all 10 rows including the post-failover write. Rehearse on disposable infrastructure; evidence: `docs/evidence/chapter-17/rewind/pg-rewind-rejoin.txt`.
+**PARTIALLY EXECUTED (2026-12-21, PostgreSQL 19.0).** The old primary was fenced before promotion; the `pg_rewind --progress --restore-target-wal --write-recovery-conf` invocation reported "servers diverged at WAL location 0/0A0000A8 on timeline 1; no rewind required" because there were no divergent writes. After correcting `primary_conninfo` to the replication role and `application_name=replica1`, the old node rejoined as a standby, streamed from the new primary, and held all 10 rows including the post-failover write. This verifies the rejoin path after fencing, **not** divergent-history reconciliation. A separate controlled divergence drill remains required. Evidence: `docs/evidence/chapter-17/rewind/pg-rewind-rejoin.txt`.
 
 ### G.5 Checkpoint
 
