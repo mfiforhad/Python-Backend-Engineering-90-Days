@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: p5_admin
+      POSTGRES_PASSWORD: p5_admin_local_only
+      POSTGRES_DB: postgres
+    ports: ["127.0.0.1:5455:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p5_admin -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - ./migrations:/migrations:ro
+      - ./migrations/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: p5
+      RABBITMQ_DEFAULT_PASS: p5_local_only
+    ports: ["127.0.0.1:5673:5672", "127.0.0.1:15673:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
