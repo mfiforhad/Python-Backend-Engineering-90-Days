@@ -43,6 +43,11 @@ def test_create_redirect_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     assert first.headers["location"] == "https://example.com/docs"
     assert second.status_code == 302
     assert main.redis.xlen("p6:clicks") == 2
+    assert main.process_click_batch() == 2
+    stats = client.get(f"/api/v1/links/{code}/stats")
+    assert stats.status_code == 200
+    assert stats.json()["clicks"] == 2
+    assert stats.json()["pending_click_events"] == 0
 
 
 def test_private_targets_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
