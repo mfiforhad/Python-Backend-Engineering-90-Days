@@ -808,10 +808,10 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 ## P4–P7 implementation tranche — 2026-12-21
 
 - [x] Add P4 tenant SaaS, RLS, Redis token bucket, bounded job worker, metering/audit, replica staleness fallback, PgBouncer, PostgreSQL standby/WAL archiving, RED/OTel instrumentation, blue-green slots and load/DR scripts.
-- [x] Add P5 distributed order services, outboxes, idempotent saga steps, RabbitMQ publisher/consumer/DLQ/replay, broker tests and trace propagation.
-- [x] Add P6 URL shortener, SSRF/abuse controls, durable Redis Stream analytics consumer, deduplication, pending recovery and safe trimming.
+- [x] Add P5 distributed order services, outboxes, concurrency-safe idempotency, saga steps, RabbitMQ publisher/consumer/DLQ/replay, broker crash/restart tests, per-consumer Prometheus metrics and trace propagation.
+- [x] Add P6 URL shortener, SSRF/abuse controls, local Nginx edge cache/hot-key coalescing, durable Redis Stream analytics consumer, deduplication, pending recovery, safe trimming and regression tests.
 - [x] Add P7 dashboards/alerts/tracing and backup/PITR/failover/rejoin/rotation/dependency/blue-green/alert-injection scripts.
-- [ ] Inspect and fix all current-head P4/P5/P6/P7 and course CI runs.
+- [ ] Inspect terminal results for exact-head P4/P5/P6/P7 and course CI runs; fix any failures without weakening acceptance criteria.
 - [ ] Execute P4 measured M3–M6 runtime acceptance; include real replica pause/lag, PgBouncer, RED/trace/alert, load tuning, physical PITR, failover/rejoin and blue-green rollback.
 - [ ] Execute P5 live broker-driven order saga, DLQ/replay, Jaeger trace, consumer-kill recovery and throughput acceptance.
 - [ ] Execute P6 10K+ RPS acceptance on suitable independent load-generation infrastructure.
