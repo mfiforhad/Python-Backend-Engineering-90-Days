@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:19
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10", "-c", "hot_standby=on"]
     environment:
       POSTGRES_DB: p4
       POSTGRES_USER: p4_admin
@@ -15,6 +16,30 @@ services:
     volumes:
       - p4_pgdata:/var/lib/postgresql
       - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+  replica:
+    image: postgres:19
+    entrypoint: ["/bin/bash", "-c"]
+    command: >-
+      set -euo pipefail;
+      until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
+      if [ ! -s "$PGDATA/PG_VERSION" ]; then
+        export PGPASSWORD=p4_replica_local_only;
+        pg_basebackup -h postgres -D "$PGDATA" -U p4_replicator -Fp -Xs -P -R -S p4_replica;
+      fi;
+      exec postgres -D "$PGDATA" -c hot_standby=on
+    environment:
+      PGDATA: /var/lib/postgresql/19/docker
+    volumes:
+      - p4_replica_data:/var/lib/postgresql
+    networks: [p4-observe]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p4_app -d p4"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
   redis:
     image: redis:8
     ports: ["127.0.0.1:6389:6379"]
@@ -28,7 +53,8 @@ services:
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@postgres:5432/p4
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@${P4_ACTIVE_DB_HOST:-postgres}:5432/p4
+      READ_REPLICA_DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@replica:5432/p4
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the API}
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
@@ -40,9 +66,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      replica:
+        condition: service_healthy
 
 volumes:
   p4_pgdata:
+  p4_replica_data:
 
 networks:
   p4-observe:
