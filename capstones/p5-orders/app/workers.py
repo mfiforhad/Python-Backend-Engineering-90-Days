@@ -9,13 +9,21 @@ from collections.abc import Callable
 from typing import Any
 
 import pika
-from prometheus_client import Counter, Histogram, start_http_server
 from opentelemetry import trace
 from opentelemetry.propagate import extract
+from prometheus_client import Counter, Histogram, start_http_server
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import core
-from app.contracts import OrderCreated, OutOfStock, PaymentSucceeded, Refunded, RefundRequested, StockReserved
+from app.contracts import (
+    OrderCreated,
+    OutOfStock,
+    PaymentSucceeded,
+    Refunded,
+    RefundRequested,
+    StockReserved,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +88,7 @@ def consume(queue: str, topics: list[str], handler: Callable[[dict[str, Any]], N
             # Malformed/schema-drift messages are isolated in the DLQ.
             outcome = "dead_lettered"
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
-        except Exception:
+        except (SQLAlchemyError, pika.exceptions.AMQPError, OSError, TimeoutError):
             # Transient DB/broker failures are retried; the inbox/outbox make retries safe.
             outcome = "retry"
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
