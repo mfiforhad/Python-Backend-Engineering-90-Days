@@ -146,3 +146,11 @@ def test_m4_replayed_job_is_idempotent_and_admin_action_is_audited() -> None:
     audit = client.get("/api/v1/admin/audit", headers=headers(owner))
     assert audit.status_code == 200
     assert any(item["action"] == "user.role_changed" for item in audit.json())
+
+
+def test_m5_red_metrics_endpoint_exposes_route_latency_and_status() -> None:
+    assert client.get("/healthz").status_code == 200
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "p4_http_requests_total" in response.text
+    assert "p4_http_request_duration_seconds_bucket" in response.text
