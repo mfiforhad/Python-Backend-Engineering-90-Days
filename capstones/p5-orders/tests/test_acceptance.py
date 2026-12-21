@@ -10,8 +10,8 @@ os.environ.setdefault("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app
 os.environ.setdefault("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
 os.environ.setdefault("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
 
-from app import core  # noqa: E402
-from app.contracts import OrderCreated  # noqa: E402
+from app import core
+from app.contracts import OrderCreated
 
 
 @pytest.fixture(autouse=True)
