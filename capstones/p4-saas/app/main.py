@@ -144,9 +144,7 @@ def signup(payload: Signup) -> dict[str, str]:
 
 @app.post("/api/v1/auth/login")
 def login(payload: Login, db: Connection = Depends(get_db)) -> dict[str, str]:
-    row = db.execute(text("""SELECT u.id,u.tenant_id,u.password_hash,u.role,u.is_active
-        FROM users u JOIN tenants t ON t.id=u.tenant_id
-        WHERE t.slug=:slug AND lower(u.email)=lower(:email)"""),
+    row = db.execute(text("""SELECT * FROM p4_auth_lookup(:slug,:email)"""),
         {"slug": payload.tenant_slug, "email": payload.email}).mappings().first()
     if not row or not row["is_active"] or not password_matches(payload.password, row["password_hash"]):
         raise HTTPException(401, "Invalid credentials")
