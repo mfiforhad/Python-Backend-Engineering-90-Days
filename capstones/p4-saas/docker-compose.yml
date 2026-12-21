@@ -28,7 +28,7 @@ services:
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql+psycopg://p4_app:p4_app_local_only@postgres:5432/p4
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@postgres:5432/p4
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the API}
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
