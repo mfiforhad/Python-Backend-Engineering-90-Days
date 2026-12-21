@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+p4_dir="${P4_COMPOSE_DIR:-../p4-saas}"
+env_file="$p4_dir/.env"
+[[ -f "$env_file" ]] || { echo "Missing P4 .env file" >&2; exit 2; }
+set -a; source "$env_file"; set +a
 
 : "${P4_ADMIN_PGURI:?Set P4_ADMIN_DATABASE_URL to the disposable P4 database admin URL}"
 : "${P4_RESTORE_DATABASE_URL:?Set P4_RESTORE_DATABASE_URL to a fresh disposable restore database URL}"
