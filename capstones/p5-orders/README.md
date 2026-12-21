@@ -18,7 +18,7 @@ M1 typed event contracts; M2 atomic order/outbox plus relay; M3 idempotent charg
 
 ## Not yet implemented / verified
 
-Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. M1–M4 tests exercise service state transitions. RabbitMQ publisher, poison-message DLQ isolation, corrected replay, trace-header propagation, and unacked consumer-restart tests exercise the live broker in the authored suite. CI execution, a full worker-driven cross-service saga, Jaeger trace capture, consumer metrics and a separately measured process-kill drill remain pending.
+Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. The P5 GitHub Actions workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`, executing lint and the contracts, outbox, idempotency, saga, RabbitMQ publisher, DLQ/replay and trace-header acceptance tests. A full worker-driven cross-service saga, Jaeger trace capture, consumer metrics/alert verification and a separately measured process-kill drill remain pending.
 
 ## Run locally
 
