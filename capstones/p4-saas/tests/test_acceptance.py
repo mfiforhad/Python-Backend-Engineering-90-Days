@@ -46,7 +46,7 @@ def headers(token: str) -> dict[str, str]:
 
 
 def test_m1_cross_tenant_id_is_404_and_raw_rls_isolated() -> None:
-    tenant_a, token_a = tenant("tenant-a", "a@example.test")
+    _, token_a = tenant("tenant-a", "a@example.test")
     tenant_b, token_b = tenant("tenant-b", "b@example.test")
     created = client.post("/api/v1/projects", headers=headers(token_a), json={"name": "private"})
     assert created.status_code == 201
@@ -83,7 +83,7 @@ def test_m2_member_forbidden_and_rate_limit_is_per_tenant() -> None:
     with admin_engine.begin() as conn:
         tenant_id = conn.execute(text("SELECT id FROM tenants WHERE slug='tenant-a'")).scalar_one()
         conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"), {"tenant": str(tenant_id)})
-        user_id = conn.execute(text("""INSERT INTO users(tenant_id,email,password_hash,role)
+        conn.execute(text("""INSERT INTO users(tenant_id,email,password_hash,role)
             VALUES (:tenant,'member@example.test',:hash,'member') RETURNING id"""),
             {"tenant": tenant_id, "hash": password_hash("member-password-123")}).scalar_one()
     member_login = client.post("/api/v1/auth/login", json={
