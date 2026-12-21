@@ -170,6 +170,13 @@ def process_click_batch(consumer: str = "analytics-1", batch_size: int = 100) ->
             # Ack only after the database commit; event_id uniqueness makes redelivery harmless.
             redis.xack("p6:clicks", "p6-analytics", stream_id)
             processed += 1
+    try:
+        group = next(item for item in redis.xinfo_groups("p6:clicks")
+                     if item["name"] == "p6-analytics")
+        if int(group.get("pending", 0)) == 0 and group.get("lag") == 0:
+            redis.xtrim("p6:clicks", maxlen=100_000, approximate=True)
+    except (ResponseError, StopIteration):
+        pass
     return processed
 
 
@@ -186,4 +193,4 @@ def stats(code: str) -> dict[str, str | int]:
     except ResponseError:
         pending = 0
     return {"code": row["code"], "clicks": int(row["clicks"]),
-            "pending_click_events": pending}
+            "pending_click_events": pending, "stream_length": int(redis.xlen("p6:clicks"))}
