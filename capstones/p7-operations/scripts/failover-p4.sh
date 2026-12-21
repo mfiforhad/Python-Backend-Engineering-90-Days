@@ -13,7 +13,7 @@ echo "Fencing old primary before promotion."
 echo "Promoting the streaming standby."
 "${compose[@]}" exec -T replica pg_ctl -D /var/lib/postgresql/19/docker promote -w
 sed -i 's/^P4_ACTIVE_DB_HOST=.*/P4_ACTIVE_DB_HOST=replica/' "$env_file"
-"${compose[@]}" up -d --force-recreate api
+"${compose[@]}" up -d --no-deps --force-recreate api
 for attempt in $(seq 1 60); do
   if curl --fail --silent "$api_url/readyz" >/dev/null; then
     echo "API ready on promoted standby."
