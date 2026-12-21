@@ -17,7 +17,7 @@
 ## Drill 1 — backup and PITR restore
 
 1. Create a unique marker row and record its commit timestamp.
-2. Run backup-restore.sh against a fresh restore target.
+2. Set P4_ADMIN_PGURI to a libpq PostgreSQL URI and P4_RESTORE_DATABASE_URL to a fresh, empty restore database URI; run scripts/backup-restore.sh.
 3. Verify schema, row counts, marker presence, constraints and application readiness.
 4. Record backup duration, restore duration, total RTO, recovered marker, and RPO.
 5. Preserve command output and dump checksum.
@@ -26,10 +26,11 @@
 
 ## Drill 2 — failover
 
-- [ ] Use a primary/standby topology for this P4 deployment.
-- [ ] Fence the old primary before promoting the standby.
+- [ ] Capture the last committed marker and current primary/replica LSNs.
+- [ ] Run scripts/failover-p4.sh; it stops API writes, requires zero WAL replay difference, fences the old primary, promotes the standby, switches the active DB host, and recreates the API without starting the fenced primary.
 - [ ] Record detection, fencing, promotion, reconnect and recovery timestamps.
 - [ ] Verify no split-brain writes and no lost acknowledged marker.
+- [ ] Run scripts/rejoin-old-primary.sh; verify pg_rewind and standby streaming on the new primary.
 - [ ] Record measured RTO/RPO and rollback/rejoin result.
 
 **Current state:** P4 compose now defines a PostgreSQL 19 streaming standby and failover/rejoin scripts. This drill is still PENDING until the topology is started, the standby is promoted, the old primary is rewound/rejoined, and actual RTO/RPO are recorded.
