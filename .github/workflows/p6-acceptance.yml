@@ -1,0 +1,55 @@
+name: p6-acceptance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  p6-url-shortener:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: capstones/p6-url-shortener
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: p6_admin
+          POSTGRES_PASSWORD: p6_admin_local_only
+          POSTGRES_DB: p6
+        ports:
+          - 5446:5432
+        options: >-
+          --health-cmd "pg_isready -U p6_admin -d p6"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8
+        ports:
+          - 6396:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://p6_app:p6_app_local_only@127.0.0.1:5446/p6
+      ADMIN_DATABASE_URL: postgresql+psycopg://p6_admin:p6_admin_local_only@127.0.0.1:5446/p6
+      REDIS_URL: redis://127.0.0.1:6396/0
+      RATE_LIMIT_REQUESTS: "60"
+      RATE_LIMIT_WINDOW_SECONDS: "60"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Initialize P6 schema
+        run: psql "postgresql://p6_admin:p6_admin_local_only@127.0.0.1:5446/p6" -v ON_ERROR_STOP=1 -f migrations/001_init.sql
+      - name: Install dependencies
+        run: uv sync
+      - name: Lint P6
+        run: uv run ruff check .
+      - name: Run P6 acceptance tests
+        run: uv run pytest -q
