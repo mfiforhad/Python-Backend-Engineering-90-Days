@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import os
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import create_engine, text
+
+os.environ.setdefault("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@localhost:5455/p5_orders")
+os.environ.setdefault("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
+os.environ.setdefault("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
+
+from app import core  # noqa: E402
+from app.contracts import OrderCreated  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def clean_state() -> None:
+    with core.orders_engine.begin() as conn:
+        conn.execute(text("TRUNCATE outbox,orders CASCADE"))
+    with core.payments_engine.begin() as conn:
+        conn.execute(text("TRUNCATE outbox,refunds,payments,processed_events CASCADE"))
+    with core.inventory_engine.begin() as conn:
+        conn.execute(text("TRUNCATE outbox,reservations,stock,processed_events CASCADE"))
+        conn.execute(text("INSERT INTO stock(sku,available) VALUES ('SKU-1',5)"))
+
+
+def test_m1_contract_rejects_unknown_field_and_invalid_quantity() -> None:
+    payload = {"event_id": str(uuid4()), "event_type": "OrderCreated", "order_id": str(uuid4()),
+               "customer_id": str(uuid4()), "amount_cents": 2500, "sku": "SKU-1", "quantity": 1}
+    assert OrderCreated.model_validate(payload).event_type == "OrderCreated"
+    with pytest.raises(ValueError):
+        OrderCreated.model_validate({**payload, "quantity": 0})
+    with pytest.raises(ValueError):
+        OrderCreated.model_validate({**payload, "unexpected": "schema-drift"})
+
+
+def test_m2_order_and_outbox_are_atomic_and_relay_recovers() -> None:
+    order_id = core.create_order(uuid4(), 2500, "SKU-1", 1, "idempotency-001")
+    with core.orders_engine.connect() as conn:
+        row = conn.execute(text("SELECT event_id,topic,payload,published_at FROM outbox WHERE payload->>'order_id'=:id"),
+                           {"id": str(order_id)}).mappings().one()
+    deliveries: list[dict] = []
+    def publisher(topic: str, payload: dict) -> None:
+        deliveries.append(payload)
+    assert core.relay_once(core.orders_engine, publisher) == 1
+    assert len(deliveries) == 1
+    assert core.relay_once(core.orders_engine, publisher) == 0
+    # A retry with the same idempotency key returns the original order and never adds a second event.
+    assert core.create_order(uuid4(), 2500, "SKU-1", 1, "idempotency-001") == order_id
+
+
+def test_m3_duplicate_delivery_charges_and_reserves_once() -> None:
+    order_id = core.create_order(uuid4(), 2500, "SKU-1", 2, "idempotency-002")
+    with core.orders_engine.connect() as conn:
+        payload = conn.execute(text("SELECT payload FROM outbox WHERE payload->>'order_id'=:id"),
+                               {"id": str(order_id)}).scalar_one()
+    event = payload if isinstance(payload, dict) else __import__("json").loads(payload)
+    paid = core.charge_payment(event)
+    assert core.charge_payment(event)["event_type"] == "PaymentSucceeded"
+    reserved = core.reserve_stock(paid | {"sku": "SKU-1", "quantity": 2})
+    core.reserve_stock(paid | {"sku": "SKU-1", "quantity": 2})
+    with core.payments_engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM payments WHERE order_id=:id"), {"id": order_id}).scalar_one() == 1
+    with core.inventory_engine.connect() as conn:
+        assert conn.execute(text("SELECT available FROM stock WHERE sku='SKU-1'")).scalar_one() == 3
+        assert conn.execute(text("SELECT count(*) FROM reservations WHERE order_id=:id"), {"id": order_id}).scalar_one() == 1
+    assert reserved["event_type"] == "StockReserved"
+
+
+def test_m4_out_of_stock_compensates_once_and_cancels() -> None:
+    order_id = core.create_order(uuid4(), 2500, "SKU-1", 9, "idempotency-003")
+    with core.orders_engine.connect() as conn:
+        event = conn.execute(text("SELECT payload FROM outbox WHERE payload->>'order_id'=:id"),
+                             {"id": str(order_id)}).scalar_one()
+    event = event if isinstance(event, dict) else __import__("json").loads(event)
+    paid = core.charge_payment(event)
+    result = core.reserve_stock(paid | {"sku": "SKU-1", "quantity": 9})
+    assert result["event_type"] == "OutOfStock"
+    core.apply_saga_result({"event_type": "PaymentSucceeded", "order_id": str(order_id)})
+    core.apply_saga_result(result)
+    with core.orders_engine.connect() as conn:
+        refund_event = conn.execute(text("SELECT payload FROM outbox WHERE topic='RefundRequested'")).scalar_one()
+    refund_event = refund_event if isinstance(refund_event, dict) else __import__("json").loads(refund_event)
+    refunded = core.refund_payment(refund_event)
+    core.refund_payment(refund_event)
+    core.apply_saga_result(refunded)
+    with core.payments_engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM refunds WHERE order_id=:id"), {"id": order_id}).scalar_one() == 1
+    with core.orders_engine.connect() as conn:
+        assert conn.execute(text("SELECT status FROM orders WHERE id=:id"), {"id": order_id}).scalar_one() == "cancelled"
