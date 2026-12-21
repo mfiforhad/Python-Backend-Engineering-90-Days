@@ -25,7 +25,7 @@ def clean_state() -> Iterator[None]:
     main.redis.flushdb()
     yield
     with admin_engine.begin() as conn:
-        conn.execute(text("TRUNCATE links"))
+        conn.execute(text("TRUNCATE links CASCADE"))
     main.redis.flushdb()
 
 
