@@ -18,10 +18,10 @@ Runnable implementation workspace for the P4 acceptance contract in book/project
 
 ## Acceptance status
 
-- M1/M2: passed on GitHub Actions PostgreSQL 19 + Redis 8 (3 tests at commit 997b854; see docs/evidence/P4/acceptance-m1-m2-2026-12-21.md). The expanded M1–M5 suite is authored and awaits CI on the expanded test head.
-- M3: tenant-prefixed cache isolation, 15-second read-your-writes primary pinning, synthetic 2.0/2.01-second lag-boundary tests, and pool configuration added; expanded CI plus real replica pause/lag drill pending.
-- M4: durable jobs, replay-safe usage metering, audit endpoint and worker added; latest CI execution pending.
-- M5: RED metrics endpoint added; dashboard/alerts are in capstones/p7-operations. CI metrics test, burn-rate alert firing and API→DB trace are still pending.
+- M1–M5: expanded GitHub Actions acceptance workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` using PostgreSQL 19 and Redis 8. The workflow executed lint and the M1–M5 acceptance suite.
+- M3: tenant-prefixed cache isolation, 15-second read-your-writes primary pinning, synthetic 2.0/2.01-second lag-boundary tests, and pool configuration passed in the expanded CI suite; real replica pause/lag and PgBouncer pool saturation drills remain pending.
+- M4: durable jobs, replay-safe usage metering, audit endpoint and worker passed the expanded CI acceptance suite; runtime worker replay and audit evidence under the live stack remain to be captured.
+- M5: RED metrics endpoint and associated acceptance checks passed in CI; live load-driven dashboard, burn-rate alert firing and API→DB trace capture in Jaeger remain pending.
 - M6: load, measured restore RTO/RPO, failover/rejoin, blue-green and rollback drills remain pending. The standby `primary_conninfo` now explicitly sets `application_name=p4_replica` for the zero-lag failover gate; the k6 HTTP module import is corrected.
 
 No overall P4 completion or sign-off is claimed.
