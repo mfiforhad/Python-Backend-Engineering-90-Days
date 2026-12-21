@@ -20,7 +20,7 @@
 | SLOs and dashboards | SLO definitions, metrics and dashboard configuration implemented; actual measurement window and dashboard verification pending |
 | Alerts with runbooks | Prometheus alert rules and response guidance authored; firing/notification drill pending |
 | Backup + PITR restore (measured) | Script authored; P7-system restore and measured RTO/RPO pending |
-| Failover drill (measured) | **BLOCKED** — P4 compose does not yet have a primary/standby topology; Chapter 16/17 evidence is not substituted |
+| Failover drill (measured) | **BLOCKED** — P4 compose and failover/rejoin scripts now define a PostgreSQL 19 streaming standby; execution and measured RTO/RPO are pending. Chapter 16/17 evidence is not substituted |
 | Secret rotation | Script authored; execution and new-token/database-credential verification pending |
 | Dependency outage | Redis outage script authored; execution, alert delay and recovery measurement pending |
 | Incident postmortem | Template only; no P7 incident executed |
