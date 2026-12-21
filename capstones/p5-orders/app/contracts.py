@@ -10,6 +10,7 @@ class EventBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     event_id: UUID
     order_id: UUID
+    traceparent: str | None = None
 
 
 class OrderCreated(EventBase):
