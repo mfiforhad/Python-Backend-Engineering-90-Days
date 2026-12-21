@@ -9,12 +9,13 @@ Implementation workspace for the P6 brief in book/20-capstone-projects/05-projec
 - Optional host allowlist, HTTP(S)-only validation, no embedded credentials, and rejection of private/reserved/loopback/link-local/metadata targets.
 - Redis-backed creation rate limit.
 - Redirect click events are appended to a Redis Stream so PostgreSQL is not on the redirect hot path.
+- Redis consumer-group analytics worker materializes click totals in PostgreSQL with event_id deduplication, post-commit ACK and stale-pending XAUTOCLAIM recovery.
 - k6 constant-arrival-rate script targets 10,000 redirects/second with p95/error/drop thresholds.
 - Design and operator runbook.
 
 ## Acceptance status
 
-This is an implementation slice, not a P6 pass. A 10K+ RPS run has not been executed. CDN, edge request coalescing, Redis cluster topology, and the durable analytics stream consumer remain outstanding. The target must not be reduced to accommodate a weak generator.
+This is an implementation slice, not a P6 pass. A 10K+ RPS run has not been executed. CDN, edge request coalescing and Redis cluster topology remain outstanding. The analytics consumer is implemented and has CI coverage pending. A 10K+ RPS run has not been executed. The target must not be reduced to accommodate a weak generator.
 
 ## Run locally
 
@@ -25,4 +26,4 @@ This is an implementation slice, not a P6 pass. A 10K+ RPS run has not been exec
     uv run uvicorn app.main:app --host 127.0.0.1 --port 8006
     uv run python -m app.analytics_worker
 
-Create a real link, record the returned code, then run the k6 command in docs/design.md. Keep generator and service resource measurements with the result. Do not publish PostgreSQL or Redis outside loopback for this lab.
+Create a real link, record the returned code, then run the k6 command in docs/design.md. The analytics worker can be run in a separate shell with uv run python -m app.analytics_worker. Keep generator and service resource measurements with the result. Do not publish PostgreSQL or Redis outside loopback for this lab.
