@@ -4,9 +4,9 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 
 ## Deliverables in this workspace
 
-- SLO definitions and Prometheus alert rules.
+- SLO definitions, Prometheus alert rules, Grafana dashboards and Jaeger distributed tracing.
 - Game-day sequence and evidence checklist.
-- Backup/restore and dependency-outage drill scripts.
+- Backup/restore, failover/rejoin, secret-rotation and dependency-outage drill scripts.
 - Postmortem and cost-review templates.
 - Five-page operations report template.
 
