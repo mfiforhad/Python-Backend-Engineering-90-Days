@@ -7,8 +7,15 @@ compose=(docker compose --project-directory "$p4_dir" --env-file "$env_file" -f 
 api_url="${P4_API_URL:-http://127.0.0.1:8004}"
 [[ -f "$env_file" ]] || { echo "Missing P4 .env file" >&2; exit 2; }
 
-echo "Fencing old primary before promotion."
+echo "Stopping API writes and checking the standby has replayed the primary WAL."
 "${compose[@]}" stop api
+lag=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc \
+  "SELECT COALESCE(pg_wal_lsn_diff(sent_lsn,replay_lsn),-1)::bigint FROM pg_stat_replication WHERE application_name='p4_replica'")
+if [[ "$lag" != "0" ]]; then
+  echo "Standby is not caught up (sent/replay byte difference: $lag); aborting promotion." >&2
+  exit 1
+fi
+echo "Fencing old primary before promotion."
 "${compose[@]}" stop postgres
 echo "Promoting the streaming standby."
 "${compose[@]}" exec -T replica pg_ctl -D /var/lib/postgresql/19/docker promote -w
