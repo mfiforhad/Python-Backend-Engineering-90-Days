@@ -25,6 +25,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check config /etc/prometheus/prometheus.yml
           docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check rules /etc/prometheus/alerts.yml
+      - name: Validate OpenTelemetry collector configuration
+        run: docker run --rm -v "$PWD/capstones/p7-operations/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
       - name: Validate compose manifests
         run: |
           cp capstones/p4-saas/.env.example capstones/p4-saas/.env
