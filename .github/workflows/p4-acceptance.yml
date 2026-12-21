@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  p4-m1-m2:
+  p4-m1-m5:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,5 +53,5 @@ jobs:
         run: uv sync
       - name: Lint P4
         run: uv run ruff check .
-      - name: Run P4 M1 and M2 acceptance tests on PostgreSQL 19 and Redis 8
+      - name: Run P4 M1-M5 acceptance tests on PostgreSQL 19 and Redis 8
         run: uv run pytest -q
