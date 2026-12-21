@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: P4 SLO
+    orgId: 1
+    folder: P4
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards
