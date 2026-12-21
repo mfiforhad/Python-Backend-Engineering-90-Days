@@ -43,6 +43,7 @@ jobs:
       JWT_SECRET: ci-only-secret-with-at-least-32-random-bytes
       RATE_LIMIT_REQUESTS: "30"
       RATE_LIMIT_WINDOW_SECONDS: "60"
+      P4_ENABLE_FAILURE_INJECTION: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v10.3.3
