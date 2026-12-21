@@ -51,7 +51,7 @@ The spec requires all of the following, plus a five-page operations report with
 
 ## Why it is blocked (not failed)
 
-The P7 deliverable is an operations report for a hardened system. The P4/P7 implementation harness now exists, but none of the P7-specific game-day drills has been executed and there are no actual SLO, RTO/RPO, rotation, outage, incident or cost measurements. Chapter 16/17 labs remain technique evidence only. No P7 sign-off is claimed.
+The P7 deliverable is an operations report for a hardened system. The P4/P7 implementation harness and scripts for physical PITR, failover/rejoin, secret rotation, dependency outage, blue-green rollout/rollback and burn-rate alert injection now exist, but none of the P7-specific game-day drills has been executed and there are no actual SLO, RTO/RPO, rotation, outage, incident or cost measurements. Chapter 16/17 labs remain technique evidence only. No P7 sign-off is claimed.
 
 ## To close it
 
