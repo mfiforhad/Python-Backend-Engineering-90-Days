@@ -28,7 +28,7 @@ SQLAlchemy lab, the checkout/MFA test files, and course scripts. The local
 
 | Milestone | Acceptance criterion | Evidence in repo | Result |
 |---|---|---|---|
-| M1 | Two-tenant test proves cross-tenant id → 404; raw query under tenant B returns zero of A's rows; removing RLS exposes the row in a negative control | Implemented test in capstones/p4-saas/tests/test_acceptance.py; CI execution pending | **PENDING EXECUTION** |
+| M1 | Two-tenant test proves cross-tenant id → 404; raw query under tenant B returns zero of A's rows; removing RLS exposes the row in a negative control | Executed in CI (PostgreSQL 19 + Redis 8); 3 tests passed on push and pull_request. See implementation-status.md and acceptance-m1-m2-2026-12-21.md | **PASS** |
 | M2 | `member` gets 403 on admin routes; over-limit → 429 + `Retry-After`; second tenant unaffected | None | **NOT SUPPLIED** |
 | M3 | 2 s injected replica lag still passes create-then-read; disabling tenant cache isolation fails a test | None | **NOT SUPPLIED** |
 | M4 | Replayed job does not double-count usage; admin action appears in audit log | Not implemented | **NOT SUPPLIED** |
