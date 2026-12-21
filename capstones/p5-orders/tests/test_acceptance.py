@@ -244,3 +244,55 @@ def test_m2_crash_after_broker_confirm_redelivers_same_event_safely() -> None:
     finally:
         channel.queue_delete(queue=queue)
         connection.close()
+
+
+
+def test_m6_consumer_restart_after_effect_before_ack_does_not_double_charge() -> None:
+    queue = f"p5.consumer-restart.{uuid4()}"
+    setup = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
+    setup_channel = setup.channel()
+    setup_channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
+    setup_channel.queue_declare(queue=queue, durable=True, auto_delete=True)
+    setup_channel.queue_bind(queue=queue, exchange="p5.events", routing_key="OrderCreated")
+    try:
+        core.create_order(uuid4(), 5100, "SKU-1", 1, "consumer-restart-key")
+        assert core.relay_orders_once() == 1
+
+        first_connection = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
+        first_channel = first_connection.channel()
+        first_method, _, first_body = first_channel.basic_get(queue=queue, auto_ack=False)
+        assert first_method is not None
+        event = json.loads(first_body)
+
+        # Simulate a worker that commits its DB effect and dies before ACK.
+        core.charge_payment(event)
+        first_connection.close()
+
+        restarted = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
+        restarted_channel = restarted.channel()
+        try:
+            redelivered, properties, redelivered_body = restarted_channel.basic_get(
+                queue=queue, auto_ack=False
+            )
+            assert redelivered is not None
+            assert redelivered.redelivered is True
+            replay = json.loads(redelivered_body)
+            assert replay["event_id"] == event["event_id"]
+            core.charge_payment(replay)
+            restarted_channel.basic_ack(redelivered.delivery_tag)
+
+            with core.payments_engine.connect() as conn:
+                assert conn.execute(
+                    text("SELECT count(*) FROM payments WHERE order_id=:id"),
+                    {"id": event["order_id"]},
+                ).scalar_one() == 1
+                assert conn.execute(
+                    text("""SELECT count(*) FROM processed_events
+                        WHERE consumer='payments.order-created' AND event_id=:event"""),
+                    {"event": event["event_id"]},
+                ).scalar_one() == 1
+        finally:
+            restarted.close()
+    finally:
+        setup_channel.queue_delete(queue=queue)
+        setup.close()
