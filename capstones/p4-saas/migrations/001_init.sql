@@ -108,3 +108,8 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON jobs TO p4_app;
 
 CREATE ROLE p4_replicator WITH REPLICATION LOGIN PASSWORD 'p4_replica_local_only';
 SELECT pg_create_physical_replication_slot('p4_replica');
+
+CREATE TABLE dr_markers (
+    marker text PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
