@@ -91,7 +91,7 @@ exact commands are in the evidence reports linked below.
 | Genuine divergent-history rewind and rejoin (17-T7) | Same-major-version cluster with controlled divergent writes | **Executed — PASS** after correcting PG19 grants and `-R` conninfo (diverged at `0/04050D88`, 54,152 kB copied, replayed timeline 2 streaming, new-primary marker present, divergent marker absent, 0 lag; new slot `standby_a` created on the new primary) |
 | Load tests | Isolated seeded local Task API (50,000 tasks), Locust 2.48.0, k6 v2.4.0 | **Executed — Locust PASS; k6 ≈200 req/s FAILED on capacity** (recorded as failed; baseline and threshold-break runs also captured) |
 
-Follow-up pass (2026-12-21, `da0e38e5c55a4182e8c971570e356b143fe0123d`):
+Follow-up execution baseline (2026-12-21, `da0e38e5c55a4182e8c971570e356b143fe0123d`; evidence commit `e9d7d20...`; final validated PR head `25b7f32580258dca001d4b6f1045bd278d5577b7`):
 logical backup/restore evidence is in
 [docs/evidence/chapter-17/logical-backup/report.md](evidence/chapter-17/logical-backup/report.md)
 and genuine divergent-history rewind/rejoin evidence is in
@@ -105,7 +105,7 @@ shared one Windows Docker Desktop host; the k6 run was therefore capacity-bound
 made. The local CI-equivalent checks (docs validator; checkout 7 passed; MFA 5
 passed; sqlalchemy-lab ruff/mypy/alembic/seed/pytest/demo) passed and are
 recorded in [docs/evidence/validation/local-ci-equivalent.txt](evidence/validation/local-ci-equivalent.txt);
-remote GitHub Actions on the final head still need inspection. Running commands
+remote GitHub Actions on final head `25b7f32580258dca001d4b6f1045bd278d5577b7` passed all four workflows for both `push` and `pull_request` (8/8 successful runs). Running commands
 against a production database is not an acceptable substitute for disposal
 infrastructure.
 
@@ -147,7 +147,7 @@ Detailed per-project audits: [P4](evidence/P4/audit.md), [P5](evidence/P5/audit.
 1. **Done for logical backup/restore, physical backup, PITR, replication, fencing, promotion, genuine divergent-history rewind, and rejoin** — results in `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/` (including `logical-backup/` and `rewind-divergence/`). Off-site/encrypted/object-locked backup hardening was not run (no object-storage target) and is outside this local lab evidence.
 2. **Done** — Locust and k6 results in `docs/evidence/chapter-15/performance-report.md`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the SLO is not established in this single-host environment.
 3. Supply the P4/P5/P6/P7 implementation artifacts and evidence listed above, or explicitly narrow the PR's scope so the project specifications are not represented as completed capstones. **Open** — not supplied.
-4. **Done** — all four GitHub Actions workflows passed on `da0e38e...` and again (push + pull_request, eight runs) on the logical-backup/divergence evidence head `e9d7d20...`; run links are in PR #2.
+4. **Done** — all four GitHub Actions workflows passed for both `push` and `pull_request` (8/8) on the final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7`; run links are in PR #2.
 5. Have a reviewer verify the evidence and record the final sign-off. **Open**.
 
 **Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied and independent reviewer verification is pending. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
