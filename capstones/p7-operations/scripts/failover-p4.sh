@@ -8,7 +8,7 @@ api_url="${P4_API_URL:-http://127.0.0.1:8004}"
 [[ -f "$env_file" ]] || { echo "Missing P4 .env file" >&2; exit 2; }
 
 echo "Stopping API writes and checking the standby has replayed the primary WAL."
-"${compose[@]}" stop api
+"${compose[@]}" stop api worker
 lag=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc \
   "SELECT COALESCE(pg_wal_lsn_diff(sent_lsn,replay_lsn),-1)::bigint FROM pg_stat_replication WHERE application_name='p4_replica'")
 if [[ "$lag" != "0" ]]; then
@@ -20,7 +20,7 @@ echo "Fencing old primary before promotion."
 echo "Promoting the streaming standby."
 "${compose[@]}" exec -T replica pg_ctl -D /var/lib/postgresql/19/docker promote -w
 sed -i 's/^P4_ACTIVE_DB_HOST=.*/P4_ACTIVE_DB_HOST=replica/' "$env_file"
-"${compose[@]}" up -d --no-deps --force-recreate api
+"${compose[@]}" up -d --no-deps --force-recreate api worker
 for attempt in $(seq 1 60); do
   if curl --fail --silent "$api_url/readyz" >/dev/null; then
     echo "API ready on promoted standby."
