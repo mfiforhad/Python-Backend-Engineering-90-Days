@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from redis import Redis
@@ -161,11 +161,39 @@ def redirect(code: str) -> RedirectResponse:
             redis.delete(cache_key)
             raise HTTPException(404, "Short link not found")
         cache_max_age = min(cache_max_age, remaining)
-    # Analytics is appended to a Redis stream so redirect requests do not synchronously write PostgreSQL.
-    redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())})
+    # Nginx mirrors every edge request to /internal/click/{code}, including
+    # cache hits. Direct TestClient/local-origin requests retain this fallback.
+    if request.headers.get("x-p6-edge-cache") != "true":
+        redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())})
     return RedirectResponse(
         target, status_code=302, headers={"Cache-Control": f"public, max-age={cache_max_age}"}
     )
+
+
+@app.post("/internal/click/{code}", status_code=204, include_in_schema=False)
+def record_edge_click(code: str) -> Response:
+    """Record a click mirrored by the private Nginx edge location."""
+    if re.fullmatch(r"[A-Za-z0-9_-]{4,16}", code) is None:
+        raise HTTPException(404, "Short link not found")
+    cached = redis.get(f"p6:link:{code}")
+    valid = False
+    if cached and cached != "!missing":
+        try:
+            value = json.loads(cached)
+            expires_at = datetime.fromisoformat(value["expires_at"]) if value.get("expires_at") else None
+            valid = expires_at is None or expires_at > datetime.now(UTC)
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            # A legacy target-only cache entry is still a positive cache entry.
+            valid = True
+    if not valid:
+        with engine.connect() as conn:
+            valid = conn.execute(text("""SELECT EXISTS(
+                SELECT 1 FROM links WHERE code=:code AND active=true
+                AND (expires_at IS NULL OR expires_at>now())
+            )"""), {"code": code}).scalar_one()
+    if valid:
+        redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())})
+    return Response(status_code=204)
 
 
 def process_click_batch(consumer: str = "analytics-1", batch_size: int = 100) -> int:
