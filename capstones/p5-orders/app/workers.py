@@ -8,6 +8,8 @@ from collections.abc import Callable
 from typing import Any
 
 import pika
+from opentelemetry import trace
+from opentelemetry.propagate import extract
 from pydantic import ValidationError
 
 from app import core
@@ -49,7 +51,14 @@ def consume(queue: str, topics: list[str], handler: Callable[[dict[str, Any]], N
             payload = json.loads(body)
             event_type = payload["event_type"]
             CONTRACTS[event_type].model_validate(payload)
-            handler(payload)
+            carrier = dict(properties.headers or {}) if properties and properties.headers else {}
+            if "traceparent" not in carrier and payload.get("traceparent"):
+                carrier["traceparent"] = payload["traceparent"]
+            parent_context = extract(carrier)
+            with trace.get_tracer("p5-workers").start_as_current_span(
+                f"{queue}.{event_type}", context=parent_context
+            ):
+                handler(payload)
         except (json.JSONDecodeError, KeyError, TypeError, ValueError, ValidationError):
             # Malformed/schema-drift messages are isolated in the DLQ.
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
