@@ -32,7 +32,7 @@ SQLAlchemy lab, the checkout/MFA test files, and course scripts. The local
 | M2 | `member` gets 403 on admin routes; over-limit → 429 + `Retry-After`; second tenant unaffected | Executed in CI with M1; 3 tests passed on push and pull_request. See acceptance-m1-m2-2026-12-21.md | **PASS** |
 | M3 | 2 s injected replica lag still passes create-then-read; disabling tenant cache isolation fails a test | None | **NOT SUPPLIED** |
 | M4 | Replayed job does not double-count usage; admin action appears in audit log | Durable job table/handler, idempotent usage insert and audit endpoint/tests added; CI execution pending | **PENDING EXECUTION** |
-| M5 | Load test moves the dashboard; forced error spike fires the alert | RED metrics endpoint, Prometheus alert rules and Grafana dashboard added; metrics CI/alert firing drill pending | **PENDING EXECUTION** |
+| M5 | Load test moves the dashboard; forced error spike fires the alert | RED metrics, OpenTelemetry FastAPI/SQLAlchemy spans, Prometheus alert rules and Grafana dashboard added; CI/trace capture/alert firing pending | **PENDING EXECUTION** |
 | M6 | Documented p95 at target RPS; restore within target; rollback exercised | PostgreSQL 19 standby topology and P7 backup/failover scripts added; measured load, RTO/RPO and rollback drills pending | **PENDING EXECUTION** |
 
 ## Why it is blocked (not failed)
