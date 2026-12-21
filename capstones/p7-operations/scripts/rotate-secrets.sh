@@ -27,7 +27,7 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
-  up -d --no-deps --force-recreate api worker
+  up -d --no-deps --force-recreate api api-green worker
 
 api_url="${P4_API_URL:-http://127.0.0.1:8004}"
 old_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
