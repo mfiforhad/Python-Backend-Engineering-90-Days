@@ -53,7 +53,8 @@
 ## Drill 5 — physical backup and PITR
 
 1. Ensure the primary's WAL archive directory is writable and archiving is healthy.
-2. Set P4_ADMIN_PGURI and P4_REPLICATION_PGURI to the active primary and run scripts/pitr-restore-drill.sh.
+2. Set P4_ADMIN_PGURI and P4_REPLICATION_PGURI to the active primary. Create a fresh logical restore database (destructive to this lab target only): psql "$P4_ADMIN_PGURI" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS p4_restore WITH (FORCE)" -c "CREATE DATABASE p4_restore OWNER p4_admin".
+3. Run scripts/backup-restore.sh for logical backup/restore, then scripts/pitr-restore-drill.sh for physical PITR.
 3. Verify the pre-target marker exists and the post-target marker does not exist in the isolated restore container.
 4. Record base-backup verification, target timestamp, archived WAL segment, measured RTO and measured RPO window. Preserve the backup and command output.
 
