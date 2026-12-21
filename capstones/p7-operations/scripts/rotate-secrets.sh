@@ -37,5 +37,12 @@ if [[ "$old_status" != "401" ]]; then
   exit 1
 fi
 curl --fail --silent --show-error "$api_url/readyz"
-echo "Rotation applied. Obtain a new token through the normal login flow and verify it."
+psql "postgresql://p4_app:$new_db@127.0.0.1:6439/p4" -v ON_ERROR_STOP=1 -Atc "SELECT 1" >/dev/null
+active_port=5439
+[[ "$active_host" == "replica" ]] && active_port=5440
+if PGPASSWORD=p4_app_local_only psql "postgresql://p4_app:p4_app_local_only@127.0.0.1:$active_port/p4" -v ON_ERROR_STOP=1 -Atc "SELECT 1" >/dev/null 2>&1; then
+  echo "Old database password still authenticates; rotation failed." >&2
+  exit 1
+fi
+echo "Rotation applied. Old JWT rejected and old DB password revoked. Obtain a new token through login and verify it."
 echo "Do not publish the generated secrets; keep the updated .env in the local secret store."
