@@ -12,7 +12,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 from redis import Redis
@@ -78,6 +78,11 @@ class Login(BaseModel):
 
 class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
+
+
+class JobIn(BaseModel):
+    metric: str = Field(min_length=1, max_length=80)
+    quantity: int = Field(gt=0, le=1000000)
 
 
 def password_hash(password: str) -> str:
@@ -247,3 +252,64 @@ def admin_users(
 ) -> list[dict[str, str]]:
     rows = db.execute(text("SELECT id,email,role FROM users ORDER BY email"))
     return [{"id": str(r.id), "email": r.email, "role": r.role} for r in rows]
+
+def process_job(job_id: UUID, tenant_id: UUID) -> bool:
+    """Process a durable job once; the usage event's unique key is the effect guard."""
+    with engine.begin() as conn:
+        conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
+                     {"tenant": str(tenant_id)})
+        job = conn.execute(text("SELECT id,job_type,payload,status FROM jobs WHERE id=:id FOR UPDATE"),
+                           {"id": job_id}).mappings().first()
+        if job is None or job["status"] == "done":
+            return False
+        payload = job["payload"] if isinstance(job["payload"], dict) else json.loads(job["payload"])
+        conn.execute(text("""INSERT INTO usage_events(tenant_id,event_key,metric,quantity)
+            VALUES (:tenant,:key,:metric,:quantity) ON CONFLICT(tenant_id,event_key) DO NOTHING"""),
+            {"tenant": str(tenant_id), "key": f"job:{job_id}",
+             "metric": payload["metric"], "quantity": int(payload["quantity"])})
+        conn.execute(text("UPDATE jobs SET status='done',completed_at=now() WHERE id=:id"),
+                     {"id": job_id})
+        return True
+
+
+@app.post("/api/v1/jobs", status_code=202)
+def enqueue_job(
+    payload: JobIn, idempotency_key: str = Header(alias="Idempotency-Key"),
+    principal: dict[str, str] = Depends(require_principal), db: Connection = Depends(get_db),
+) -> dict[str, str]:
+    if not idempotency_key or len(idempotency_key) > 128:
+        raise HTTPException(422, "A bounded Idempotency-Key is required")
+    row = db.execute(text("""INSERT INTO jobs(tenant_id,job_key,job_type,payload)
+        VALUES (:tenant,:key,'usage',CAST(:payload AS jsonb))
+        ON CONFLICT(tenant_id,job_key) DO UPDATE SET job_key=EXCLUDED.job_key
+        RETURNING id,status"""),
+        {"tenant": principal["tenant_id"], "key": idempotency_key,
+         "payload": json.dumps(payload.model_dump())}).mappings().one()
+    return {"job_id": str(row["id"]), "status": row["status"]}
+
+
+@app.post("/api/v1/admin/users/{user_id}/role")
+def change_role(
+    user_id: UUID, role: str, principal: dict[str, str] = Depends(require_admin),
+    db: Connection = Depends(get_db),
+) -> dict[str, str]:
+    if role not in {"admin", "member"}:
+        raise HTTPException(422, "Role must be admin or member")
+    row = db.execute(text("""UPDATE users SET role=:role WHERE id=:id
+        RETURNING id,email,role"""), {"role": role, "id": user_id}).mappings().first()
+    if row is None:
+        raise HTTPException(404, "User not found")
+    db.execute(text("""INSERT INTO audit_log(tenant_id,actor_id,action,resource,metadata)
+        VALUES (:tenant,:actor,'user.role_changed',:resource,CAST(:metadata AS jsonb))"""),
+        {"tenant": principal["tenant_id"], "actor": principal["user_id"],
+         "resource": f"user:{user_id}", "metadata": json.dumps({"role": role})})
+    return {"id": str(row["id"]), "email": row["email"], "role": row["role"]}
+
+
+@app.get("/api/v1/admin/audit")
+def list_audit(
+    _: None = Depends(rate_limit), principal: dict[str, str] = Depends(require_admin),
+    db: Connection = Depends(get_db),
+) -> list[dict[str, str]]:
+    rows = db.execute(text("SELECT action,resource,created_at FROM audit_log ORDER BY created_at DESC"))
+    return [{"action": r.action, "resource": r.resource, "created_at": r.created_at.isoformat()} for r in rows]
