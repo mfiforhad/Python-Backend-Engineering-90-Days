@@ -26,6 +26,8 @@ TOKEN_TTL = 900
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_REQUESTS", "30"))
 RATE_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 MAX_PENDING_JOBS = int(os.getenv("P4_MAX_PENDING_JOBS_PER_TENANT", "100"))
+MAX_REPLICA_LAG_SECONDS = float(os.getenv("P4_MAX_REPLICA_LAG_SECONDS", "2"))
+READ_YOUR_WRITES_SECONDS = int(os.getenv("P4_READ_YOUR_WRITES_SECONDS", "15"))
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=10, max_overflow=10)
 redis = Redis.from_url(REDIS_URL, decode_responses=True)
 REPLICA_URL = os.getenv("READ_REPLICA_DATABASE_URL")
@@ -228,7 +230,7 @@ def create_project(
         VALUES (:tenant,:key,'project.created',1) ON CONFLICT (tenant_id,event_key) DO NOTHING"""),
         {"tenant": principal["tenant_id"], "key": f"project:{row['id']}"})
     result = {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
-    redis.setex(f"p4:rw:{principal['tenant_id']}:{row['id']}", 15, "1")
+    redis.setex(f"p4:rw:{principal['tenant_id']}:{row['id']}", READ_YOUR_WRITES_SECONDS, "1")
     redis.setex(f"p4:project:{principal['tenant_id']}:{row['id']}", 60, json.dumps(result))
     return result
 
@@ -243,13 +245,18 @@ def get_project(
     if cached:
         return json.loads(cached)
     read_your_writes = redis.exists(f"p4:rw:{principal['tenant_id']}:{project_id}")
+    row = None
     if replica_engine is not None and not read_your_writes:
         with replica_engine.begin() as replica:
             replica.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
                             {"tenant": principal["tenant_id"]})
-            row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
-                                  {"id": project_id}).mappings().first()
-    else:
+            lag = replica.execute(text("""SELECT COALESCE(
+                EXTRACT(EPOCH FROM now()-pg_last_xact_replay_timestamp()),0)""")).scalar_one()
+            if float(lag) <= MAX_REPLICA_LAG_SECONDS:
+                row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
+                                      {"id": project_id}).mappings().first()
+    if row is None:
+        # Recent writes, stale replicas, and replica misses fall back to the primary.
         row = db.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
                          {"id": project_id}).mappings().first()
     if row is None:
