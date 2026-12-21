@@ -21,16 +21,18 @@
 
 ## What does not exist
 
-- No URL-shortener service, no key-generation/sharding design doc, no redirect
-  service, no analytics pipeline, no P6 load report, no P6 runbook.
+- An initial FastAPI/PostgreSQL/Redis URL-shortener implementation now exists under capstones/p6-url-shortener, with positive and negative caching, expiry, custom keys, rate limiting, and URL abuse validation.
+- A k6 constant-arrival-rate script targets the unchanged 10K redirects/second threshold; no P6 load run has yet been executed.
+- Clicks are appended to a Redis Stream, but a durable analytics consumer/materialized click-total pipeline is not yet implemented.
+- CI acceptance tests, a design document, and a runbook have been added; their runtime execution and operational use remain pending.
 
 ## Criteria vs evidence
 
 | Deliverable | Evidence in repo | Result |
 |---|---|---|
-| Design document | None (only the brief) | **NOT SUPPLIED** |
-| Load report with actual measurements for the shortener | None | **NOT SUPPLIED** |
-| Runbook | None | **NOT SUPPLIED** |
+| Design document | capstones/p6-url-shortener/docs/design.md | **IMPLEMENTED — review pending** |
+| Load report with actual measurements for the shortener | k6 harness exists; no measured P6 run | **NOT SUPPLIED** |
+| Runbook | capstones/p6-url-shortener/docs/runbook.md | **IMPLEMENTED — drill pending** |
 
 ## Why it is blocked (not failed)
 
@@ -41,5 +43,4 @@ claimed.
 
 ## To close it
 
-Supply the shortener implementation, its design doc, a measured load report at
-the target redirect RPS, and a runbook; link them here.
+Complete the analytics consumer and remaining production scale controls, run CI, then execute the unchanged 10K+ RPS k6 acceptance target on a suitably provisioned independent load generator. Attach raw output and resource metrics; run the incident/abuse runbook and retain drill evidence.
