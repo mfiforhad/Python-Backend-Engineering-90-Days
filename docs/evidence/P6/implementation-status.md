@@ -31,4 +31,4 @@
 
 CI workflow: `.github/workflows/p6-acceptance.yml` passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. It provisions PostgreSQL 19 and Redis 8, validates the Compose manifest, builds the API image, lints the project and runs integration tests. A passing CI result validates only the tested behavior; it does not establish the 10K RPS target.
 
-CDN, edge hot-key coalescing and production Redis Cluster topology are not implemented. No P6 load report or completion/sign-off is claimed.
+A managed CDN and production Redis Cluster topology are not implemented. Local Nginx edge hot-key coalescing is implemented but runtime verification remains pending. No P6 load report or completion/sign-off is claimed.
