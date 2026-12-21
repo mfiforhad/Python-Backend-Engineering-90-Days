@@ -12,7 +12,7 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 
 ## Current status
 
-This is an operations harness, not a completed game day. No P7 dashboard, alert firing, P7-system restore/failover, secret rotation, dependency outage, postmortem, or cost review is claimed as executed. The Chapter 16/17 PostgreSQL lab evidence remains technique evidence only and is not substituted for P7 acceptance.
+This is an operations harness, not a completed game day. Dashboard/alert verification, P7-system restore/failover, secret rotation, dependency outage, postmortem, and cost review have not yet been executed or measured. The Chapter 16/17 PostgreSQL lab evidence remains technique evidence only and is not substituted for P7 acceptance.
 
 ## Start the disposable system
 
