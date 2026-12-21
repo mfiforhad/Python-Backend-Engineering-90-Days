@@ -313,3 +313,17 @@ def list_audit(
 ) -> list[dict[str, str]]:
     rows = db.execute(text("SELECT action,resource,created_at FROM audit_log ORDER BY created_at DESC"))
     return [{"action": r.action, "resource": r.resource, "created_at": r.created_at.isoformat()} for r in rows]
+
+def run_pending_jobs(batch_size: int = 100) -> int:
+    with engine.connect() as conn:
+        tenants = conn.execute(text("SELECT id FROM tenants ORDER BY created_at")).scalars().all()
+    processed = 0
+    for tenant_id in tenants:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
+                         {"tenant": str(tenant_id)})
+            job_ids = conn.execute(text("""SELECT id FROM jobs WHERE status='queued'
+                ORDER BY created_at LIMIT :limit"""), {"limit": batch_size}).scalars().all()
+        for job_id in job_ids:
+            processed += int(process_job(job_id, tenant_id))
+    return processed
