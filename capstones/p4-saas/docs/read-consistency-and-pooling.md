@@ -16,8 +16,8 @@ The Compose stack routes write/API transactions through PgBouncer in transaction
 
 | Layer | Setting |
 |---|---:|
-| API SQLAlchemy client pool | pool_size 20, max_overflow 40 per API process |
-| PgBouncer max client connections | 200 |
+| API/worker SQLAlchemy client pool | pool_size 10, max_overflow 10 per process (configurable) |
+| PgBouncer max client connections | 200 (configurable) |
 | PgBouncer default server pool | 20 |
 | Pool mode | transaction |
 
