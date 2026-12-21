@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${P4_ADMIN_DATABASE_URL:?Set P4_ADMIN_DATABASE_URL to the disposable P4 database admin URL}"
+: "${P4_ADMIN_PGURI:?Set P4_ADMIN_DATABASE_URL to the disposable P4 database admin URL}"
 : "${P4_RESTORE_DATABASE_URL:?Set P4_RESTORE_DATABASE_URL to a fresh disposable restore database URL}"
-: "${P4_DB_CONTAINER:?Set P4_DB_CONTAINER to the PostgreSQL container name}"
 artifact_dir="${ARTIFACT_DIR:-./artifacts}"
 mkdir -p "$artifact_dir"
 dump="$artifact_dir/p4-$(date -u +%Y%m%dT%H%M%SZ).dump"
