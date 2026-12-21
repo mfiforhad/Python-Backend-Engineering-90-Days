@@ -14,6 +14,13 @@ from uuid import UUID, uuid4
 import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from pydantic import BaseModel, Field
 from redis import Redis
 from sqlalchemy import create_engine, text
@@ -34,6 +41,15 @@ redis = Redis.from_url(REDIS_URL, decode_responses=True)
 REPLICA_URL = os.getenv("READ_REPLICA_DATABASE_URL")
 replica_engine = create_engine(REPLICA_URL, pool_pre_ping=True) if REPLICA_URL else None
 app = FastAPI(title="P4 Multi-tenant SaaS", version="0.1.0")
+tracer_provider = TracerProvider(resource=Resource.create({"service.name": "p4-saas"}))
+trace_endpoint = os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
+if trace_endpoint:
+    tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=trace_endpoint)))
+trace.set_tracer_provider(tracer_provider)
+SQLAlchemyInstrumentor().instrument(engine=engine)
+if replica_engine is not None:
+    SQLAlchemyInstrumentor().instrument(engine=replica_engine)
+FastAPIInstrumentor.instrument_app(app)
 
 # Only explicitly configured tenant IDs receive their own series; all others are grouped as
 # "other" to bound cardinality and avoid turning arbitrary customer IDs into metric labels.
@@ -56,6 +72,7 @@ async def observe_http(request: Request, call_next: Any) -> Response:
             tenant = principal["tenant_id"]
     except HTTPException:
         tenant = "unauthenticated"
+    trace.get_current_span().set_attribute("tenant.id", tenant)
     if route != "/metrics":
         REQUESTS.labels(request.method, route, str(response.status_code), tenant).inc()
         LATENCY.labels(request.method, route, tenant).observe(time.perf_counter() - started)
