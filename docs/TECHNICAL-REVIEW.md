@@ -10,12 +10,12 @@
 |---|---|---|
 | Existing latest-head CI (before this review's corrective commits) | Passed | Documentation, SQLAlchemy, MFA atomicity, checkout integrity |
 | Corrective technical review | Findings corrected in documentation | Commit history on this PR branch |
-| Runtime execution of lab commands | **Executed** on local disposable PostgreSQL 19.0 containers for physical backup/WAL archiving/PITR, streaming replication, synchronous commit, fencing/promotion/failover, and `pg_rewind` rejoin; **logical `pg_dump`/`pg_restore` not run** | [docs/evidence/chapter-16/](evidence/chapter-16/replication-report.md), [docs/evidence/chapter-17/](evidence/chapter-17/disaster-recovery-report.md) |
+| Runtime execution of lab commands | **Executed** on local disposable PostgreSQL 19.0 containers for physical backup/WAL archiving/PITR, streaming replication, synchronous commit, fencing/promotion, and old-primary rejoin; **logical `pg_dump`/`pg_restore` not run; divergent-history `pg_rewind` reconciliation not demonstrated** | [docs/evidence/chapter-16/](evidence/chapter-16/replication-report.md), [docs/evidence/chapter-17/](evidence/chapter-17/disaster-recovery-report.md) |
 | Load-test execution | **Executed** on an isolated seeded Task API (Locust 50 users/3 min passed its p95 SLO; k6 100 iter/s ≈ 200 req/s **failed** on host/pool capacity; deliberate threshold break exited 99) | [docs/evidence/chapter-15/](evidence/chapter-15/performance-report.md) |
 | Local CI-equivalent checks | Passed: docs validator (235 files), checkout 7 passed, MFA 5 passed, sqlalchemy-lab ruff/mypy/alembic/seed/pytest/demo all rc=0 | [docs/evidence/validation/local-ci-equivalent.txt](evidence/validation/local-ci-equivalent.txt) |
-| Remote CI on final corrective head | Not yet inspected | Pending after commit |
+| Remote CI on evidence-bearing head `da0e38e...` | **Passed** | Four workflows completed successfully; run links recorded in PR #2 |
 | Capstone acceptance evidence | Not supplied | Repository contains project specifications and teaching material, not P4/P5/P6/P7 implementation artifacts or measured acceptance reports ([P4](evidence/P4/audit.md)–[P7](evidence/P7/audit.md)) |
-| Final technical sign-off | **Withheld** | P4–P7 acceptance evidence absent, logical backup lab unrun, remote CI unverified |
+| Final technical sign-off | **Withheld** | P4–P7 acceptance evidence absent, logical backup lab unrun, divergent-history rewind not demonstrated |
 
 A documentation correction is not evidence that the corresponding production lab has executed successfully. The executed results below are local, disposable-container evidence; the k6 200 req/s SLO run failed and is recorded as failed, not relaxed.
 
@@ -86,7 +86,7 @@ exact commands are in the evidence reports linked below.
 | PITR to timestamp and named restore point | Disposable restore instances plus complete WAL archive | **Executed — PASS** (both ready in ~4 s, correct before/after invariants) |
 | Physical streaming replication and lag measurement | Two PostgreSQL 19.0 nodes on an isolated network | **Executed — PASS** (streaming, active slot, 0 lag, row propagated) |
 | Fencing, promotion, and failover | Two nodes; container-stop fencing | **Executed — PASS** (fenced before promotion, timeline 2, split-brain write rejected) |
-| Old-primary rewind and rejoin | Same-major-version cluster with rewind prerequisites | **Executed — PASS** after correcting PG19 grants and `-R` conninfo (rejoined, streamed, 10 rows) |
+| Old-primary rejoin after fencing | Same-major-version cluster with rewind prerequisites | **Executed — PARTIAL** (rejoined, streamed, 10 rows; `pg_rewind` reported `no rewind required`, so divergent-history reconciliation was not tested) |
 | Load tests | Isolated seeded local Task API (50,000 tasks), Locust 2.48.0, k6 v2.4.0 | **Executed — Locust PASS; k6 ≈200 req/s FAILED on capacity** (recorded as failed; baseline and threshold-break runs also captured) |
 
 Execution limitations: the load generator, API server, PostgreSQL, and Redis
@@ -134,10 +134,10 @@ Detailed per-project audits: [P4](evidence/P4/audit.md), [P5](evidence/P5/audit.
 
 ## Required closure before sign-off
 
-1. **Done for physical backup, PITR, replication, fencing, promotion, rewind, and rejoin** — results in `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/`. Remaining: run the logical `pg_dump`/`pg_restore` lab and attach its output.
+1. Physical backup, PITR, replication, fencing, promotion, and rejoin after a no-rewind-required case are executed. **Open:** run the logical `pg_dump`/`pg_restore` lab and a controlled divergent-history `pg_rewind` reconciliation drill, then attach output.
 2. **Done** — Locust and k6 results in `docs/evidence/chapter-15/performance-report.md`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the SLO is not established in this single-host environment.
 3. Supply the P4/P5/P6/P7 implementation artifacts and evidence listed above, or explicitly narrow the PR's scope so the project specifications are not represented as completed capstones. **Open** — not supplied.
-4. Re-run and inspect all required GitHub Actions on the final PR head. **Open** — local CI-equivalent checks passed; remote runs not yet inspected.
+4. **Done** — all four GitHub Actions workflows passed on evidence-bearing head `da0e38e5c55a4182e8c971570e356b143fe0123d`; run links are in PR #2.
 5. Have a reviewer verify the evidence and record the final sign-off. **Open**.
 
-**Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied, the logical backup lab is unrun, and remote CI on the final head is unverified. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
+**Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied, the logical backup lab is unrun, and divergent-history `pg_rewind` reconciliation is not demonstrated. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
