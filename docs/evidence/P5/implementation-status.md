@@ -23,7 +23,7 @@
 
 ## Remaining acceptance gaps
 
-- M5: live RabbitMQ publisher, poison-message DLQ isolation, corrected replay integration test, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture and consumer metrics/DLQ alert verification remain open; CI execution pending.
+- M5: live RabbitMQ publisher, poison-message DLQ isolation, corrected replay integration test, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture and consumer metrics/DLQ alert verification remain open; PASS — P5 acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. The workflow ran the contract, outbox, idempotency, saga, RabbitMQ publisher, DLQ/replay and trace-header acceptance tests.
 - M6: incident runbook is authored. The test suite now simulates a worker connection dying after a committed payment effect but before ACK, then verifies RabbitMQ redelivery and one charge. A separately measured process-kill mid-saga drill, runbook incident execution, cross-service Jaeger trace, consumer metrics and throughput/failure-injection report remain open.
 - The current acceptance tests exercise service logic, outbox callback behavior, RabbitMQ publisher delivery, DLQ isolation/replay, and trace headers. They do not yet prove the full worker-driven end-to-end saga or cross-service trace in Jaeger.
 
