@@ -7,6 +7,7 @@ import os
 import secrets
 import time
 from collections.abc import Generator
+from typing import Any
 from uuid import UUID, uuid4
 
 import jwt
