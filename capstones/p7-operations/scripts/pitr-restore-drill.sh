@@ -41,7 +41,7 @@ recovery_target_action = 'promote'
 EOF
 touch "$backup_dir/recovery.signal"
 
-rm -f "$container" 2>/dev/null || true
+docker rm -f "$container" >/dev/null 2>&1 || true
 restore_started=$(date +%s)
 docker run -d --name "$container" -p 127.0.0.1:5459:5432 \
   -e PGDATA=/var/lib/postgresql/19/docker \
