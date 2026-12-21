@@ -1,0 +1,177 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: -
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 400 max VUs, 45s max duration (incl. graceful stop):
+              * arrivals: 5.00 iterations/s for 15s (maxVUs: 100-400, gracefulStop: 30s)
+
+
+running (00.9s), 001/100 VUs, 4 complete and 0 interrupted iterations
+arrivals   [   6% ] 001/100 VUs  00.9s/15s  5.00 iters/s
+
+running (01.9s), 001/100 VUs, 9 complete and 0 interrupted iterations
+arrivals   [  13% ] 001/100 VUs  01.9s/15s  5.00 iters/s
+
+running (02.9s), 001/100 VUs, 14 complete and 0 interrupted iterations
+arrivals   [  19% ] 001/100 VUs  02.9s/15s  5.00 iters/s
+
+running (03.9s), 001/100 VUs, 19 complete and 0 interrupted iterations
+arrivals   [  26% ] 001/100 VUs  03.9s/15s  5.00 iters/s
+
+running (04.9s), 001/100 VUs, 24 complete and 0 interrupted iterations
+arrivals   [  33% ] 001/100 VUs  04.9s/15s  5.00 iters/s
+
+running (05.9s), 001/100 VUs, 29 complete and 0 interrupted iterations
+arrivals   [  39% ] 001/100 VUs  05.9s/15s  5.00 iters/s
+
+running (06.9s), 000/100 VUs, 35 complete and 0 interrupted iterations
+arrivals   [  46% ] 000/100 VUs  06.9s/15s  5.00 iters/s
+
+running (07.9s), 002/100 VUs, 38 complete and 0 interrupted iterations
+arrivals   [  53% ] 002/100 VUs  07.9s/15s  5.00 iters/s
+
+running (08.9s), 002/100 VUs, 43 complete and 0 interrupted iterations
+arrivals   [  59% ] 002/100 VUs  08.9s/15s  5.00 iters/s
+
+running (09.9s), 002/100 VUs, 48 complete and 0 interrupted iterations
+arrivals   [  66% ] 002/100 VUs  09.9s/15s  5.00 iters/s
+
+running (10.9s), 002/100 VUs, 53 complete and 0 interrupted iterations
+arrivals   [  73% ] 002/100 VUs  10.9s/15s  5.00 iters/s
+
+running (11.9s), 002/100 VUs, 58 complete and 0 interrupted iterations
+arrivals   [  79% ] 002/100 VUs  11.9s/15s  5.00 iters/s
+
+running (12.9s), 002/100 VUs, 63 complete and 0 interrupted iterations
+arrivals   [  86% ] 002/100 VUs  12.9s/15s  5.00 iters/s
+
+running (13.9s), 002/100 VUs, 68 complete and 0 interrupted iterations
+arrivals   [  93% ] 002/100 VUs  13.9s/15s  5.00 iters/s
+
+running (14.9s), 002/100 VUs, 73 complete and 0 interrupted iterations
+arrivals   [  99% ] 002/100 VUs  14.9s/15s  5.00 iters/s
+
+running (15.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (16.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (17.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (18.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (19.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (20.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (21.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (22.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (23.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (24.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (25.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (26.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (27.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (28.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (29.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (30.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (31.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (32.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (33.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (34.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (35.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+
+running (36.9s), 001/100 VUs, 75 complete and 0 interrupted iterations
+arrivals ↓ [ 100% ] 002/100 VUs  15s  5.00 iters/s
+time="2026-12-20T23:36:13Z" level=warning msg="Request Failed" error="Get \"http://host.docker.internal:8000/api/v1/tasks?limit=50\": dial: i/o timeout"
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=99.34%
+
+    dropped_iterations
+    ✓ 'count==0' count=0
+
+    http_req_duration{expected_response:true}
+    ✗ 'p(95)<1' p(95)=109.67ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.65%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 152    4.031342/s
+    checks_succeeded...: 99.34% 151 out of 152
+    checks_failed......: 0.65%  1 out of 152
+
+    ✗ list 200
+      ↳  98% — ✓ 75 / ✗ 1
+    ✓ search 200
+
+    HTTP
+    http_req_duration..............: avg=64.62ms  min=0s      med=61.12ms  max=263.63ms p(90)=88.51ms  p(95)=109.47ms
+      { expected_response:true }...: avg=65.04ms  min=30.55ms med=61.33ms  max=263.63ms p(90)=88.64ms  p(95)=109.67ms
+    http_req_failed................: 0.65%  1 out of 152
+    http_reqs......................: 152    4.031342/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s
+    iteration_duration.............: avg=530.14ms min=80.68ms med=125.54ms max=30.31s   p(90)=190.85ms p(95)=209.03ms
+    iterations.....................: 76     2.015671/s
+    vus............................: 1      min=1        max=2  
+    vus_max........................: 100    min=100      max=100
+
+    NETWORK
+    data_received..................: 1.5 MB 39 kB/s
+    data_sent......................: 69 kB  1.8 kB/s
+
+
+
+
+running (37.7s), 000/100 VUs, 76 complete and 0 interrupted iterations
+arrivals ✓ [ 100% ] 000/100 VUs  15s  5.00 iters/s
+time="2026-12-20T23:36:14Z" level=error msg="thresholds on metrics 'http_req_duration{expected_response:true}' have been crossed"

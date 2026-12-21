@@ -1,0 +1,21 @@
+# PITR restore instance 2 (recovery_target_time='2026-12-20 23:13:48+00')
+ in_recovery 
+-------------
+ f
+(1 row)
+
+      label      
+-----------------
+ seed-1
+ seed-2
+ seed-3
+ before-target-1
+ before-target-2
+(5 rows)
+
+## recovery log excerpt
+2026-12-20 23:17:12.453 UTC [31] LOG:  starting point-in-time recovery to 2026-12-20 23:13:48+00
+2026-12-20 23:17:14.257 UTC [31] LOG:  recovery stopping before commit of transaction 674, time 2026-12-20 23:13:52.984678+00
+2026-12-20 23:17:14.383 UTC [31] LOG:  selected new timeline ID: 2
+2026-12-20 23:17:15.159 UTC [31] LOG:  archive recovery complete
+2026-12-20 23:17:15.752 UTC [1] LOG:  database system is ready to accept connections

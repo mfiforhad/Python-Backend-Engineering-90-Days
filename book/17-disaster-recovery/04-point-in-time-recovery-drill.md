@@ -71,7 +71,7 @@ Now you can target `recovery_target_name = 'before_price_migration'` instead of 
 
 A restore is not done when PostgreSQL starts. Run the validation in Part E. Only then redirect traffic.
 
-**NOT YET RUN** (no server/archive). Practise on a disposable copy until the steps are boring. The first time you run PITR should not be during an incident.
+**EXECUTED (2026-12-21, PostgreSQL 19.0).** Restores were run for both a named restore point (`before_delete`, LSN `0/080000C8`) and a timestamp (`2026-12-20 23:13:48+00`); each came up in about 4 s and stopped at the intended target (log: "recovery stopping at restore point" / "recovery stopping before commit of transaction 674, time …"), with invariants seed3=1, before-target=2, after-target=0. Practise on a disposable copy until the steps are boring. The first time you run PITR should not be during an incident. Evidence: `docs/evidence/chapter-17/disaster-recovery-report.md`.
 
 ### D.5 Checkpoint
 

@@ -58,7 +58,7 @@ Then:
 4. Rebuild the old node as a standby.
 5. Record the drill: detection time, promotion time, data loss (RPO), and errors.
 
-**NOT YET RUN** here. A failover you have not practiced is a hypothesis, and hypotheses fail at the worst time.
+**EXECUTED (2026-12-21, PostgreSQL 19.0):** pre-failover LSN `0/090000E8` with 9 rows; the old primary was fenced with `docker stop` (write attempt failed: container not running); `pg_promote(true, 10)` returned `t`, timeline became 2, and the new primary accepted `post-failover-write` (10 rows). A split-brain write against the fenced node was rejected, and the old node rejoined via `pg_rewind` as a streaming standby with all 10 rows. A failover you have not practiced is a hypothesis, and hypotheses fail at the worst time; evidence: `docs/evidence/chapter-16/replication-report.md` and `docs/evidence/chapter-17/disaster-recovery-report.md`.
 
 ### E.5 Checkpoint
 

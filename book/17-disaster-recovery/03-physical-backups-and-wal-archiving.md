@@ -78,7 +78,7 @@ Your oldest restorable point is the **oldest retained base backup**; your newest
 - Monitor the **age of the newest base backup** and the **lag of the newest archived WAL**.
 - Prune WAL only after the base backup that needs it has expired.
 
-**NOT YET RUN** (no server/archive). This is the single most common DR failure: archiving was "enabled" but never verified, and the restore fails at the WAL step.
+**EXECUTED (2026-12-21, PostgreSQL 19.0).** A 47 MB base backup verified with `pg_verifybackup` ("backup successfully verified"); the archive command returned 0 for an identical existing segment and 1 for a conflicting one. Injecting a failure with `chmod 500 /archive` moved `failed_count` 4→7 and `last_failed_wal` to `…0005`; restoring `chmod 700` let the archiver recover (`archived_count` 5→7, `last_archived_wal` `…0006`). This is the single most common DR failure: archiving was "enabled" but never verified, and the restore fails at the WAL step. Evidence: `docs/evidence/chapter-17/disaster-recovery-report.md`.
 
 ### C.5 Checkpoint
 

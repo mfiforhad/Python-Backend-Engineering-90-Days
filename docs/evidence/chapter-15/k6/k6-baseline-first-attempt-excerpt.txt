@@ -1,0 +1,45 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: -
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 400 max VUs, 1m30s max duration (incl. graceful stop):
+              * arrivals: 10.00 iterations/s for 1m0s (maxVUs: 100-400, gracefulStop: 30s)
+
+
+running (0m00.9s), 010/100 VUs, 0 complete and 0 interrupted iterations
+arrivals   [   2% ] 010/100 VUs  0m00.9s/1m0s  10.00 iters/s
+
+running (0m01.9s), 020/100 VUs, 0 complete and 0 interrupted iterations
+    ✓ search 200
+
+    HTTP
+    http_req_duration..............: avg=195.56ms min=0s      med=80.25ms  max=1.69s  p(90)=517.36ms p(95)=887.74ms
+      { expected_response:true }...: avg=202.12ms min=29.8ms  med=82.11ms  max=1.69s  p(90)=537.74ms p(95)=923.44ms
+    http_req_failed................: 3.25%  39 out of 1200
+    http_reqs......................: 1200   14.293565/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s
+    iteration_duration.............: avg=2.35s    min=82.14ms med=188.12ms max=30.23s p(90)=2.12s    p(95)=30.06s  
+    iterations.....................: 600    7.146782/s
+    vus............................: 1      min=1          max=31 
+    vus_max........................: 100    min=100        max=100
+
+    NETWORK
+    data_received..................: 11 MB  132 kB/s
+    data_sent......................: 528 kB 6.3 kB/s
+
+
+
+
+running (1m24.0s), 000/100 VUs, 600 complete and 0 interrupted iterations
+arrivals ✓ [ 100% ] 000/100 VUs  1m0s  10.00 iters/s
+time="2026-12-20T23:35:34Z" level=error msg="thresholds on metrics 'checks, http_req_duration{expected_response:true}, http_req_failed' have been crossed"

@@ -181,7 +181,7 @@ PERF_EMAIL=perf@example.com PERF_PASSWORD=... \
   --csv docs/performance/locust-baseline
 ```
 
-**Expected output:** a summary with request counts, failures, and percentiles; `locust-baseline_stats.csv` for the report. **NOT YET RUN** (no stack here).
+**Expected output:** a summary with request counts, failures, and percentiles; `locust-baseline_stats.csv` for the report. **EXECUTED (2026-12-21):** run with a seeded 50,000-task database and a real login token at `127.0.0.1` (50 users, `-r 5`, 3 m) → 4,126 requests, 0 failures, p95 240 ms, p50 82 ms, 23.07 req/s. Results: `docs/evidence/chapter-15/performance-report.md`.
 
 **Common wrong turns:** no think time (unrealistic load), only reads (hides write locks), and testing an empty database.
 </details>
@@ -208,7 +208,7 @@ k6 run benchmarks/k6.js
 k6 run benchmarks/k6.js; echo $?
 ```
 
-**Expected output:** a threshold table with ✓/✗ and a non-zero exit when p95 exceeds the limit. **NOT YET RUN** (k6 not installed).
+**Expected output:** a threshold table with ✓/✗ and a non-zero exit when p95 exceeds the limit. **EXECUTED (2026-12-21):** a deliberate `p(95)<1` threshold produced `✓`→`✗` (p95 = 109.67 ms) and exit code 99. The full 200 req/s run failed on capacity (96.43% failed, 8,340 dropped iterations, p95 24.32 s, exit 99); at a sustainable 10 iter/s the median was 143 ms while a shared-host tail pushed p95 to 4.84 s (exit 99). Results: `docs/evidence/chapter-15/performance-report.md`.
 
 **Common wrong turns:** a closed model when you meant arrivals, thresholds that no run can meet (so the check is ignored), and `http_req_failed` including expected `4xx` business responses.
 </details>

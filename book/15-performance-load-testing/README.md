@@ -112,6 +112,8 @@ Use the `task-api` project from Chapters 05–14. The app is async (Chapter 09),
 
 Environment during authoring: Windows, Python 3.13.7, uv 0.12.7. Docker 29.8.2 was installed but **not running**, and Locust/k6/Prometheus were not executed, so every container, load, and database measurement below is labeled **NOT YET RUN**. The `cProfile` output **was captured** and is shown as real output.
 
+> **Execution status (2026-12-21):** the load labs were later executed with Docker Desktop running on PostgreSQL 19 and the reference Task API: a 50,000-row seed, a Locust 50-user/3 m closed-model run (4,126 requests, 0 failures, p95 240 ms), k6 open-model runs (the ≈200 req/s SLO run **failed** on host/pool capacity; a deliberate threshold break exited 99), and database measurements. Locust ran from an isolated temp venv and k6 v2.4.0 ran from the `grafana/k6` container. Full results and limitations: `docs/evidence/chapter-15/performance-report.md`. Authoring notes below are retained as history.
+
 ```bash
 # RUN IN: Any shell
 cd projects/backend-journey/task-api
@@ -128,7 +130,7 @@ uv add --dev locust
 k6 version
 ```
 
-**NOT YET RUN** for `k6 version` (not installed here). If you cannot install k6, do the Locust exercises only and keep the k6 script as a review artefact; do not claim a k6 result you did not produce.
+**EXECUTED (2026-12-21)** for `k6 version` → v2.4.0, run from the `grafana/k6` container (Locust 2.48.0 ran from an isolated temp venv). If you cannot install k6, do the Locust exercises only and keep the k6 script as a review artefact; do not claim a k6 result you did not produce.
 
 Start the stack and create a realistic dataset **before** measuring anything:
 
@@ -139,7 +141,7 @@ uv run alembic upgrade head
 uv run python benchmarks/seed_perf.py
 ```
 
-**NOT YET RUN.** A performance result on an empty database is a story about indexes on zero rows.
+**EXECUTED (2026-12-21).** A performance result on an empty database is a story about indexes on zero rows; this run used 50,000 seeded tasks in an isolated `perf_load` database (see `docs/evidence/chapter-15/performance-report.md`).
 
 ---
 

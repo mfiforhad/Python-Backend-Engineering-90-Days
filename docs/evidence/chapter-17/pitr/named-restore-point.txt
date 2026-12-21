@@ -1,0 +1,27 @@
+# PITR restore instance 1 (recovery_target_name='before_delete')
+ in_recovery 
+-------------
+ f
+(1 row)
+
+ timeline_id 
+-------------
+           2
+(1 row)
+
+ id |      label      
+----+-----------------
+  1 | seed-1
+  2 | seed-2
+  3 | seed-3
+  4 | before-target-1
+  5 | before-target-2
+(5 rows)
+
+## invariant counts: seed3 / before-target / after-target
+1|2|0
+## recovery log excerpt
+2026-12-20 23:14:21.206 UTC [31] LOG:  recovery stopping at restore point "before_delete", time 2026-12-20 23:13:48.072663+00
+2026-12-20 23:14:21.302 UTC [31] LOG:  selected new timeline ID: 2
+2026-12-20 23:14:21.478 UTC [31] LOG:  archive recovery complete
+2026-12-20 23:14:21.570 UTC [1] LOG:  database system is ready to accept connections

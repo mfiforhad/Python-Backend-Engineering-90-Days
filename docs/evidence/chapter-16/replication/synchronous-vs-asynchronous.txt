@@ -1,0 +1,63 @@
+# Chapter 16.3 — Synchronous vs asynchronous replication (sanitized)
+
+Executed on the same PostgreSQL 19.0 primary/standby pair.
+
+## Enable synchronous replication
+ALTER SYSTEM SET synchronous_standby_names = 'ANY 1 (replica1)';
+ALTER SYSTEM SET synchronous_commit = on;
+SELECT pg_reload_conf();
+
+show synchronous_standby_names;  -> ANY 1 (replica1)
+select application_name, state, sync_state from pg_stat_replication;
+ application_name |   state   | sync_state
+------------------+-----------+------------
+ replica1         | streaming | quorum
+
+Note: `sync_state` shows `quorum` because `ANY 1 (...)` uses quorum-based
+synchronous replication. `application_name=replica1` is required for the
+`ANY 1 (replica1)` list to match; without the fix above the primary would see
+`walreceiver` and commits would wait forever for a non-matching standby.
+
+## Commit with standby up
+insert into repl_probe(note) values ('sync-up');
+INSERT 0 1
+
+## Standby unavailable: commit blocks (fenced by client timeout)
+Stop standby container. With `synchronous_commit = on`, a new write did not
+return while the standby was down:
+
+  docker exec lab_pg_primary bash -lc "timeout 12 psql -U postgres -d app \
+    -c \"set statement_timeout='4000'; insert into repl_probe(note) \
+    values ('sync-standby-down-2');\"; echo inner_rc=\$?"
+  inner_rc=124
+  count before = 7, count immediately after (primary) = 7  (no visibility)
+
+## Recovery: standby returns, waiting commits complete
+After restarting the standby and waiting for it to stream, the previously
+blocked inserts committed and became visible on the primary:
+
+ id |        note
+----+---------------------
+  1 | hello-replica
+  2 | sync-up
+  3 | sync-standby-down
+  4 | sync-up
+  5 | sync-standby-down
+  6 | sync-up-2
+  7 | sync-standby-down
+  8 | sync-standby-down-2
+(8 rows)
+
+## Reset to asynchronous
+ALTER SYSTEM SET synchronous_standby_names = '';
+SELECT pg_reload_conf();
+show synchronous_standby_names;                      -> '' (empty)
+select application_name, state, sync_state from pg_stat_replication;
+ application_name |   state   | sync_state
+------------------+-----------+------------
+ replica1         | streaming | async
+
+Observation: synchronous commit traded write availability for a stronger RPO;
+while the standby was unresponsive the commits did not return, and once it
+returned they were flushed and committed. The 12s client kill was a bounded
+observation, not a server-side commit failure.

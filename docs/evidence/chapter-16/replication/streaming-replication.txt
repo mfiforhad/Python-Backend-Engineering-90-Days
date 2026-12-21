@@ -1,0 +1,78 @@
+# Chapter 16.3 — Physical streaming replication (sanitized)
+
+PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1), two containers on an isolated Docker
+network (`pg_lab_net`, subnet 172.22.0.0/16). Primary `lab_pg_primary`, standby
+`lab_pg_standby` built with `pg_basebackup --format=plain --wal-method=stream -R
+--create-slot --slot=replica1`.
+
+## Primary configuration
+wal_level = replica
+max_wal_senders = 10
+max_replication_slots = 10
+hot_standby = on
+full_page_writes = on
+wal_log_hints = on
+
+## Replication role (least privilege)
+CREATE ROLE replicator WITH REPLICATION LOGIN;   -- rolreplication = t, rolsuper = f
+pg_hba.conf (private lab subnet only, never 0.0.0.0/0):
+host replication replicator 172.22.0.0/16 scram-sha-256
+
+## Data propagated to standby
+primary: INSERT repl_probe(note) VALUES ('hello-replica');
+standby:
+ id |     note
+----+---------------
+  1 | hello-replica
+
+## Primary — pg_stat_replication immediately after base backup
+application_name | walreceiver
+client_addr      | 172.22.0.3
+state            | streaming
+sync_state       | async
+sent_lsn         | 0/05037858
+write_lsn        | 0/05037858
+flush_lsn        | 0/05037858
+replay_lsn       | 0/05037858
+replay_byte_lag  | 0
+write_lag        | 00:00:00.000553
+flush_lag        | 00:00:00.002039
+replay_lag       | 00:00:00.002475
+
+NOTE / FINDING: `application_name=replica1` was supplied on the `pg_basebackup`
+command line, but `-R` does not propagate it into the standby's
+`primary_conninfo`. The walreceiver therefore shows up as `walreceiver`, not
+`replica1`. The standby's `postgresql.auto.conf` was amended to add
+`application_name=replica1` to `primary_conninfo` and reloaded; the primary then
+reported:
+
+application_name | replica1
+client_addr      | 172.22.0.3
+state            | streaming
+sync_state       | async
+
+## Primary — pg_replication_slots
+ slot_name | active | restart_lsn | retained_wal
+-----------+--------+-------------+--------------
+ replica1  | t      | 0/05037858  | 0 bytes
+
+## Standby — pg_stat_wal_receiver
+status            | streaming
+sender_host       | lab_pg_primary
+sender_port       | 5432
+slot_name         | replica1
+receive_start_lsn | 0/05000000
+written_lsn       | 0/0506EA08
+flushed_lsn       | 0/0506EA08
+latest_end_lsn    | 0/0506EA08
+
+## Standby — recovery and lag
+ pg_is_in_recovery |      recv      |     replay     | recv_not_replayed_bytes
+-------------------+----------------+----------------+-------------------------
+ t                 | 0/05037858     | 0/05037858     | 0
+
+## Note on pg_stat_wal_receiver columns
+PostgreSQL 19's `pg_stat_wal_receiver` does not have a `received_lsn` column;
+the visible fields are `receive_start_lsn`, `written_lsn`, `flushed_lsn`,
+`latest_end_lsn`, `latest_end_time` (the lesson's `pg_last_wal_receive_lsn()`
+usage is valid).

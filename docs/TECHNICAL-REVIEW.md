@@ -9,13 +9,15 @@
 | Gate | Status | Evidence |
 |---|---|---|
 | Existing latest-head CI (before this review's corrective commits) | Passed | Documentation, SQLAlchemy, MFA atomicity, checkout integrity |
-| Corrective technical review | In progress; findings below corrected in documentation | Commit history on this PR branch |
-| PostgreSQL backup/PITR/replication/failover execution | Not run | This execution environment has no Docker, PostgreSQL client/server utilities, or container runtime |
-| Load-test execution | Not run | k6 and Locust are unavailable; no isolated Task API load-test target is provisioned |
-| Capstone acceptance evidence | Not supplied | Repository contains project specifications and teaching material, not P4/P5/P6/P7 implementation artifacts or measured acceptance reports |
-| Final technical sign-off | **Withheld** | Runtime lab and capstone evidence are required |
+| Corrective technical review | Findings corrected in documentation | Commit history on this PR branch |
+| Runtime execution of lab commands | **Executed** on local disposable PostgreSQL 19.0 containers for physical backup/WAL archiving/PITR, streaming replication, synchronous commit, fencing/promotion/failover, and `pg_rewind` rejoin; **logical `pg_dump`/`pg_restore` not run** | [docs/evidence/chapter-16/](evidence/chapter-16/replication-report.md), [docs/evidence/chapter-17/](evidence/chapter-17/disaster-recovery-report.md) |
+| Load-test execution | **Executed** on an isolated seeded Task API (Locust 50 users/3 min passed its p95 SLO; k6 100 iter/s ≈ 200 req/s **failed** on host/pool capacity; deliberate threshold break exited 99) | [docs/evidence/chapter-15/](evidence/chapter-15/performance-report.md) |
+| Local CI-equivalent checks | Passed: docs validator (235 files), checkout 7 passed, MFA 5 passed, sqlalchemy-lab ruff/mypy/alembic/seed/pytest/demo all rc=0 | [docs/evidence/validation/local-ci-equivalent.txt](evidence/validation/local-ci-equivalent.txt) |
+| Remote CI on final corrective head | Not yet inspected | Pending after commit |
+| Capstone acceptance evidence | Not supplied | Repository contains project specifications and teaching material, not P4/P5/P6/P7 implementation artifacts or measured acceptance reports ([P4](evidence/P4/audit.md)–[P7](evidence/P7/audit.md)) |
+| Final technical sign-off | **Withheld** | P4–P7 acceptance evidence absent, logical backup lab unrun, remote CI unverified |
 
-A documentation correction is not evidence that the corresponding production lab has executed successfully.
+A documentation correction is not evidence that the corresponding production lab has executed successfully. The executed results below are local, disposable-container evidence; the k6 200 req/s SLO run failed and is recorded as failed, not relaxed.
 
 ## Corrective findings
 
@@ -27,6 +29,8 @@ A documentation correction is not evidence that the corresponding production lab
 - Corrected the k6 arrival-rate arithmetic: the iteration contains two HTTP requests, so 100 iterations/second targets approximately 200 HTTP requests/second.
 - Added explicit thresholds for failed checks and dropped iterations.
 - Marked API routes as examples that must be verified against the learner's actual Task API.
+- **Execution finding:** the reference Task API requires `owner_id` in `POST /api/v1/tasks`; the Locust/k6 examples were adapted and the lessons now note this contract requirement.
+- **Execution result:** Locust 50 users/3 min against a 50,000-row dataset passed (4,126 requests, 0 failures, p95 240 ms); k6 at ≈200 req/s failed (96.43% failed, 8,340 dropped iterations, p95 24.32 s, exit 99) because the DB pool (10+20) exhausted and the shared host hit 100% CPU. The run is recorded as failed; a production SLO needs a separate generator host and tuned pool.
 
 ### Chapter 16 — Database scaling and HA
 
@@ -35,6 +39,8 @@ A documentation correction is not evidence that the corresponding production lab
 - Added a replication slot and explicit application name to the sample base-backup command.
 - Added byte-lag queries and clarified that synchronous commit `on` waits for flush, while `remote_apply` waits for replay.
 - Corrected the failover drill so the old primary is fenced **before** promotion.
+- **Execution finding (PostgreSQL 19.0):** `application_name=replica1` supplied to `pg_basebackup --dbname` is **not** propagated into the standby's `primary_conninfo`; the primary reports `walreceiver`, so `synchronous_standby_names='ANY 1 (replica1)'` never matches until `application_name=replica1` is added to `primary_conninfo`. Corrected in the replication and synchronous-replication lessons (and noted that `ANY 1` yields `sync_state=quorum`).
+- **Execution result:** streaming replication, zero lag, sync-commit blocking, fenced promotion to timeline 2, split-brain rejection, and rejoin all executed on two PostgreSQL 19.0 containers. Evidence: [docs/evidence/chapter-16/](evidence/chapter-16/replication-report.md).
 
 ### Chapter 17 — Disaster recovery
 
@@ -44,6 +50,8 @@ A documentation correction is not evidence that the corresponding production lab
 - Made the archive command safe for an already-present identical segment and fail closed on a conflicting segment.
 - Clarified that `archive_timeout` requests a segment switch but does not guarantee an RPO.
 - Added the `pg_rewind` prerequisites: stopped target, same major version, checksums or `wal_log_hints`, `full_page_writes`, retained common WAL/timeline history, least-privilege source grants, archive WAL retrieval, and generated standby configuration.
+- **Execution finding (PostgreSQL 19.0):** the least-privilege `rewind_user` grants in the lesson were incomplete (`permission denied for function pg_read_binary_file`); PostgreSQL 19's `pg_rewind` also calls `pg_read_binary_file(text)`, `(text, boolean)`, and `(text, bigint, bigint)`, plus `pg_stat_file(text)`/`pg_ls_dir(text)`. Function `EXECUTE` grants are per-database, so they must be applied in the database named by `--source-server` (`postgres`), not the application database. Also, `pg_rewind -R` writes the source user (`rewind_user`, no REPLICATION) into `primary_conninfo`; it must be replaced with the replication role and an explicit `application_name` before starting. All three corrections are now in the rejoin lesson.
+- **Execution result:** base backup verified, idempotent fail-closed archiving with failure injection/recovery, PITR by named restore point and timestamp (ready in ~4 s, correct invariants), and `pg_rewind` rejoin (reported "no rewind required" because the old primary was fenced before divergent writes) executed on PostgreSQL 19.0. Evidence: [docs/evidence/chapter-17/](evidence/chapter-17/disaster-recovery-report.md).
 
 ### Chapter 18 — Advanced architecture
 
@@ -67,19 +75,29 @@ A documentation correction is not evidence that the corresponding production lab
 
 ## Runtime lab execution record
 
-The following commands and exercises remain **NOT RUN** in this environment:
+Executed on 2026-12-21 with Docker Desktop available, against disposable
+PostgreSQL 19.0 containers and an isolated local Task API. Sanitized outputs and
+exact commands are in the evidence reports linked below.
 
-| Lab | Required runtime | Status |
+| Lab | Runtime used | Status |
 |---|---|---|
-| PostgreSQL logical backup and restore (`pg_dump`/`pg_restore`) | PostgreSQL server and client utilities | Not run |
-| Physical base backup and WAL archiving | PostgreSQL primary, durable archive volume | Not run |
-| PITR to timestamp and named restore point | Disposable restore instance plus complete WAL archive | Not run |
-| Physical streaming replication and lag measurement | Two PostgreSQL nodes | Not run |
-| Fencing, promotion, and failover | Two nodes plus a reliable fencing mechanism | Not run |
-| Old-primary rewind and rejoin | Same-major-version PostgreSQL cluster with rewind prerequisites | Not run |
-| Load tests | Dedicated Task API, realistic isolated dataset, k6/Locust | Not run |
+| PostgreSQL logical backup and restore (`pg_dump`/`pg_restore`) | Not run | **Not run** |
+| Physical base backup and WAL archiving | PostgreSQL 19.0 primary, disposable archive/backup volumes | **Executed — PASS** (47 MB backup verified; idempotent fail-closed archive; chmod failure injection `failed_count` 4→7 then recovery `archived_count` 5→7) |
+| PITR to timestamp and named restore point | Disposable restore instances plus complete WAL archive | **Executed — PASS** (both ready in ~4 s, correct before/after invariants) |
+| Physical streaming replication and lag measurement | Two PostgreSQL 19.0 nodes on an isolated network | **Executed — PASS** (streaming, active slot, 0 lag, row propagated) |
+| Fencing, promotion, and failover | Two nodes; container-stop fencing | **Executed — PASS** (fenced before promotion, timeline 2, split-brain write rejected) |
+| Old-primary rewind and rejoin | Same-major-version cluster with rewind prerequisites | **Executed — PASS** after correcting PG19 grants and `-R` conninfo (rejoined, streamed, 10 rows) |
+| Load tests | Isolated seeded local Task API (50,000 tasks), Locust 2.48.0, k6 v2.4.0 | **Executed — Locust PASS; k6 ≈200 req/s FAILED on capacity** (recorded as failed; baseline and threshold-break runs also captured) |
 
-The current execution container has no Docker/Podman, PostgreSQL server/client utilities (`psql`, `pg_dump`, `pg_basebackup`, `pg_ctl`), k6, or Locust. An attempt to clone the repository into the execution container also failed because outbound DNS/network access is unavailable. Running these commands against a production database is not an acceptable substitute.
+Execution limitations: the load generator, API server, PostgreSQL, and Redis
+shared one Windows Docker Desktop host; the k6 run was therefore capacity-bound
+(host CPU 100%, DB pool 10+20 exhausted) and no production throughput claim is
+made. The local CI-equivalent checks (docs validator; checkout 7 passed; MFA 5
+passed; sqlalchemy-lab ruff/mypy/alembic/seed/pytest/demo) passed and are
+recorded in [docs/evidence/validation/local-ci-equivalent.txt](evidence/validation/local-ci-equivalent.txt);
+remote GitHub Actions on the final head still need inspection. Running commands
+against a production database is not an acceptable substitute for disposal
+infrastructure.
 
 ## Capstone acceptance evidence audit
 
@@ -112,12 +130,14 @@ The repository currently contains P4 and P5 project specifications and Chapter 2
 - P6 requires a measured 10K+ RPS design/load report, abuse/SSRF controls, and an operations runbook; no implementation or load report is present.
 - P7 requires an SLO dashboard, alert/runbook evidence, measured PITR and failover drills, secret rotation, dependency-outage simulation, postmortem, and cost review; no game-day evidence is present.
 
+Detailed per-project audits: [P4](evidence/P4/audit.md), [P5](evidence/P5/audit.md), [P6](evidence/P6/audit.md), [P7](evidence/P7/audit.md). The Chapter 16/17 lab drills prove the backup/PITR/failover *techniques* run on PostgreSQL 19, but they are not P7 game-day evidence for a production system. The local checkout and MFA tests pass, but they do not demonstrate P4/P5 acceptance criteria.
+
 ## Required closure before sign-off
 
-1. Run the PostgreSQL logical/physical backup, PITR, replication, fencing, promotion, rewind, and rejoin labs on disposable PostgreSQL 19 infrastructure. Attach command output and measured RPO/RTO.
-2. Run the Locust and k6 scenarios against an isolated, seeded Task API. Record commit SHA, dataset, machine, load model, three-run median, p50/p95/p99, errors, dropped iterations, and saturation.
-3. Supply the P4/P5/P6/P7 implementation artifacts and evidence listed above, or explicitly narrow the PR's scope so the project specifications are not represented as completed capstones.
-4. Re-run and inspect all required GitHub Actions on the final PR head.
-5. Have a reviewer verify the evidence and record the final sign-off.
+1. **Done for physical backup, PITR, replication, fencing, promotion, rewind, and rejoin** — results in `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/`. Remaining: run the logical `pg_dump`/`pg_restore` lab and attach its output.
+2. **Done** — Locust and k6 results in `docs/evidence/chapter-15/performance-report.md`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the SLO is not established in this single-host environment.
+3. Supply the P4/P5/P6/P7 implementation artifacts and evidence listed above, or explicitly narrow the PR's scope so the project specifications are not represented as completed capstones. **Open** — not supplied.
+4. Re-run and inspect all required GitHub Actions on the final PR head. **Open** — local CI-equivalent checks passed; remote runs not yet inspected.
+5. Have a reviewer verify the evidence and record the final sign-off. **Open**.
 
-**Decision:** structural migration is complete, but final technical sign-off is withheld. Keep PR #2 draft and unmerged until the runtime and capstone evidence is supplied and verified.
+**Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied, the logical backup lab is unrun, and remote CI on the final head is unverified. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.

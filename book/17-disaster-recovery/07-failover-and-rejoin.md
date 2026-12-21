@@ -14,13 +14,20 @@ After promoting a standby, the old primary may have committed writes the new pri
 
 ```sql
 CREATE ROLE rewind_user LOGIN;
+-- PostgreSQL 19 pg_rewind calls several overloads; grant the ones it uses.
 GRANT EXECUTE ON FUNCTION pg_catalog.pg_ls_dir(text, boolean, boolean) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_ls_dir(text) TO rewind_user;
 GRANT EXECUTE ON FUNCTION pg_catalog.pg_stat_file(text, boolean) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_stat_file(text) TO rewind_user;
 GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, boolean) TO rewind_user;
+GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, bigint, bigint) TO rewind_user;
 GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, bigint, bigint, boolean) TO rewind_user;
 ```
 
-`--restore-target-wal` (`-c`) asks the target's configured `restore_command` to retrieve missing pre-divergence WAL from the archive; it only works when that archive/restore command is configured and complete. `--write-recovery-conf` (`-R`) writes `standby.signal` and the source connection settings to `postgresql.auto.conf`; review the copied configuration before starting the node. See the [PostgreSQL 19 pg_rewind documentation](https://www.postgresql.org/docs/19/app-pgrewind.html). `pg_rewind` makes the old primary's data files consistent with the new primary before it streams:
+**Verified gotcha (PostgreSQL 19.0):** function `EXECUTE` grants are **per-database**. Run these grants while connected to the database named in `--source-server` (the example uses `dbname=postgres`); granting them while connected to `app` leaves `pg_rewind` failing with `permission denied for function pg_read_binary_file`. Also include the `(text)`, `(text, boolean)`, and `(text, bigint, bigint)` overloads of `pg_read_binary_file` and the `(text)` overloads of `pg_stat_file`/`pg_ls_dir`; the shorter grant list is not enough on PostgreSQL 19.
+
+`--restore-target-wal` (`-c`) asks the target's configured `restore_command` to retrieve missing pre-divergence WAL from the archive; it only works when that archive/restore command is configured and complete. `--write-recovery-conf` (`-R`) writes `standby.signal` and the source connection settings to `postgresql.auto.conf`; review the copied configuration before starting the node. **Verified gotcha:** `-R` puts the `--source-server` user (`rewind_user`) into the generated `primary_conninfo`. That role has no REPLICATION privilege and is not allowed by the replication `pg_hba` rule, so the node cannot stream; rewrite `primary_conninfo` to use the replication role (e.g. `user=replicator ... application_name=replica1`) before starting it. See the [PostgreSQL 19 pg_rewind documentation](https://www.postgresql.org/docs/19/app-pgrewind.html). `pg_rewind` makes the old primary's data files consistent with the new primary before it streams:
 
 ```bash
 # RUN IN: WSL2 (Bash) on the old primary, stopped
@@ -48,7 +55,7 @@ Two writers that both accept traffic diverge, and merging them is manual and los
 - Fencing (STONITH, endpoint revocation) before promotion.
 - Idempotent, replay-safe business operations so a retry after a false failover does not double-charge.
 
-**NOT YET RUN** (no multi-node environment). Rehearse on disposable infrastructure.
+**EXECUTED (2026-12-21, PostgreSQL 19.0).** The old primary was fenced before promotion; `pg_rewind --progress --restore-target-wal --write-recovery-conf` reported "servers diverged at WAL location 0/0A0000A8 on timeline 1; no rewind required" (it was fenced before any divergent write), then `-R` still wrote `standby.signal`/`primary_conninfo`. After correcting `primary_conninfo` to the replication role and `application_name=replica1`, the old node rejoined as a standby, streamed from the new primary, and held all 10 rows including the post-failover write. Rehearse on disposable infrastructure; evidence: `docs/evidence/chapter-17/rewind/pg-rewind-rejoin.txt`.
 
 ### G.5 Checkpoint
 

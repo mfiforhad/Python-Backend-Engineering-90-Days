@@ -47,7 +47,7 @@ PGPASSFILE="$HOME/.pgpass" pg_basebackup \
   --progress --write-recovery-conf --create-slot --slot=replica1
 ```
 
-`-R` writes `standby.signal` and a `primary_conninfo`, so PostgreSQL starts as a standby. Start the replica and verify:
+`-R` writes `standby.signal` and a `primary_conninfo`, so PostgreSQL starts as a standby. **Verified gotcha (PostgreSQL 19.0):** `application_name=replica1` in `--dbname` is **not** propagated into the generated `primary_conninfo`, so the primary reports the walreceiver as `walreceiver` and `synchronous_standby_names = 'ANY 1 (replica1)'` never matches. Add `application_name=replica1` to the standby's `primary_conninfo` (edit `postgresql.auto.conf`, or set it via `ALTER SYSTEM` and reload) so lag/sync views identify it. Start the replica and verify:
 
 ```sql
 -- RUN IN: psql (replica)
@@ -70,7 +70,7 @@ FROM pg_stat_replication;
 
 The target data directory must be empty. A physical standby must use a compatible PostgreSQL major version and matching locale/encoding; give it a writable persistent data volume. Monitor replication-slot retained WAL so a disconnected replica cannot fill the primary disk.
 
-**NOT YET RUN** (no containers).
+**EXECUTED (2026-12-21, PostgreSQL 19.0):** two containers; `pg_stat_replication` showed `streaming`, slot `replica1` active with 0 retained WAL, standby `pg_is_in_recovery() = t`, replay lag 0, and an inserted row `hello-replica` appeared on the standby. Synchronous mode showed `sync_state = quorum`; with the standby stopped, a commit did not return (client timeout) and no row became visible, then committed once the standby returned. Evidence: `docs/evidence/chapter-16/replication-report.md`.
 
 ### C.2 Asynchronous vs synchronous
 
@@ -85,7 +85,7 @@ synchronous_standby_names = 'ANY 1 (replica1, replica2)'
 synchronous_commit = on
 ```
 
-`ANY 1` means one of the two standbys must confirm. A single synchronous standby that dies can stall commits; quorum and timeout design matter. With `synchronous_commit = on`, the primary waits for synchronous standby flush confirmation, not necessarily query replay/visibility. Use `remote_apply` only when the commit must wait until the standby has replayed the transaction. Synchronous replication trades write latency and availability for a stronger RPO.
+`ANY 1` means one of the two standbys must confirm. The names in the list match each standby's `application_name` as reported by `pg_stat_replication` (normally set in `primary_conninfo`; see the C.1 gotcha). A single synchronous standby that dies can stall commits; quorum and timeout design matter. With `synchronous_commit = on`, the primary waits for synchronous standby flush confirmation, not necessarily query replay/visibility. Use `remote_apply` only when the commit must wait until the standby has replayed the transaction. Synchronous replication trades write latency and availability for a stronger RPO. `ANY 1 (...)` reports `sync_state = quorum` in `pg_stat_replication`; `FIRST 1 (...)` reports `sync`.
 
 ### C.3 What lag does to your product
 

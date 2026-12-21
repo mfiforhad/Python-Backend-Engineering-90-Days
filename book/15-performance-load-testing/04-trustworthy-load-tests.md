@@ -60,7 +60,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-**NOT YET RUN.** The fields above match the course SQLAlchemy User model. Generate `PERF_PASSWORD_HASH` with the application's configured password hasher if this user will authenticate. Tune the row count to the machine; the point is that the query plan at 50,000 rows differs from the plan at 100 rows. Use a **separate** database for load tests; never seed production.
+**EXECUTED (2026-12-21, PostgreSQL 19.0).** 50,000 tasks were seeded into an isolated `perf_load` database in 31 s; `pg_stats`/`EXPLAIN` showed the expected plan shift at scale. The fields above match the course SQLAlchemy User model. Generate `PERF_PASSWORD_HASH` with the application's configured password hasher if this user will authenticate (the reference Task API uses bcrypt; a verified perf user was created through the app's own hasher). Tune the row count to the machine; the point is that the query plan at 50,000 rows differs from the plan at 100 rows. Use a **separate** database for load tests; never seed production. Evidence: `docs/evidence/chapter-15/performance-report.md`.
 
 ### D.3 Locust: a closed user model
 
@@ -103,7 +103,7 @@ PERF_TOKEN=... uv run locust -f benchmarks/locustfile.py \
   --headless -u 100 -r 10 -t 3m --host http://localhost:8000
 ```
 
-**NOT YET RUN.** Set `PERF_TOKEN` to a short-lived token for a dedicated test account. Confirm the login/token flow and search route match your Task API; `/api/v1/search/tasks` is an example route, not part of the SQLAlchemy lab. `-u` is concurrent users, `-r` is users spawned per second, `-t` is duration. The model is **closed**: each user waits `1–3 s` (`wait_time`) for a response before the next request. That is realistic for a human but hides coordinated omission: during a stall, the closed model generates fewer arrivals exactly when real traffic would keep arriving.
+**EXECUTED (2026-12-21).** Set `PERF_TOKEN` to a short-lived token for a dedicated test account. Confirm the login/token flow and search route match your Task API; `/api/v1/search/tasks` is an example route, not part of the SQLAlchemy lab. **Contract note:** in the reference Task API, `POST /api/v1/tasks` requires `owner_id` (the authenticated member's UUID); posting only `{"title": ...}` returns `422 validation_error`. Send `owner_id` (or adapt to your API's contract). `-u` is concurrent users, `-r` is users spawned per second, `-t` is duration. The model is **closed**: each user waits `1–3 s` (`wait_time`) for a response before the next request. That is realistic for a human but hides coordinated omission: during a stall, the closed model generates fewer arrivals exactly when real traffic would keep arriving. Observed on the reference API: 50 users/3 m at `127.0.0.1` → 4,126 requests, 0 failures, p95 240 ms. Evidence: `docs/evidence/chapter-15/performance-report.md`.
 
 ### D.4 k6: an open arrival-rate model
 
@@ -148,7 +148,9 @@ export default function () {
 PERF_TOKEN=... k6 run benchmarks/k6.js
 ```
 
-**NOT YET RUN.** This iteration makes two HTTP requests, so `rate: 100` means a target of approximately **200 HTTP requests per second** (not 200 iterations). The open model schedules iterations independently of prior completion; if capacity is exhausted, `dropped_iterations` makes the run fail. Set `PERF_TOKEN` to a short-lived token for a dedicated test account and verify the example routes against your API. `thresholds` make the test **fail** when p95, checks, errors, or dropped iterations cross the line; a load test with no threshold is a screenshot.
+**EXECUTED (2026-12-21).** This iteration makes two HTTP requests, so `rate: 100` means a target of approximately **200 HTTP requests per second** (not 200 iterations). The open model schedules iterations independently of prior completion; if capacity is exhausted, `dropped_iterations` makes the run fail. Set `PERF_TOKEN` to a short-lived token for a dedicated test account and verify the example routes against your API (the reference Task API's create call also needs `owner_id`). `thresholds` make the test **fail** when p95, checks, errors, or dropped iterations cross the line; a load test with no threshold is a screenshot.
+
+Observed on the reference API in a single-host Docker Desktop setup: at 100 iter/s (≈200 req/s) the run **failed** (96.43% failed, 8,340 dropped iterations, p95 24.32 s, exit 99) because the DB pool (10+20) exhausted and the shared host hit 100% CPU; at 10 iter/s the median was 143 ms but p95 was a 4.84 s environment tail (exit 99); deliberately setting `p(95)<1` exited 99, confirming thresholds fail the run. A production-grade test needs a separate generator host and a tuned pool. Evidence: `docs/evidence/chapter-15/performance-report.md`.
 
 ### D.5 Stress, spike, and soak
 
