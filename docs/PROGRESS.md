@@ -646,9 +646,9 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 ### Still outstanding (not migration failures)
 - [x] Perform a targeted technical review of production-sensitive examples in Chapters 15–20 and P4/P5 specifications; correct identified dataclass, load-model, RLS, replication, failover, backup/PITR, and outbox semantics issues. See `docs/TECHNICAL-REVIEW.md`.
 - [ ] Complete runtime execution of PostgreSQL backup/PITR/replication/failover and k6/Locust labs; this environment lacks the required runtime tools.
-- [ ] Verify all four GitHub Actions workflows on the corrective latest head and repair any failures before the PR leaves draft.
+- [ ] Verify all course and capstone GitHub Actions workflows on the current implementation head and repair any failures before the PR leaves draft.
 - [ ] Pilot learner workload estimates and record measured durations.
-- [ ] Obtain P4/P5/P6/P7 capstone implementation and acceptance evidence; the repository currently contains specifications only.
+- [ ] Complete P4/P5/P6/P7 milestone acceptance: implementation workspaces and harnesses are now present, but latest CI and measured runtime evidence remain pending.
 - [ ] Complete independent technical sign-off after runtime and capstone evidence is attached.
 
 **Final migration inventory:** 20 topic-based chapters/directories and 161 focused lesson files; Chapter 04 retains its existing topic directory. No planned chapter migrations remain. PR #2 remains draft and unmerged.
@@ -671,13 +671,27 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 - [x] Recorded documentation corrections surfaced by execution: Ch.16 `application_name` is not propagated from `pg_basebackup --dbname` to `primary_conninfo` and must be set there for `synchronous_standby_names` to match; Ch.17 `pg_rewind` needs all PostgreSQL 19 function overloads and per-database grants, and `-R` writes the source user into `primary_conninfo` (must be replaced with a replication role); Ch.15 Task API create requires `owner_id`.
 - [x] Executed the PostgreSQL logical backup/restore lab (17-T6) and a genuine divergent-history `pg_rewind` drill (17-T7) on disposable PostgreSQL 19.0 containers. Evidence: [logical backup report](evidence/chapter-17/logical-backup/report.md), [divergent rewind report](evidence/chapter-17/rewind-divergence/report.md).
 - [ ] Re-run and inspect documentation-quality, SQLAlchemy-lab, security-atomicity, and checkout-integrity workflows on the corrective latest head.
-- [ ] Verify P4/P5/P6/P7 acceptance evidence. Current repository inventory shows project specifications and teaching material but no capstone implementation artifacts or measured acceptance reports.
+- [ ] Verify P4/P5/P6/P7 acceptance evidence. Implementations and test harnesses are now present; latest CI, real broker/replica/DR/load drills, and measured acceptance reports remain pending.
 - [ ] Obtain final independent technical sign-off. Until the above items are closed, PR #2 remains draft and unmerged.
 
 
 ## Final PR-head verification — 2026-12-21
 
-- Branch `docs/topic-based-curriculum-structure` final inspected head: `25b7f32580258dca001d4b6f1045bd278d5577b7`.
+- Branch `docs/topic-based-curriculum-structure` was last validated at `25b7f32580258dca001d4b6f1045bd278d5577b7`; subsequent capstone implementation commits require their own CI validation.
 - GitHub Actions on that exact head: all four workflows passed for both `push` and `pull_request` (8/8 successful runs). See PR #2 for the run links.
 - Chapter 17-T6 logical backup/restore and 17-T7 genuine divergent-history `pg_rewind` reconciliation/rejoin both passed; sanitized commands and outputs are in `docs/evidence/chapter-17/`.
 - Outstanding: P4/P5/P6/P7 implementation and milestone acceptance evidence; off-site/encrypted/object-locked backup hardening; independent reviewer verification. Final technical sign-off remains withheld; PR #2 remains draft and unmerged.
+
+
+## P4–P7 implementation progress — 2026-12-21
+
+- [x] Add P4 SaaS implementation: tenant RLS, Redis token bucket, bounded durable jobs/worker, audit/metering, read consistency, PgBouncer, PostgreSQL 19 standby/WAL archiving, RED metrics, OpenTelemetry, blue-green API slots and load/DR scripts.
+- [x] Add P5 distributed order implementation: service databases/outboxes, idempotent payment/inventory/saga paths, RabbitMQ workers/DLQ/replay, broker integration tests and W3C trace propagation.
+- [x] Add P6 shortener implementation: abuse controls, Redis Stream analytics consumer, event deduplication, ACK/recovery and safe trim policy.
+- [x] Add P7 operations harness: Prometheus/Grafana/Jaeger, burn-rate alerts, physical PITR, failover/rejoin, secret rotation, dependency outage, blue-green and forced-error scripts.
+- [ ] Inspect latest CI on the current capstone implementation head and fix all failures.
+- [ ] Execute P4 replica lag, token bucket, job replay, dashboard/alert, load tuning, PITR/failover/blue-green drills with measured reports.
+- [ ] Execute P5 live end-to-end saga, poison DLQ/replay, trace capture, consumer-kill recovery and throughput drills.
+- [ ] Execute P6 10K+ RPS load test on independent provisioned infrastructure; preserve threshold failures.
+- [ ] Execute P7 game days, measured SLO/RTO/RPO, secret rotation, dependency outage, postmortem and actual cost review.
+- [ ] Obtain independent reviewer verification; keep PR #2 draft/unmerged and technical sign-off withheld.
