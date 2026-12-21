@@ -105,6 +105,9 @@ def create_link(payload: LinkCreate, request: Request) -> dict[str, str | None]:
                 conn.execute(text("""INSERT INTO links(code,target_url,expires_at)
                     VALUES (:code,:target,:expires)"""),
                     {"code": code, "target": target, "expires": payload.expires_at})
+            # A prior negative lookup may have cached this exact custom code as missing.
+            # Invalidate after the durable insert so newly created links become visible.
+            redis.delete(f"p6:link:{code}")
             return {"code": code, "short_path": f"/{code}",
                     "expires_at": payload.expires_at.isoformat() if payload.expires_at else None}
         except IntegrityError:
@@ -134,7 +137,7 @@ def redirect(code: str) -> RedirectResponse:
         target = row["target_url"]
         ttl = 300
         if row["expires_at"] is not None:
-            ttl = max(1, min(ttl, int((row["expires_at"] - datetime.now(timezone.utc)).total_seconds())))
+            ttl = max(1, min(ttl, int((row["expires_at"] - datetime.now(UTC)).total_seconds())))
         redis.setex(cache_key, ttl, target)
     # Analytics is appended to a Redis stream so redirect requests do not synchronously write PostgreSQL.
     redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())})
