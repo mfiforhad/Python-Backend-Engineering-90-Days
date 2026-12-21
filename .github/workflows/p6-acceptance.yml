@@ -49,6 +49,10 @@ jobs:
         run: psql "postgresql://p6_admin:p6_admin_local_only@127.0.0.1:5446/p6" -v ON_ERROR_STOP=1 -f migrations/001_init.sql
       - name: Install dependencies
         run: uv sync
+      - name: Validate P6 Compose manifest
+        run: docker compose config --quiet
+      - name: Build P6 API image
+        run: docker build --tag p6-url-shortener:ci .
       - name: Lint P6
         run: uv run ruff check .
       - name: Run P6 acceptance tests
