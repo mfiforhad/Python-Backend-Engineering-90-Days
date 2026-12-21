@@ -4,11 +4,13 @@ from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from sqlalchemy import text
 
 from app.core import orders_engine, create_order
 
 app = FastAPI(title="P5 Orders API", version="0.1.0")
+FastAPIInstrumentor.instrument_app(app)
 
 
 class OrderIn(BaseModel):
