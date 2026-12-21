@@ -1,7 +1,8 @@
 # Chapter 17 — Backup, PITR, and rewind execution report
 
 **Test date:** 2026-12-21 (UTC 2026-12-20)
-**Commit under test:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
+**Execution baseline commit:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`  
+**Evidence-bearing commit:** `da0e38e5c55a4182e8c971570e356b143fe0123d`. The report and execution-driven documentation corrections were committed after the execution baseline; this does not assert that the final evidence-bearing tree was independently rerun in full.
 **Environment:** PostgreSQL 19.0. Primary `lab17_pg` with `/archive` and
 `/backups` volumes; restore targets `lab17_restore`, `lab17_restore2`.
 
@@ -78,12 +79,14 @@
   `rewind_user` (no REPLICATION), so it was rewritten to `replicator` with
   `application_name=replica1` before start. Rejoined node streamed as `replica1`
   with all 10 rows including `post-failover-write`.
-- **Status:** **PASS** (after correcting the lesson's grant/conninfo gaps).
+- **Status:** **PARTIAL — rejoin verified; divergent-history reconciliation not verified.** `pg_rewind` returned `no rewind required` because the old primary was fenced before any divergent writes.
 - **Artifacts:** `rewind/pg-rewind-rejoin.txt`, `rewind/post-rejoin.txt`.
 
 ## Verdict
 
-Chapter 17 was executed end to end: verifiable base backup, idempotent
-fail-closed WAL archiving with demonstrated failure/recovery, PITR by named
-restore point and by timestamp with correct invariants, and a pg_rewind rejoin.
-Documentation corrections for PG19 privileges and `-R` conninfo are applied.
+The physical base backup, idempotent fail-closed WAL archiving with demonstrated
+failure/recovery, and PITR by named restore point and timestamp were executed
+with the recorded invariants. The old primary rejoined after fencing, but the
+`pg_rewind` invocation reported `no rewind required`; divergent-history
+reconciliation remains unverified. PostgreSQL 19 privilege and `-R` conninfo
+corrections are documented.
