@@ -101,7 +101,9 @@ def test_m2_member_forbidden_and_rate_limit_is_per_tenant() -> None:
     assert client.get("/api/v1/projects", headers=headers(owner_b)).status_code == 200
 
 
-def test_m3_cache_keys_are_tenant_scoped_and_recent_write_uses_primary(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_m3_cache_keys_are_tenant_scoped_and_stale_replica_falls_back_to_primary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     tenant_a, token_a = tenant("tenant-a", "a@example.test")
     tenant_b, token_b = tenant("tenant-b", "b@example.test")
     created = client.post("/api/v1/projects", headers=headers(token_a), json={"name": "fresh-write"})
@@ -110,16 +112,29 @@ def test_m3_cache_keys_are_tenant_scoped_and_recent_write_uses_primary(monkeypat
     key_b = f"p4:project:{tenant_b}:{project_id}"
     assert redis.exists(key_a) == 1
     assert redis.exists(key_b) == 0
-
     cross_tenant = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_b))
     assert cross_tenant.status_code == 404
 
-    class UnavailableReplica:
-        def begin(self) -> None:
-            raise AssertionError("recent write must be pinned to primary during replica lag")
+    class LagResult:
+        def scalar_one(self) -> int:
+            return 3
 
-    monkeypatch.setattr(main, "replica_engine", UnavailableReplica())
-    redis.delete(key_a)
+    class LaggingConnection:
+        def __enter__(self) -> "LaggingConnection":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def execute(self, statement: object, params: object = None) -> LagResult:
+            return LagResult()
+
+    class LaggingReplica:
+        def begin(self) -> LaggingConnection:
+            return LaggingConnection()
+
+    monkeypatch.setattr(main, "replica_engine", LaggingReplica())
+    redis.delete(key_a, f"p4:rw:{tenant_a}:{project_id}")
     read_after_write = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
     assert read_after_write.status_code == 200
     assert read_after_write.json()["name"] == "fresh-write"
