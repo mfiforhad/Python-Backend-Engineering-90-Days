@@ -271,7 +271,7 @@ def test_m6_consumer_restart_after_effect_before_ack_does_not_double_charge() ->
         restarted = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
         restarted_channel = restarted.channel()
         try:
-            redelivered, properties, redelivered_body = restarted_channel.basic_get(
+            redelivered, _, redelivered_body = restarted_channel.basic_get(
                 queue=queue, auto_ack=False
             )
             assert redelivered is not None
