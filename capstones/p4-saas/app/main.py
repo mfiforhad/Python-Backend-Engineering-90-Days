@@ -225,7 +225,9 @@ def get_project(
         return json.loads(cached)
     read_your_writes = redis.exists(f"p4:rw:{principal['tenant_id']}:{project_id}")
     if replica_engine is not None and not read_your_writes:
-        with replica_engine.connect() as replica:
+        with replica_engine.begin() as replica:
+            replica.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
+                            {"tenant": principal["tenant_id"]})
             row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
                                   {"id": project_id}).mappings().first()
     else:
