@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+
+os.environ.setdefault("DATABASE_URL", os.getenv("TEST_DATABASE_URL", "postgresql+psycopg://p4_app:p4_app_local_only@localhost:5439/p4"))
+os.environ.setdefault("REDIS_URL", os.getenv("TEST_REDIS_URL", "redis://localhost:6389/0"))
+os.environ.setdefault("JWT_SECRET", "test-secret-with-more-than-32-bytes-for-p4")
+
+from app.main import app, engine, password_hash, redis  # noqa: E402
+
+client = TestClient(app)
+admin_engine = create_engine(os.getenv("ADMIN_DATABASE_URL", "postgresql+psycopg://p4_admin:p4_admin_local_only@localhost:5439/p4"))
+
+
+@pytest.fixture(autouse=True)
+def clean_state() -> Iterator[None]:
+    with admin_engine.begin() as conn:
+        conn.execute(text("TRUNCATE audit_log,usage_events,projects,users,tenants CASCADE"))
+    redis.flushdb()
+    yield
+    with admin_engine.begin() as conn:
+        conn.execute(text("TRUNCATE audit_log,usage_events,projects,users,tenants CASCADE"))
+    redis.flushdb()
+
+
+def tenant(slug: str, email: str) -> tuple[str, str]:
+    created = client.post("/api/v1/tenants", json={
+        "tenant_name": f"Tenant {slug}", "tenant_slug": slug,
+        "email": email, "password": "correct-horse-battery-staple",
+    })
+    assert created.status_code == 201, created.text
+    login = client.post("/api/v1/auth/login", json={
+        "tenant_slug": slug, "email": email, "password": "correct-horse-battery-staple",
+    })
+    assert login.status_code == 200, login.text
+    return created.json()["tenant_id"], login.json()["access_token"]
+
+
+def headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_m1_cross_tenant_id_is_404_and_raw_rls_isolated() -> None:
+    tenant_a, token_a = tenant("tenant-a", "a@example.test")
+    tenant_b, token_b = tenant("tenant-b", "b@example.test")
+    created = client.post("/api/v1/projects", headers=headers(token_a), json={"name": "private"})
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+    assert client.get(f"/api/v1/projects/{project_id}", headers=headers(token_b)).status_code == 404
+    with engine.begin() as conn:
+        conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"), {"tenant": tenant_b})
+        assert conn.execute(text("SELECT count(*) FROM projects WHERE id=:id"),
+                            {"id": project_id}).scalar_one() == 0
+
+
+def test_m1_rls_disabled_negative_control() -> None:
+    _, token_a = tenant("tenant-a", "a@example.test")
+    created = client.post("/api/v1/projects", headers=headers(token_a), json={"name": "policy-control"})
+    project_id = created.json()["id"]
+    with admin_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE projects DISABLE ROW LEVEL SECURITY"))
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
+                         {"tenant": "00000000-0000-0000-0000-000000000001"})
+            assert conn.execute(text("SELECT count(*) FROM projects WHERE id=:id"),
+                                {"id": project_id}).scalar_one() == 1
+    finally:
+        with admin_engine.begin() as conn:
+            conn.execute(text("ALTER TABLE projects ENABLE ROW LEVEL SECURITY"))
+            conn.execute(text("ALTER TABLE projects FORCE ROW LEVEL SECURITY"))
+
+
+def test_m2_member_forbidden_and_rate_limit_is_per_tenant() -> None:
+    _, owner_a = tenant("tenant-a", "a@example.test")
+    _, owner_b = tenant("tenant-b", "b@example.test")
+    # A second user is created through the admin fixture path solely to issue a member token.
+    with admin_engine.begin() as conn:
+        tenant_id = conn.execute(text("SELECT id FROM tenants WHERE slug='tenant-a'")).scalar_one()
+        user_id = conn.execute(text("""INSERT INTO users(tenant_id,email,password_hash,role)
+            VALUES (:tenant,'member@example.test',:hash,'member') RETURNING id"""),
+            {"tenant": tenant_id, "hash": password_hash("member-password-123")}).scalar_one()
+    member_login = client.post("/api/v1/auth/login", json={
+        "tenant_slug": "tenant-a", "email": "member@example.test", "password": "member-password-123",
+    })
+    assert member_login.status_code == 200
+    member = member_login.json()["access_token"]
+    assert client.get("/api/v1/admin/users", headers=headers(member)).status_code == 403
+    for _ in range(35):
+        response = client.get("/api/v1/projects", headers=headers(owner_a))
+    assert response.status_code == 429
+    assert "Retry-After" in response.headers
+    assert client.get("/api/v1/projects", headers=headers(owner_b)).status_code == 200
