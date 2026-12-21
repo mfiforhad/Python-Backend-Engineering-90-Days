@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -143,7 +144,16 @@ def test_m5_poison_message_isolated_and_operator_replay_clears_dlq() -> None:
         assert method is not None and body == poison
         channel.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
-        dead, _, dead_body = channel.basic_get(queue="p5.dlq", auto_ack=False)
+        # RabbitMQ performs dead-letter routing asynchronously; poll with a bounded
+        # deadline rather than assuming the DLX queue is populated in the next frame.
+        deadline = time.monotonic() + 3
+        dead = None
+        dead_body = None
+        while time.monotonic() < deadline:
+            dead, _, dead_body = channel.basic_get(queue="p5.dlq", auto_ack=False)
+            if dead is not None:
+                break
+            time.sleep(0.05)
         assert dead is not None and dead_body == poison
         channel.basic_ack(dead.delivery_tag)
 
