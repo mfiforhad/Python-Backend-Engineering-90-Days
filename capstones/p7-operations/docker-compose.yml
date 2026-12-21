@@ -1,4 +1,17 @@
 services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [p4-observe]
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otelcol-contrib/collector.yml"]
+    volumes:
+      - ./otel/collector.yml:/etc/otelcol-contrib/collector.yml:ro
+    networks: [p4-observe]
+    depends_on:
+      jaeger:
+        condition: service_started
   prometheus:
     image: prom/prometheus:v3.2.1
     command:
