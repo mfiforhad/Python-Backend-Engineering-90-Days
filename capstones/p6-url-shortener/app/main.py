@@ -7,12 +7,13 @@ import socket
 import time
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from redis import Redis
+from redis.exceptions import ResponseError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
@@ -138,12 +139,40 @@ def redirect(code: str) -> RedirectResponse:
     return RedirectResponse(target, status_code=302, headers={"Cache-Control": "public, max-age=30"})
 
 
+def process_click_batch(consumer: str = "analytics-1", batch_size: int = 100) -> int:
+    try:
+        redis.xgroup_create("p6:clicks", "p6-analytics", id="0-0", mkstream=True)
+    except ResponseError as exc:
+        if "BUSYGROUP" not in str(exc):
+            raise
+    batches = redis.xreadgroup("p6-analytics", consumer, {"p6:clicks": ">"}, count=batch_size, block=1)
+    processed = 0
+    for _, events in batches:
+        for stream_id, fields in events:
+            event_id = UUID(fields["event_id"])
+            with engine.begin() as conn:
+                inserted = conn.execute(text("""INSERT INTO click_events(event_id,code)
+                    VALUES (:event,:code) ON CONFLICT(event_id) DO NOTHING RETURNING event_id"""),
+                    {"event": event_id, "code": fields["code"]}).scalar_one_or_none()
+                if inserted is not None:
+                    conn.execute(text("""INSERT INTO link_stats(code,clicks)
+                        VALUES (:code,1) ON CONFLICT(code) DO UPDATE
+                        SET clicks=link_stats.clicks+1,updated_at=now()"""),
+                        {"code": fields["code"]})
+            # Ack only after the database commit; event_id uniqueness makes redelivery harmless.
+            redis.xack("p6:clicks", "p6-analytics", stream_id)
+            processed += 1
+    return processed
+
+
 @app.get("/api/v1/links/{code}/stats")
 def stats(code: str) -> dict[str, str | int]:
     with engine.connect() as conn:
-        exists = conn.execute(text("SELECT 1 FROM links WHERE code=:code"), {"code": code}).scalar_one_or_none()
-    if exists is None:
+        row = conn.execute(text("""SELECT l.code,COALESCE(s.clicks,0) AS clicks
+            FROM links l LEFT JOIN link_stats s ON s.code=l.code WHERE l.code=:code"""),
+            {"code": code}).mappings().first()
+    if row is None:
         raise HTTPException(404, "Short link not found")
-    # Stream length is an operational backlog metric; click totals are materialized by the consumer.
     pending = redis.xlen("p6:clicks")
-    return {"code": code, "pending_click_events": int(pending)}
+    return {"code": row["code"], "clicks": int(row["clicks"]),
+            "pending_click_events": int(pending)}
