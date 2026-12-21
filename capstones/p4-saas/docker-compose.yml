@@ -26,7 +26,7 @@ services:
       until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
       if [ ! -s "$$PGDATA/PG_VERSION" ]; then
         export PGPASSWORD=p4_replica_local_only;
-        pg_basebackup --dbname="host=postgres user=p4_replicator application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
+        pg_basebackup --dbname="host=postgres user=p4_replicator password=p4_replica_local_only application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
       fi;
       exec postgres -D "$$PGDATA" -c hot_standby=on
     environment:
