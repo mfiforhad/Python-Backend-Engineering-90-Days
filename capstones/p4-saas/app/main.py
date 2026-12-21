@@ -10,7 +10,8 @@ from collections.abc import Generator
 from uuid import UUID, uuid4
 
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 from redis import Redis
 from sqlalchemy import create_engine, text
@@ -25,6 +26,37 @@ RATE_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=10, max_overflow=10)
 redis = Redis.from_url(REDIS_URL, decode_responses=True)
 app = FastAPI(title="P4 Multi-tenant SaaS", version="0.1.0")
+
+# Only explicitly configured tenant IDs receive their own series; all others are grouped as
+# "other" to bound cardinality and avoid turning arbitrary customer IDs into metric labels.
+METRIC_TENANTS = {value.strip() for value in os.getenv("P4_METRIC_TENANTS", "").split(",") if value.strip()}
+REQUESTS = Counter("p4_http_requests_total", "HTTP requests", ["method", "route", "status", "tenant"])
+LATENCY = Histogram("p4_http_request_duration_seconds", "HTTP request duration",
+                    ["method", "route", "tenant"])
+
+
+@app.middleware("http")
+async def observe_http(request: Request, call_next: Any) -> Response:
+    started = time.perf_counter()
+    response = await call_next(request)
+    route_obj = request.scope.get("route")
+    route = getattr(route_obj, "path", "unmatched")
+    tenant = "other"
+    try:
+        principal = principal_from_request(request)
+        if principal and principal["tenant_id"] in METRIC_TENANTS:
+            tenant = principal["tenant_id"]
+    except HTTPException:
+        tenant = "unauthenticated"
+    if route != "/metrics":
+        REQUESTS.labels(request.method, route, str(response.status_code), tenant).inc()
+        LATENCY.labels(request.method, route, tenant).observe(time.perf_counter() - started)
+    return response
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 class Signup(BaseModel):
