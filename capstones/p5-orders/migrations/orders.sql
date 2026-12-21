@@ -21,3 +21,5 @@ CREATE INDEX ix_outbox_pending ON outbox(created_at) WHERE published_at IS NULL;
 GRANT USAGE ON SCHEMA public TO p5_orders_app;
 ALTER TABLE orders OWNER TO p5_orders_app;
 ALTER TABLE outbox OWNER TO p5_orders_app;
+
+CREATE UNIQUE INDEX uq_outbox_refund_per_order ON outbox(topic,(payload->>'order_id')) WHERE topic='RefundRequested';
