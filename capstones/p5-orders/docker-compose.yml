@@ -14,6 +14,17 @@ services:
     volumes:
       - ./migrations:/migrations:ro
       - ./migrations/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    ports: ["127.0.0.1:16687:16686"]
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otelcol-contrib/collector.yml"]
+    volumes:
+      - ./otel/collector.yml:/etc/otelcol-contrib/collector.yml:ro
+    ports: ["127.0.0.1:4318:4318"]
+    depends_on:
+      - jaeger
   rabbitmq:
     image: rabbitmq:4-management
     environment:
