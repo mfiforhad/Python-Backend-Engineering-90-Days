@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 os.environ.setdefault("DATABASE_URL", os.getenv("TEST_DATABASE_URL", "postgresql+psycopg://p6_app:p6_app_local_only@localhost:5446/p6"))
 os.environ.setdefault("REDIS_URL", os.getenv("TEST_REDIS_URL", "redis://localhost:6396/0"))
 
-from app import main  # noqa: E402
+from app import main
 
 client = TestClient(main.app)
 admin_engine = create_engine(os.getenv("ADMIN_DATABASE_URL", "postgresql+psycopg://p6_admin:p6_admin_local_only@localhost:5446/p6"))
