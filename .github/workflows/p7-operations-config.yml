@@ -27,8 +27,8 @@ jobs:
         run: python -m json.tool capstones/p7-operations/grafana/dashboards/p4-slo.json >/dev/null
       - name: Validate Prometheus configuration and alert rules
         run: |
-          docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check config /etc/prometheus/prometheus.yml
-          docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check rules /etc/prometheus/alerts.yml
+          docker run --rm --entrypoint promtool -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 check rules /etc/prometheus/alerts.yml
       - name: Validate OpenTelemetry collector configurations
         run: |
           docker run --rm -v "$PWD/capstones/p7-operations/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
