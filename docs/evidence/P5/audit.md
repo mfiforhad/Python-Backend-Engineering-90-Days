@@ -15,18 +15,18 @@
 - An implementation workspace now exists at capstones/p5-orders with separate orders/payments/inventory PostgreSQL databases and application roles.
 - Typed event contracts, atomic order/outbox creation, a SKIP LOCKED relay, RabbitMQ publisher confirms, idempotent payment/reservation/refund operations, and an OutOfStock compensation path have been added.
 - M1–M4 acceptance tests and a CI workflow have been authored. CI execution is pending; tests exercise database-level service functions and selected RabbitMQ broker behavior, not a complete live broker-driven end-to-end saga.
-- M5 RabbitMQ consumers, DLQ, schema-validated replay, and OpenTelemetry trace-context propagation are implemented; Jaeger capture and live broker drill evidence remain open. M6 runbook is authored; consumer-kill drill and measured throughput remain open.
+- M5 RabbitMQ consumers, DLQ, schema-validated replay, and OpenTelemetry trace-context propagation are implemented; broker persistence, poison-message isolation/replay and trace-header tests are authored. Jaeger capture, end-to-end worker trace, consumer metrics and live CI results remain open. M6 includes an unacked-message consumer-restart test, but a separately measured worker-kill mid-saga drill, throughput report and runbook incident execution remain open.
 
 ## Acceptance criteria vs evidence
 
 | Milestone | Acceptance criterion | Evidence in repo | Result |
 |---|---|---|---|
 | M1 | Changing an event field without updating the contract test fails CI | Strict Pydantic contract and schema-drift test; CI execution pending | **PENDING EXECUTION** |
-| M2 | Crashing after commit but before publish still delivers the event on the next relay tick | Simulated publisher outage/transaction rollback and next-tick retry test; CI execution pending | **PENDING EXECUTION** |
+| M2 | Crashing after commit but before publish still delivers the event on the next relay tick | Concurrent key-claim test and broker-confirmed publish-then-crash test prove retry/redelivery semantics in the authored suite; CI execution pending | **PENDING EXECUTION** |
 | M3 | Delivering the same message twice produces one charge and one reservation | Duplicate delivery integration test against separate PostgreSQL service DBs; CI execution pending | **PENDING EXECUTION** |
 | M4 | Injected `OutOfStock` yields a refund and a terminal state; replay does not refund twice | Compensation/refund-once integration test; CI execution pending | **PENDING EXECUTION** |
 | M5 | Malformed event isolated in DLQ without blocking the queue; replay clears it | Live RabbitMQ poison-message isolation, corrected replay and publisher trace-header tests authored; CI pending | **PENDING EXECUTION** |
-| M6 | Runbook resolves an injected incident; traces and metrics confirm | Runbook authored; consumer-kill drill and trace/metric proof pending | **PENDING EXECUTION** |
+| M6 | Runbook resolves an injected incident; traces and metrics confirm | RabbitMQ unacked redelivery after a committed payment effect is tested in the authored suite; live worker-kill game day, runbook execution, cross-service trace and consumer metrics remain pending | **PENDING EXECUTION** |
 
 ## Why acceptance remains pending
 
