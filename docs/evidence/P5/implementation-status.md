@@ -23,7 +23,7 @@
 
 ## Not yet implemented / not claimed
 
-- M5: live RabbitMQ consumer topology, poison-message DLQ, schema-validated replay command, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture, metrics, and live broker failure-injection evidence remain open.
+- M5: live RabbitMQ consumer topology, poison-message DLQ, schema-validated replay command, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture and consumer metrics/DLQ alert verification remain open; live RabbitMQ publisher, poison-message isolation and corrected replay integration tests are authored, CI execution pending.
 - M6: incident runbook is authored. Consumer-kill mid-saga drill and measured throughput/failure-injection report remain open.
 - The current acceptance tests exercise service logic and outbox callback behavior; they do not yet prove the full live RabbitMQ consumer chain or cross-service delivery.
 
