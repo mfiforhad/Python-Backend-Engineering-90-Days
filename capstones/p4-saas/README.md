@@ -2,27 +2,43 @@
 
 Runnable implementation workspace for the P4 acceptance contract in book/projects/P4-scalable-saas.md.
 
-## Implemented slice: M1 and M2
+## Implemented
 
-- Tenant signup and signed access-token login.
-- PostgreSQL 19 schema with row-level security and FORCE on users, projects, usage events, and audit log.
+- Tenant signup with stable slug and signed access-token login.
+- PostgreSQL 19 schema with RLS + FORCE on tenant-owned users, projects, usage events, audit log and jobs.
 - Transaction-local tenant context with set_config.
 - Cross-tenant object IDs return 404; raw SQL isolation and RLS-disabled negative control.
-- Owner/admin role gate; member receives 403 on the admin endpoint.
-- Redis per-tenant request counter; 429 with Retry-After; tenant B remains usable when tenant A is throttled.
+- Owner/admin role gate, filtered admin user listing, and audit logging for role changes.
+- Redis per-tenant token-bucket rate limiting with 429/Retry-After and independent tenant buckets.
+- Bounded per-tenant durable usage-job queue, idempotent handler, usage summary endpoint, and worker.
+- Tenant-prefixed project cache, 15-second read-your-writes window, 2-second replica staleness budget, and primary fallback.
+- Prometheus RED metrics with bounded tenant labels.
+- PostgreSQL 19 primary/streaming standby, PgBouncer transaction pooling, Redis, API and worker Compose services.
 
-## Not yet implemented
+## Acceptance status
 
-M3 replica/cache/read-your-writes; M4 durable jobs and replay-safe metering/audit; M5 metrics, traces, dashboards and burn-rate alerts; M6 load report, measured restore/failover, blue-green deploy and rollback. No P4 completion claim is made.
+- M1/M2: passed on GitHub Actions PostgreSQL 19 + Redis 8 (3 tests at commit 997b854; see docs/evidence/P4/acceptance-m1-m2-2026-12-21.md).
+- M3: cache isolation, injected 3-second lag fallback, and pool configuration added; latest CI plus real replica pause/lag drill pending.
+- M4: durable jobs, replay-safe usage metering, audit endpoint and worker added; latest CI execution pending.
+- M5: RED metrics endpoint added; dashboard/alerts are in capstones/p7-operations. CI metrics test, burn-rate alert firing and API→DB trace are still pending.
+- M6: load, measured restore RTO/RPO, failover/rejoin, blue-green and rollback drills remain pending.
+
+No overall P4 completion or sign-off is claimed.
 
 ## Run
 
-Copy .env.example to .env, set a random JWT_SECRET, then:
+This is a destructive disposable lab. To ensure a fresh cluster with data checksums for pg_rewind, remove only this lab's volumes before the first run:
 
-    docker compose up -d
+    docker compose down -v
+    cp .env.example .env
+
+Set a random JWT_SECRET and keep the local P4_APP_DB_PASSWORD and replication password values confined to this lab. Then start:
+
+    docker compose up -d --build
+    curl http://127.0.0.1:8004/readyz
     uv sync
     uv run pytest -q
 
-PostgreSQL and Redis ports bind to loopback only. The API connects as p4_app, not the database owner, so RLS is active. ADMIN_DATABASE_URL is for disposable test setup and the RLS-disabled negative control only. Do not use the local credentials outside this isolated lab.
+The stack starts PostgreSQL 19 primary/standby, PgBouncer, Redis, API and the job worker. PostgreSQL, PgBouncer, Redis, and API host ports bind to loopback; internal services share a private Docker network. The API and worker connect through PgBouncer as p4_app. Replica reads use the restricted app role and transaction-local tenant context. ADMIN_DATABASE_URL/P4_ADMIN_PGURI are for disposable test setup and recovery tooling only; do not use local credentials outside this isolated lab.
 
-The acceptance tests require disposable PostgreSQL and Redis. Test files are not execution evidence; after running, record the actual output, tool versions, commit and environment in docs/evidence/P4/. For P7, start this stack before starting the monitoring compose project so the shared network exists.
+The acceptance tests require disposable PostgreSQL and Redis. Test files are not execution evidence; record actual output, versions, commit and environment under docs/evidence/P4/. For P7, start this stack before starting the monitoring compose project so the shared network exists.
