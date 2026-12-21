@@ -33,7 +33,7 @@
 - [ ] Run scripts/rejoin-old-primary.sh; verify pg_rewind and standby streaming on the new primary.
 - [ ] Record measured RTO/RPO and rollback/rejoin result.
 
-**Current state:** P4 compose now defines a PostgreSQL 19 streaming standby and failover/rejoin scripts. This drill is still PENDING until the topology is started, the standby is promoted, the old primary is rewound/rejoined, and actual RTO/RPO are recorded.
+**Status:** PENDING EXECUTION. The P4 stack and scripts are implementation artifacts, not evidence that failover or rejoin has passed.
 
 ## Drill 3 — secret rotation
 
@@ -50,14 +50,14 @@
 3. Confirm Redis returns and readiness recovers.
 4. Verify no cross-tenant cache exposure or duplicate side effects.
 
-## Drill 4 — physical backup and PITR
+## Drill 5 — physical backup and PITR
 
 1. Ensure the primary's WAL archive directory is writable and archiving is healthy.
 2. Set P4_ADMIN_PGURI and P4_REPLICATION_PGURI to the active primary and run scripts/pitr-restore-drill.sh.
 3. Verify the pre-target marker exists and the post-target marker does not exist in the isolated restore container.
 4. Record base-backup verification, target timestamp, archived WAL segment, measured RTO and measured RPO window. Preserve the backup and command output.
 
-## Drill 5 — blue-green deployment and rollback
+## Drill 6 — blue-green deployment and rollback
 
 1. Capture the active slot and current API image digest.
 2. Run scripts/deploy-blue-green.sh to build and health-check the inactive slot, switch Nginx, and probe the new route.
@@ -65,7 +65,7 @@
 4. Run scripts/rollback-blue-green.sh and verify the previous slot serves traffic.
 5. Record deployment and rollback durations, error rate, p95, and image digests.
 
-## Drill 6 — dashboard movement and burn-rate alert
+## Drill 7 — dashboard movement and burn-rate alert
 
 1. Set P4_ENABLE_FAILURE_INJECTION=true in the disposable P4 .env and recreate both API slots.
 2. Confirm Prometheus scrapes both slots and Grafana panels show baseline request rate/p95.
