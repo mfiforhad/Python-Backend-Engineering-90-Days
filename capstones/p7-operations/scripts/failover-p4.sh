@@ -21,7 +21,14 @@ echo "Promoting the streaming standby."
 "${compose[@]}" exec -T replica pg_ctl -D /var/lib/postgresql/19/docker promote -w
 sed -i 's/^P4_ACTIVE_DB_HOST=.*/P4_ACTIVE_DB_HOST=replica/' "$env_file"
 sed -i 's|^P4_ADMIN_PGURI=.*|P4_ADMIN_PGURI=postgresql://p4_admin:p4_admin_local_only@127.0.0.1:5440/p4|' "$env_file"
-"${compose[@]}" up -d --no-deps --force-recreate pgbouncer api worker
+"${compose[@]}" up -d --no-deps --force-recreate pgbouncer
+for attempt in $(seq 1 60); do
+  if "${compose[@]}" exec -T pgbouncer pg_isready -h 127.0.0.1 -p 5432 -U p4_app -d p4 >/dev/null; then
+    break
+  fi
+  sleep 2
+done
+"${compose[@]}" up -d --no-deps --force-recreate api worker
 for attempt in $(seq 1 60); do
   if curl --fail --silent "$api_url/readyz" >/dev/null; then
     echo "API ready on promoted standby."
