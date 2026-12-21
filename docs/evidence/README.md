@@ -29,7 +29,12 @@ the capstone acceptance audit for PR #2.
 | Ch.17 logical backup + restore (17-T6) | Done (PASS) | [chapter-17/logical-backup/report.md](chapter-17/logical-backup/report.md) |
 | Ch.17 genuine divergent-history pg_rewind + rejoin (17-T7) | Done (PASS) | [chapter-17/rewind-divergence/report.md](chapter-17/rewind-divergence/report.md) |
 | Ch.18 domain-event dataclass example | Done | [chapter-18/verify_domain_events.py](chapter-18/verify_domain_events.py) |
-| P4/P5/P6/P7 capstone acceptance | Not supplied (specs only) | [P4/audit.md](P4/audit.md) … [P7/audit.md](P7/audit.md) |
+| P4 M1/M2 capstone acceptance | Passed on PostgreSQL 19 + Redis 8 CI (3 tests, push + pull_request) | [P4/acceptance-m1-m2-2026-12-21.md](P4/acceptance-m1-m2-2026-12-21.md) |
+| P4 M3–M6 | Implementation added; latest CI and measured replica/load/DR/observability drills pending | [P4/implementation-status.md](P4/implementation-status.md) |
+| P5 M1–M4 | Implementation and acceptance tests added; CI execution pending | [P5/implementation-status.md](P5/implementation-status.md) |
+| P5 M5/M6 | RabbitMQ workers, DLQ/replay and runbook added; live broker/failure drills and traces pending | [P5/implementation-status.md](P5/implementation-status.md) |
+| P6 | Service, analytics consumer and 10K RPS harness added; CI and actual 10K+ RPS report pending | [P6/implementation-status.md](P6/implementation-status.md) |
+| P7 | Monitoring/game-day harness and scripts added; actual drills, postmortem, cost review and five-page report pending | [P7/implementation-status.md](P7/implementation-status.md) |
 
 ## What was NOT executed (and why)
 
@@ -37,9 +42,7 @@ the capstone acceptance audit for PR #2.
   no cloud object storage or HSM/KMS target was available.
 - PgBouncer, partitioning, sharding, CQRS read-model labs (Ch.16 exercises):
   not run in this pass.
-- P4/P5/P6/P7 capstones: the repository contains specifications and teaching
-  material, not runnable P4–P7 services, so their acceptance criteria cannot be
-  demonstrated from this tree.
+- P4 M3–M6 measured acceptance, P5 live RabbitMQ end-to-end failure drills, P6 10K+ RPS measurement, and all P7 game-day measurements remain unexecuted. Implementation and test harnesses are now in capstones/; do not equate source presence with acceptance.
 
 ## Reproducing the full output
 
@@ -50,4 +53,4 @@ from the public `postgres:19` image.
 
 ## Final-head CI verification (2026-12-21)
 
-All four GitHub Actions workflows passed on final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7` for both `push` and `pull_request` (8/8 runs). Exact run links are maintained in PR #2. This remote CI result is separate from the local runtime evidence above.
+The course validation workflows and capstone-specific workflows are being rerun on the current branch as implementations evolve. Record each exact commit and push/pull_request run in the corresponding capstone acceptance report; do not reuse older CI results for newer code.
