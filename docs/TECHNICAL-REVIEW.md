@@ -15,8 +15,8 @@
 | Local CI-equivalent checks | Passed: docs validator (235 files), checkout 7 passed, MFA 5 passed, sqlalchemy-lab ruff/mypy/alembic/seed/pytest/demo all rc=0 | [docs/evidence/validation/local-ci-equivalent.txt](evidence/validation/local-ci-equivalent.txt), [runtime-acceptance-2026-12-21.txt](evidence/validation/runtime-acceptance-2026-12-21.txt) |
 | Remote CI on evidence-bearing head `da0e38e...` | **Passed** | Four workflows completed successfully; run links recorded in PR #2 |
 | Remote CI on logical-backup/divergence evidence head `e9d7d20...` | **Passed** | Eight runs (four workflows for push and pull_request) completed successfully; run links recorded in PR #2 |
-| Capstone acceptance evidence | Not supplied | Repository contains project specifications and teaching material, not P4/P5/P6/P7 implementation artifacts or measured acceptance reports ([P4](evidence/P4/audit.md)–[P7](evidence/P7/audit.md)) |
-| Final technical sign-off | **Withheld** | P4–P7 acceptance evidence absent; independent reviewer verification pending |
+| Capstone implementation | **Partially implemented** | P4/P5/P6/P7 workspaces, tests, CI workflows and operations harnesses now exist; milestone execution and measured evidence remain incomplete ([P4](evidence/P4/audit.md)–[P7](evidence/P7/audit.md)) |
+| Final technical sign-off | **Withheld** | P4–P7 measured acceptance gaps and independent reviewer verification remain open |
 
 A documentation correction is not evidence that the corresponding production lab has executed successfully. The executed results below are local, disposable-container evidence; the k6 200 req/s SLO run failed and is recorded as failed, not relaxed.
 
@@ -111,43 +111,51 @@ infrastructure.
 
 ## Capstone acceptance evidence audit
 
-The repository currently contains P4 and P5 project specifications and Chapter 20 teaching material. The tree contains no P4/P5 implementation workspace, no P6/P7 implementation artifacts, and no measured acceptance reports. Therefore, the acceptance criteria below are **defined but not demonstrated**.
+P4–P7 implementation workspaces, tests, CI workflows and operational harnesses now exist under `capstones/`. This supersedes the earlier finding that no implementations were present, but does **not** mean the acceptance criteria have passed. See the per-project audits for exact boundaries and evidence.
 
 ### P4 — Scalable multi-tenant SaaS
 
-| Milestone | Required evidence | Status |
+| Milestone | Implementation / test status | Acceptance still open |
 |---|---|---|
-| M1 tenant isolation | Two-tenant cross-ID tests, raw SQL RLS tests, policy-removal negative test | Not supplied |
-| M2 RBAC and limits | Role matrix, 429/Retry-After test, noisy-neighbour isolation test | Not supplied |
-| M3 cache/pool/replica | Injected replica-lag read-your-writes test, tenant cache-key isolation test | Not supplied |
-| M4 jobs/audit/metering | Replayed-job idempotency test and audit/metering evidence | Not supplied |
-| M5 observability | Dashboard, trace, load-triggered alert and burn-rate evidence | Not supplied |
-| M6 load/DR/deploy | Reproducible load report, measured RTO/RPO, failover and rollback evidence | Not supplied |
+| M1 tenant isolation | PostgreSQL RLS + FORCE, tenant context, cross-tenant 404/raw SQL tests and RLS-disabled negative control; earlier three-test CI passed | Rerun on the expanded exact head |
+| M2 RBAC and limits | Owner/admin/member gate, tenant token bucket, 429/Retry-After and bounded job queue tests | Expanded exact-head CI; separate noisy-neighbour latency/load evidence |
+| M3 cache/pool/replica | Tenant-prefixed keys, 15-second primary pinning, synthetic 2.0/2.01-second lag boundary tests, PgBouncer configuration | Exact-head CI; real paused-replica lag and pool-saturation drill |
+| M4 jobs/audit/metering | Durable bounded tenant queue, replay-safe metering, role mutation and audit tests | Exact-head CI and worker runtime evidence |
+| M5 observability | RED metrics, bounded tenant labels, OpenTelemetry instrumentation, Prometheus/Grafana and burn-rate rules | Exact-head CI, API→DB Jaeger trace, dashboard movement and forced-alert firing |
+| M6 load/DR/deploy | PostgreSQL 19 standby, PgBouncer, k6 harness, PITR/failover/rejoin and blue-green scripts | Measured target-RPS tuning report, restore RTO/RPO, P4 failover/rejoin and blue-green rollback |
+
+P4 replica bootstrap now explicitly writes `application_name=p4_replica` into `primary_conninfo`, matching the failover script's replication-status gate. The P4 k6 HTTP import was corrected. These code corrections still require the P4 Compose and runtime drills.
 
 ### P5 — Distributed order processing
 
-| Milestone | Required evidence | Status |
+| Milestone | Implementation / test status | Acceptance still open |
 |---|---|---|
-| M1 contracts | Service skeletons and event contract tests | Not supplied |
-| M2 outbox | Crash-after-commit recovery and relay/duplicate-delivery tests | Not supplied |
-| M3 idempotency | Duplicate message tests proving one charge and one reservation | Not supplied |
-| M4 saga | Injected OutOfStock, refund-once, terminal-state evidence | Not supplied |
-| M5 DLQ/tracing | Poison-message DLQ, replay evidence, trace across services | Not supplied |
-| M6 failure handling | Consumer-kill test, incident runbook, successful drill record | Not supplied |
+| M1 contracts | Strict Pydantic event contracts and schema-drift tests | Exact-head CI |
+| M2 outbox | Atomic order/outbox, SKIP LOCKED relay, concurrent idempotency-key test and broker-confirmed publish/crash/redelivery test | Exact-head CI and full relay process crash drill |
+| M3 idempotency | Duplicate payment/reservation tests; RabbitMQ unacked redelivery after payment DB commit verifies one charge | Exact-head CI and full worker-chain verification |
+| M4 saga | OutOfStock → RefundRequested → refund-once → cancelled test | Exact-head CI and complete broker-driven saga |
+| M5 DLQ/tracing | Live RabbitMQ persistence, poison-message DLQ/replay, trace-header propagation tests; per-consumer Prometheus counters/histograms | Exact-head CI, actual Jaeger trace across Orders/Payments/Inventory, DLQ alert verification |
+| M6 failure handling | Consumer-restart/redelivery simulation and runbook | Separately measured worker-process kill mid-saga, runbook incident execution and throughput/lag report |
 
-### P6/P7
+### P6 — URL shortener at scale
 
-- P6 requires a measured 10K+ RPS design/load report, abuse/SSRF controls, and an operations runbook; no implementation or load report is present.
-- P7 requires an SLO dashboard, alert/runbook evidence, measured PITR and failover drills, secret rotation, dependency-outage simulation, postmortem, and cost review; no game-day evidence is present.
+The FastAPI/PostgreSQL/Redis service, abuse/SSRF checks, Redis Stream analytics consumer, deduplication, post-commit ACK, XAUTOCLAIM recovery, design and runbook exist. Regression tests cover negative-cache invalidation after custom-code creation, timezone-aware expiry, and mixed public/private DNS answers. A containerized origin is now fronted by a local Nginx edge cache with 30-second redirect caching and `proxy_cache_lock` hot-key coalescing; create/stats routes bypass the edge cache.
 
-Detailed per-project audits: [P4](evidence/P4/audit.md), [P5](evidence/P5/audit.md), [P6](evidence/P6/audit.md), [P7](evidence/P7/audit.md). The Chapter 16/17 lab drills prove the backup/PITR/failover *techniques* run on PostgreSQL 19, but they are not P7 game-day evidence for a production system. The local checkout and MFA tests pass, but they do not demonstrate P4/P5 acceptance criteria.
+The local Nginx layer is a CDN/cache surrogate, not a managed CDN deployment. The unchanged **10K+ successful redirects/second** target has not been measured. Managed CDN/provider configuration, purge/invalidation policy, production Redis topology, edge-cache runtime/hit-ratio evidence and an independent adequately provisioned load generator remain open. Chapter 15 Task API load results cannot substitute for P6 measurements.
 
+### P7 — Production operations and game day
+
+SLO definitions, Prometheus/Grafana, multi-window burn-rate rules, OTLP/Jaeger, logical and physical backup/PITR scripts, failover/rejoin, secret rotation, Redis outage, blue-green deploy/rollback and forced-error scripts exist. Script safety corrections include an explicit standby application name, pre-fence failover abort recovery, and rotation checks for old-token rejection, fresh-login/new-token acceptance, and old DB-password revocation.
+
+No P7-specific game day has been executed. Actual SLO/dashboard/alert measurements, P4-system restore and failover RTO/RPO, secret rotation, dependency outage, postmortem, actual cost review and the five-page measured operations report remain open. Chapter 16/17 technique drills are not P7 acceptance evidence.
+
+Detailed per-project audits: [P4](evidence/P4/audit.md), [P5](evidence/P5/audit.md), [P6](evidence/P6/audit.md), [P7](evidence/P7/audit.md).
 ## Required closure before sign-off
 
 1. **Done for logical backup/restore, physical backup, PITR, replication, fencing, promotion, genuine divergent-history rewind, and rejoin** — results in `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/` (including `logical-backup/` and `rewind-divergence/`). Off-site/encrypted/object-locked backup hardening was not run (no object-storage target) and is outside this local lab evidence.
 2. **Done** — Locust and k6 results in `docs/evidence/chapter-15/performance-report.md`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the SLO is not established in this single-host environment.
-3. Supply the P4/P5/P6/P7 implementation artifacts and evidence listed above, or explicitly narrow the PR's scope so the project specifications are not represented as completed capstones. **Open** — not supplied.
-4. **Done** — all four GitHub Actions workflows passed for both `push` and `pull_request` (8/8) on the final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7`; run links are in PR #2.
+3. **In progress:** P4–P7 implementations and regression suites are present. P4 M1/M2 passed on an earlier CI head; expanded P4/P5/P6 tests and P7 configuration checks require exact-head CI verification. Measured runtime acceptance remains open.
+4. **Previously passed, not latest-head sign-off:** the four course workflows passed for both push and pull_request (8/8) on PR head `25b7f32580258dca001d4b6f1045bd278d5577b7`. Expanded P4/P5/P6/P7 and course workflows are queued on the newer capstone implementation head; inspect final conclusions before recording a pass.
 5. Have a reviewer verify the evidence and record the final sign-off. **Open**.
 
-**Decision:** structural migration and runtime lab execution are complete for the executed scope, but final technical sign-off remains **withheld** because P4–P7 acceptance evidence is not supplied and independent reviewer verification is pending. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
+**Decision:** the topic-based structural migration and the documented Chapter 15–18 runtime lab scope are complete. P4–P7 now have substantial implementation workspaces and test/operations harnesses, but their measured acceptance remains incomplete. Final technical sign-off remains **withheld**; keep PR #2 draft and unmerged until all unchanged acceptance criteria are demonstrated and independently reviewed. Keep PR #2 draft and unmerged until the remaining items are supplied and verified.
