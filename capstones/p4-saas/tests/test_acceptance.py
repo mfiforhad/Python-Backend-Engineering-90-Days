@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import datetime
 from uuid import UUID
 
 import pytest
@@ -101,7 +102,7 @@ def test_m2_member_forbidden_and_rate_limit_is_per_tenant() -> None:
     assert client.get("/api/v1/projects", headers=headers(owner_b)).status_code == 200
 
 
-def test_m3_cache_keys_are_tenant_scoped_and_stale_replica_falls_back_to_primary(
+def test_m3_cache_keys_are_tenant_scoped_and_two_second_replica_lag_is_safe(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     tenant_a, token_a = tenant("tenant-a", "a@example.test")
@@ -115,29 +116,65 @@ def test_m3_cache_keys_are_tenant_scoped_and_stale_replica_falls_back_to_primary
     cross_tenant = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_b))
     assert cross_tenant.status_code == 404
 
-    class LagResult:
-        def scalar_one(self) -> int:
-            return 3
+    class UnavailableReplica:
+        def begin(self) -> None:
+            raise AssertionError("read-your-writes window must pin the primary")
+
+    monkeypatch.setattr(main, "replica_engine", UnavailableReplica())
+    redis.delete(key_a)
+    immediate_read = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
+    assert immediate_read.status_code == 200
+
+    row = {"id": UUID(project_id), "name": "fresh-write",
+           "created_at": datetime.fromisoformat(created.json()["created_at"])}
+
+    class QueryResult:
+        def __init__(self, value: object = None, result_row: dict[str, object] | None = None) -> None:
+            self.value = value
+            self.result_row = result_row
+
+        def scalar_one(self) -> object:
+            return self.value
+
+        def mappings(self) -> "QueryResult":
+            return self
+
+        def first(self) -> dict[str, object] | None:
+            return self.result_row
 
     class LaggingConnection:
+        def __init__(self, lag: float) -> None:
+            self.lag = lag
+
         def __enter__(self) -> "LaggingConnection":
             return self
 
         def __exit__(self, *args: object) -> None:
             return None
 
-        def execute(self, statement: object, params: object = None) -> LagResult:
-            return LagResult()
+        def execute(self, statement: object, params: object = None) -> QueryResult:
+            if "pg_last_xact_replay_timestamp" in str(statement):
+                return QueryResult(value=self.lag)
+            return QueryResult(result_row=row)
 
     class LaggingReplica:
-        def begin(self) -> LaggingConnection:
-            return LaggingConnection()
+        def __init__(self, lag: float) -> None:
+            self.lag = lag
 
-    monkeypatch.setattr(main, "replica_engine", LaggingReplica())
+        def begin(self) -> LaggingConnection:
+            return LaggingConnection(self.lag)
+
     redis.delete(key_a, f"p4:rw:{tenant_a}:{project_id}")
-    read_after_write = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
-    assert read_after_write.status_code == 200
-    assert read_after_write.json()["name"] == "fresh-write"
+    monkeypatch.setattr(main, "replica_engine", LaggingReplica(2.0))
+    within_budget = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
+    assert within_budget.status_code == 200
+    assert within_budget.json()["name"] == "fresh-write"
+
+    redis.delete(key_a)
+    monkeypatch.setattr(main, "replica_engine", LaggingReplica(2.01))
+    over_budget = client.get(f"/api/v1/projects/{project_id}", headers=headers(token_a))
+    assert over_budget.status_code == 200
+    assert over_budget.json()["name"] == "fresh-write"
 
 
 def test_m4_replayed_job_is_idempotent_and_admin_action_is_audited() -> None:
