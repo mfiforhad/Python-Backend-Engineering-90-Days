@@ -118,7 +118,7 @@ Use the `task-api` project from Chapters 05–16. The database is PostgreSQL 19 
 
 Environment during authoring: Windows, Python 3.13.7, uv 0.12.7, Docker 29.8.2 installed but **not running**. No database server, backup target, or second node was available, so every backup/restore/failover command below is labeled **NOT YET RUN**. The RPO/RTO arithmetic and the restore-invariant *logic* were run as pure-Python probes (see `PROGRESS.md`).
 
-> **Execution status (2026-12-21):** with Docker Desktop running, the **physical backup, WAL archiving + failure injection, PITR drill (named restore point and timestamp), and pg_rewind rejoin** labs were executed on PostgreSQL 19.0. The **logical** `pg_dump`/`pg_restore` lab was not run in this pass. Results and documentation corrections (PG19 rewind grants, `-R` conninfo user): `docs/evidence/chapter-17/disaster-recovery-report.md`.
+ > **Execution status (2026-12-21):** PostgreSQL 19.0 physical backup, WAL archiving + failure injection, and PITR (named restore point and timestamp) were executed. The former primary rejoined after fencing, but `pg_rewind` reported `no rewind required`; divergent-history reconciliation was **not** demonstrated. The logical `pg_dump`/`pg_restore` lab was not run. Evidence and corrections: `docs/evidence/chapter-17/disaster-recovery-report.md`.
 
 ```bash
 # RUN IN: Any shell
@@ -135,7 +135,7 @@ docker compose up -d db
 uv run alembic upgrade head
 ```
 
-> **EXECUTED (2026-12-21)** for physical backup, WAL archiving, PITR (named restore point and timestamp), and pg_rewind rejoin on PostgreSQL 19.0; the logical `pg_dump`/`pg_restore` lab was not run in this pass. When you run these, record the real output in your own tracker. Do not paste a restore command into a production console, especially `pg_restore --clean`, before reading what it deletes.
+ > **EXECUTED (2026-12-21):** physical backup, WAL archiving, and PITR (named restore point and timestamp) on PostgreSQL 19.0. Rejoin after fencing was verified, but actual divergent-history `pg_rewind` reconciliation was not. The logical `pg_dump`/`pg_restore` lab was not run. When you run these, record the real output in your own tracker. Do not paste a restore command into a production console, especially `pg_restore --clean`, before reading what it deletes.
 
 ---
 
