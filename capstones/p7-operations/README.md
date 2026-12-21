@@ -6,7 +6,7 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 
 - SLO definitions, Prometheus alert rules, Grafana dashboards and Jaeger distributed tracing.
 - Game-day sequence and evidence checklist.
-- Backup/restore, failover/rejoin, secret-rotation and dependency-outage drill scripts.
+- Logical and physical backup/PITR restore, failover/rejoin, secret-rotation, dependency-outage and blue-green deployment/rollback drill scripts.
 - Postmortem and cost-review templates.
 - Five-page operations report template.
 
