@@ -8,7 +8,8 @@ the capstone acceptance audit for PR #2.
 - **Extended pass execution baseline:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (clean working tree at execution).
 - **Evidence commit:** `e9d7d20` (adds the 17-T6/17-T7 reports and supporting outputs).
 - **Final course-runtime evidence head:** `25b7f32580258dca001d4b6f1045bd278d5577b7`.
-- **Capstone implementation tranche:** subsequent commits added P4–P7 workspaces and are undergoing new exact-head CI; do not reuse the earlier CI results for these changes.
+- **Current capstone implementation head:** `e5147e6092d2e9cb2e8b0a5a92c33be3c239adbe`.
+- Eight workflow types (course documentation, SQLAlchemy, security, checkout, P4, P5, P6, P7) have push and pull_request runs queued on this exact head; no capstone CI pass is claimed yet.
 - **Branch:** `docs/topic-based-curriculum-structure`
 - **Date:** 2026-12-21 (lab timestamps UTC 2026-12-20–21)
 - **Runtime:** local Docker Desktop (PostgreSQL 19.0, Redis 7, Locust 2.48.0, k6 v2.4.0)
