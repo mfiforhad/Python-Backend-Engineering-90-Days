@@ -30,23 +30,23 @@ The spec requires all of the following, plus a five-page operations report with
 
 ## What does not exist
 
-- No P7 system, no SLO dashboards, no alert rules/runbooks, no secret-rotation
-  drill, no dependency-outage simulation, no incident postmortem, no cost review,
-  no five-page operations report for a real service.
+- A P7 operations harness now exists under capstones/p7-operations: SLO definitions, Prometheus alert rules, Grafana dashboard provisioning, backup/restore and Redis outage scripts, JWT/database credential rotation script, game-day plan, and report/postmortem/cost templates.
+- P4 exposes RED metrics and has an API container on a private Docker network shared with P7 monitoring.
+- No P7 game day has yet been executed. The P4 stack has no primary/standby topology, so P7 failover remains blocked; Ch.16/17 lab results are not counted as P7 acceptance.
 
 ## Criteria vs evidence
 
 | Item | Evidence in repo | Result |
 |---|---|---|
-| SLOs and dashboards | None | **NOT SUPPLIED** |
-| Alerts with runbooks | None | **NOT SUPPLIED** |
-| Backup + PITR drill (measured) | Ch.17 lab evidence (technique only) | **NOT SUPPLIED for P7** |
-| Failover drill (measured) | Ch.16 lab evidence (technique only) | **NOT SUPPLIED for P7** |
-| Secret rotation drill | None | **NOT SUPPLIED** |
-| Dependency outage simulation | None | **NOT SUPPLIED** |
-| Incident postmortem | None | **NOT SUPPLIED** |
-| Cost review | None | **NOT SUPPLIED** |
-| Five-page ops report | None | **NOT SUPPLIED** |
+| SLOs and dashboards | SLO definitions, P4 RED metrics, Prometheus/Grafana config | **IMPLEMENTED — measurement pending** |
+| Alerts with runbooks | Prometheus rules and operational response guidance | **IMPLEMENTED — firing drill pending** |
+| Backup + PITR drill (measured) | P7 backup/restore script; Ch.17 is technique-only | **PENDING EXECUTION** |
+| Failover drill (measured) | No P4 primary/standby topology | **BLOCKED** |
+| Secret rotation drill | JWT + DB password rotation script; no execution evidence | **PENDING EXECUTION** |
+| Dependency outage simulation | Redis outage script; no execution evidence | **PENDING EXECUTION** |
+| Incident postmortem | Template only; no P7 incident executed | **NOT SUPPLIED** |
+| Cost review | Template only; no actual bill or measured deployment cost | **NOT SUPPLIED** |
+| Five-page ops report | Five-page template only; measured report not produced | **NOT SUPPLIED** |
 
 ## Why it is blocked (not failed)
 
@@ -58,5 +58,4 @@ claimed.
 
 ## To close it
 
-Supply the hardened system and its game-day artifacts (dashboards, alerts,
-drill results, postmortem, cost review) and link the five-page report here.
+Complete the P4 replica/failover topology, execute every P7 game-day step on that P4 system, retain measured raw artifacts, complete the incident postmortem and actual cost review, and publish the five-page report. Do not count Chapter 16/17 technique drills as P7 execution.
