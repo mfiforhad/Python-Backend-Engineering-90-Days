@@ -23,8 +23,8 @@
 
 ## Not yet implemented / not claimed
 
-- M5: live consumer topology, poison-message DLQ, operator replay tool, distributed OpenTelemetry trace and metrics.
-- M6: consumer-kill mid-saga, incident runbook drill, measured throughput and failure-injection report.
+- M5: live RabbitMQ consumer topology, poison-message DLQ, schema-validated replay command are now implemented. Distributed OpenTelemetry trace/metrics and live broker failure-injection evidence remain open.
+- M6: incident runbook is authored. Consumer-kill mid-saga drill and measured throughput/failure-injection report remain open.
 - The current acceptance tests exercise service logic and outbox callback behavior; they do not yet prove the full live RabbitMQ consumer chain or cross-service delivery.
 
-CI workflow: .github/workflows/p5-acceptance.yml. Runtime evidence must be attached after the workflow runs; test source is not a PASS.
+CI workflow: .github/workflows/p5-acceptance.yml. Runtime evidence must be attached after the workflow runs; test source is not a PASS. The worker and replay commands are in capstones/p5-orders/README.md and the incident runbook is capstones/p5-orders/docs/runbook.md.
