@@ -7,15 +7,15 @@ from uuid import uuid4
 
 import pika
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 os.environ.setdefault("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@localhost:5455/p5_orders")
 os.environ.setdefault("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
 os.environ.setdefault("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
 
 from app import core
-from app.workers import replay_dlq
 from app.contracts import OrderCreated
+from app.workers import replay_dlq
 
 
 @pytest.fixture(autouse=True)
