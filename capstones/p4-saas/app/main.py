@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+from collections.abc import Generator
+from typing import Any
+from uuid import UUID, uuid4
+
+import jwt
+from fastapi import Depends, FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
+from redis import Redis
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Connection
+
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://p4_app:p4_app_local_only@localhost:5439/p4")
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6389/0")
+JWT_SECRET = os.getenv("JWT_SECRET", "local-development-secret-change-me-32-bytes")
+TOKEN_TTL = 900
+RATE_LIMIT = int(os.getenv("RATE_LIMIT_REQUESTS", "30"))
+RATE_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=10, max_overflow=10)
+redis = Redis.from_url(REDIS_URL, decode_responses=True)
+app = FastAPI(title="P4 Multi-tenant SaaS", version="0.1.0")
+
+
+class Signup(BaseModel):
+    tenant_name: str = Field(min_length=2, max_length=120)
+    tenant_slug: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,48}$")
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=256)
+
+
+class Login(BaseModel):
+    tenant_slug: str
+    email: str
+    password: str
+
+
+class ProjectIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+def password_hash(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
+    return base64.urlsafe_b64encode(salt + digest).decode()
+
+
+def password_matches(password: str, encoded: str) -> bool:
+    try:
+        raw = base64.urlsafe_b64decode(encoded.encode())
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode(), raw[:16], 310_000)
+        return hmac.compare_digest(actual, raw[16:])
+    except (ValueError, TypeError):
+        return False
+
+
+def principal_from_request(request: Request) -> dict[str, str] | None:
+    header = request.headers.get("Authorization", "")
+    if not header:
+        return None
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(401, "Invalid bearer token")
+    try:
+        claims = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+        return {"user_id": str(UUID(claims["sub"])), "tenant_id": str(UUID(claims["tenant_id"])),
+                "role": str(claims["role"])}
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError):
+        raise HTTPException(401, "Invalid or expired token") from None
+
+
+def get_db(request: Request) -> Generator[Connection, None, None]:
+    principal = principal_from_request(request)
+    with engine.begin() as conn:
+        if principal:
+            conn.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                         {"tenant_id": principal["tenant_id"]})
+        yield conn
+
+
+def require_principal(request: Request) -> dict[str, str]:
+    principal = principal_from_request(request)
+    if principal is None:
+        raise HTTPException(401, "Authentication required")
+    return principal
+
+
+def require_admin(principal: dict[str, str] = Depends(require_principal)) -> dict[str, str]:
+    if principal["role"] not in {"owner", "admin"}:
+        raise HTTPException(403, "Administrator role required")
+    return principal
+
+
+def rate_limit(principal: dict[str, str] = Depends(require_principal)) -> None:
+    key = f"p4:rate:{principal['tenant_id']}"
+    script = ("local n=redis.call('INCR',KEYS[1]); "
+              "if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; "
+              "return {n,redis.call('TTL',KEYS[1])}")
+    current, ttl = redis.eval(script, 1, key, RATE_WINDOW)
+    if int(current) > RATE_LIMIT:
+        raise HTTPException(429, "Tenant rate limit exceeded",
+                            headers={"Retry-After": str(max(1, int(ttl)))})
+
+
+@app.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readyz() -> dict[str, str]:
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    redis.ping()
+    return {"status": "ready"}
+
+
+@app.post("/api/v1/tenants", status_code=201)
+def signup(payload: Signup) -> dict[str, str]:
+    tenant_id, user_id = uuid4(), uuid4()
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO tenants(id,name,slug) VALUES (:id,:name,:slug)"),
+                         {"id": tenant_id, "name": payload.tenant_name, "slug": payload.tenant_slug})
+            conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
+                         {"tenant": str(tenant_id)})
+            conn.execute(text("""INSERT INTO users(id,tenant_id,email,password_hash,role)
+                VALUES (:id,:tenant,:email,:password,'owner')"""),
+                {"id": user_id, "tenant": tenant_id, "email": payload.email.lower(),
+                 "password": password_hash(payload.password)})
+    except Exception as exc:
+        if "unique" in str(exc).lower():
+            raise HTTPException(409, "Tenant slug or email already exists") from None
+        raise
+    return {"tenant_id": str(tenant_id), "owner_user_id": str(user_id)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: Login, db: Connection = Depends(get_db)) -> dict[str, str]:
+    row = db.execute(text("""SELECT u.id,u.tenant_id,u.password_hash,u.role,u.is_active
+        FROM users u JOIN tenants t ON t.id=u.tenant_id
+        WHERE t.slug=:slug AND lower(u.email)=lower(:email)"""),
+        {"slug": payload.tenant_slug, "email": payload.email}).mappings().first()
+    if not row or not row["is_active"] or not password_matches(payload.password, row["password_hash"]):
+        raise HTTPException(401, "Invalid credentials")
+    now = int(time.time())
+    token = jwt.encode({"sub": str(row["id"]), "tenant_id": str(row["tenant_id"]),
+                        "role": row["role"], "iat": now, "exp": now + TOKEN_TTL},
+                       JWT_SECRET, algorithm="HS256")
+    return {"access_token": token, "token_type": "bearer", "expires_in": str(TOKEN_TTL)}
+
+
+@app.get("/api/v1/projects")
+def list_projects(
+    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+) -> list[dict[str, str]]:
+    rows = db.execute(text("SELECT id,name,created_at FROM projects ORDER BY created_at DESC"))
+    return [{"id": str(r.id), "name": r.name, "created_at": r.created_at.isoformat()} for r in rows]
+
+
+@app.post("/api/v1/projects", status_code=201)
+def create_project(
+    payload: ProjectIn, principal: dict[str, str] = Depends(require_principal),
+    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+) -> dict[str, str]:
+    row = db.execute(text("""INSERT INTO projects(tenant_id,name)
+        VALUES (:tenant,:name) RETURNING id,name,created_at"""),
+        {"tenant": principal["tenant_id"], "name": payload.name}).mappings().one()
+    db.execute(text("""INSERT INTO usage_events(tenant_id,event_key,metric,quantity)
+        VALUES (:tenant,:key,'project.created',1) ON CONFLICT (tenant_id,event_key) DO NOTHING"""),
+        {"tenant": principal["tenant_id"], "key": f"project:{row['id']}"})
+    return {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
+
+
+@app.get("/api/v1/projects/{project_id}")
+def get_project(
+    project_id: UUID, _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+) -> dict[str, str]:
+    row = db.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
+                     {"id": project_id}).mappings().first()
+    if row is None:
+        raise HTTPException(404, "Project not found")
+    return {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
+
+
+@app.get("/api/v1/admin/users")
+def admin_users(
+    principal: dict[str, str] = Depends(require_admin), _: None = Depends(rate_limit),
+    db: Connection = Depends(get_db),
+) -> list[dict[str, str]]:
+    rows = db.execute(text("SELECT id,email,role FROM users ORDER BY email"))
+    return [{"id": str(r.id), "email": r.email, "role": r.role} for r in rows]
