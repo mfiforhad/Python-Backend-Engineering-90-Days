@@ -10,7 +10,7 @@ Read-heavy redirect service. The acceptance target is at least 10,000 successful
 2. Generate an eight-character cryptographically random Base62 key, or accept a validated custom key.
 3. Persist mapping and optional expiry in PostgreSQL.
 4. Redirect path checks Redis first. Positive entries are cached with bounded TTL; missing keys receive a short negative-cache entry to protect PostgreSQL from cache penetration.
-5. Click events append to a bounded Redis Stream. A separate consumer must materialize analytics and acknowledge stream entries; the stream length is monitored.
+5. Click events append to a Redis Stream without trimming unacknowledged events. A consumer group materializes click totals in PostgreSQL using a unique event_id, commits before XACK, and uses XAUTOCLAIM to recover stale pending deliveries.
 
 ## Abuse controls
 
@@ -21,7 +21,7 @@ Read-heavy redirect service. The acceptance target is at least 10,000 successful
 
 ## Scale and cache design
 
-Redis is the redirect hot-path cache. Cache TTL is bounded to five minutes and capped by link expiry. Negative lookups are cached for 15 seconds. A production deployment should put a CDN in front, protect hot keys with request coalescing at the edge, and use Redis Cluster/replication. This local implementation is not a demonstrated 10K RPS deployment.
+Redis is the redirect hot-path cache. Cache TTL is bounded to five minutes and capped by link expiry. Negative lookups are cached for 15 seconds. A production deployment should put a CDN in front, protect hot keys with request coalescing at the edge, and use Redis Cluster/replication. Those topology components are not implemented in this local slice. The current code and tests do not demonstrate the 10K RPS acceptance target.
 
 ## Measurement
 
