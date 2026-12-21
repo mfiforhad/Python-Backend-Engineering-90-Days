@@ -626,3 +626,11 @@ The 2026-12-20 learner-path review covers all 85 migrated lesson files in Chapte
 7. Keep the pull request draft and unmerged until the final learner-path pass and all outstanding checks are complete.
 
 **Remaining batches:** None. Batches A–D have migrated Chapters 02, 10a, and 15–20 into 76 focused lessons. Exact source-section preservation and landing-page/navigation review are complete for all four batches. The final end-to-end learner-path pass is complete. Targeted technical review of Chapters 15–20 and P4/P5 specifications has been performed, with corrective commits recorded in `docs/TECHNICAL-REVIEW.md`. On 2026-12-21 the Chapter 15–17 runtime labs were executed on disposable PostgreSQL 19.0 containers and an isolated seeded Task API (logical `pg_dump`/`pg_restore`, physical backup/verify, WAL archiving, PITR, replication/sync, fencing/failover, no-rewind-required rejoin, genuine divergent-history `pg_rewind` reconciliation/rejoin, Locust/k6); evidence is in `docs/evidence/`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the logical backup/restore and divergent-history rewind drills passed. Off-site/encrypted/object-locked backup hardening was not run (no object-storage target). Remote CI passed on the logical-backup/divergence evidence head (`e9d7d20...`, four workflows for push and pull_request). P4/P5/P6/P7 acceptance evidence is still not supplied, independent reviewer verification is pending, and final technical sign-off remains withheld. Complete one batch at a time and review it before starting the next.
+
+
+### Final PR-head validation — 2026-12-21
+
+- Final branch head inspected: `25b7f32580258dca001d4b6f1045bd278d5577b7`.
+- GitHub Actions: documentation-quality, sqlalchemy-lab, security-atomicity, and checkout-integrity all passed for both `push` and `pull_request` (8/8 successful runs; exact links in PR #2).
+- Chapter 17-T6 logical backup/restore and 17-T7 genuine divergent-history `pg_rewind` evidence is recorded under `docs/evidence/chapter-17/`.
+- Remaining gates: P4/P5/P6/P7 acceptance evidence and independent reviewer verification; off-site/encrypted/object-locked backup hardening was not run. PR #2 remains draft and unmerged.
