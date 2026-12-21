@@ -10,7 +10,7 @@ Read-heavy redirect service. The acceptance target is at least 10,000 successful
 2. Generate an eight-character cryptographically random Base62 key, or accept a validated custom key.
 3. Persist mapping and optional expiry in PostgreSQL.
 4. Redirect path checks Redis first. Positive entries are cached with bounded TTL; missing keys receive a short negative-cache entry to protect PostgreSQL from cache penetration.
-5. Click events append to a Redis Stream without trimming unacknowledged events. A consumer group materializes click totals in PostgreSQL using a unique event_id, commits before XACK, and uses XAUTOCLAIM to recover stale pending deliveries.
+5. Click events append to a Redis Stream without trimming unacknowledged events. A consumer group materializes click totals in PostgreSQL using a unique event_id, commits before XACK, and uses XAUTOCLAIM to recover stale pending deliveries. Stream length and pending count are exposed by the stats endpoint; trimming is allowed only when the group has zero pending entries and zero unread lag.
 
 ## Abuse controls
 
