@@ -12,7 +12,7 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 
 ## Current status
 
-This is an operations harness, not a completed game day. Dashboard/alert verification, P7-system restore/failover, secret rotation, dependency outage, postmortem, and cost review have not yet been executed or measured. The Chapter 16/17 PostgreSQL lab evidence remains technique evidence only and is not substituted for P7 acceptance.
+The P7 GitHub Actions configuration-validation workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`, validating shell scripts, Grafana JSON, Prometheus configuration and rules, OpenTelemetry collector configs, Nginx configs and Compose manifests. This is not a completed game day. Dashboard/alert verification, P7-system restore/failover, secret rotation, dependency outage, postmortem, and cost review have not yet been executed or measured. The Chapter 16/17 PostgreSQL lab evidence remains technique evidence only and is not substituted for P7 acceptance.
 
 ## Start the disposable system
 
