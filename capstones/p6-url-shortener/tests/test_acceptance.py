@@ -154,3 +154,31 @@ def test_mixed_public_and_private_dns_answers_are_rejected(
         "target_url": "https://mixed.example/resource",
     })
     assert response.status_code == 422
+
+
+
+def test_edge_mirror_counts_cache_hits_without_double_counting_origin_misses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main.socket, "getaddrinfo", public_dns)
+    created = client.post("/api/v1/links", json={
+        "target_url": "https://example.com/edge", "custom_code": "edge1234",
+    })
+    assert created.status_code == 201
+    edge_headers = {"X-P6-Edge-Cache": "true"}
+
+    # A cache MISS reaches the origin, which suppresses its own event because
+    # Nginx's mirror subrequest records the click exactly once.
+    origin_miss = client.get("/edge1234", headers=edge_headers, follow_redirects=False)
+    assert origin_miss.status_code == 302
+    assert main.redis.xlen("p6:clicks") == 0
+    assert client.post("/internal/click/edge1234").status_code == 204
+    assert main.redis.xlen("p6:clicks") == 1
+
+    # A cache HIT bypasses the redirect handler, but the mirror still records it.
+    assert client.post("/internal/click/edge1234").status_code == 204
+    assert main.redis.xlen("p6:clicks") == 2
+    assert main.process_click_batch() == 2
+    stats = client.get("/api/v1/links/edge1234/stats")
+    assert stats.status_code == 200
+    assert stats.json()["clicks"] == 2
