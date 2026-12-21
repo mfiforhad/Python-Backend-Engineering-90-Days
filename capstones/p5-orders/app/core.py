@@ -94,20 +94,22 @@ def reserve_stock(event: dict[str, Any]) -> dict[str, Any]:
     order_id, event_id = UUID(event["order_id"]), UUID(event["event_id"])
     sku, quantity = str(event["sku"]), int(event["quantity"])
     with inventory_engine.begin() as conn:
-        existing = conn.execute(text("SELECT status FROM reservations WHERE order_id=:order"),
-                                {"order": order_id}).scalar_one_or_none()
-        if existing is not None:
+        _claim_event(conn, "inventory.payment-succeeded", event_id)
+        inserted = conn.execute(text("""INSERT INTO reservations(order_id,sku,quantity,status)
+            VALUES (:order,:sku,:qty,'reserved') ON CONFLICT(order_id) DO NOTHING RETURNING id"""),
+            {"order": order_id, "sku": sku, "qty": quantity}).scalar_one_or_none()
+        if inserted is None:
+            existing = conn.execute(text("SELECT status FROM reservations WHERE order_id=:order"),
+                                    {"order": order_id}).scalar_one()
             return {"event_type": "StockReserved" if existing == "reserved" else "OutOfStock",
                     "event_id": str(uuid4()), "order_id": str(order_id), "sku": sku,
                     "quantity": quantity, "duplicate": True}
-        _claim_event(conn, "inventory.payment-succeeded", event_id)
         changed = conn.execute(text("""UPDATE stock SET available=available-:qty
             WHERE sku=:sku AND available>=:qty RETURNING available"""),
             {"sku": sku, "qty": quantity}).first()
         state = "reserved" if changed else "out_of_stock"
-        conn.execute(text("""INSERT INTO reservations(order_id,sku,quantity,status)
-            VALUES (:order,:sku,:qty,:status) ON CONFLICT(order_id) DO NOTHING"""),
-            {"order": order_id, "sku": sku, "qty": quantity, "status": state})
+        conn.execute(text("UPDATE reservations SET status=:status WHERE id=:id"),
+                     {"status": state, "id": inserted})
     return {"event_type": "StockReserved" if changed else "OutOfStock",
             "event_id": str(uuid4()), "order_id": str(order_id), "sku": sku, "quantity": quantity}
 
