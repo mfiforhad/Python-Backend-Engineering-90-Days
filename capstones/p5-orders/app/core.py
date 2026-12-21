@@ -26,17 +26,25 @@ SQLAlchemyInstrumentor().instrument(engine=inventory_engine)
 
 
 def create_order(customer_id: UUID, amount_cents: int, sku: str, quantity: int, key: str) -> UUID:
+    """Atomically claim the idempotency key and write exactly one order event.
+
+    The unique constraint is the concurrency arbiter: concurrent retries cannot
+    both pass a SELECT-before-INSERT check and race into a 500 response.
+    """
     order_id, event_id = uuid4(), uuid4()
     payload = {"event_id": str(event_id), "event_type": "OrderCreated", "order_id": str(order_id),
                "customer_id": str(customer_id), "amount_cents": amount_cents,
                "sku": sku, "quantity": quantity, "traceparent": traceparent()}
     with orders_engine.begin() as conn:
-        existing = conn.execute(text("SELECT id FROM orders WHERE idempotency_key=:key"), {"key": key}).scalar_one_or_none()
-        if existing:
+        inserted = conn.execute(text("""INSERT INTO orders(id,customer_id,total_cents,idempotency_key)
+            VALUES (:id,:customer,:amount,:key)
+            ON CONFLICT (idempotency_key) DO NOTHING
+            RETURNING id"""),
+            {"id": order_id, "customer": customer_id, "amount": amount_cents, "key": key}).scalar_one_or_none()
+        if inserted is None:
+            existing = conn.execute(text("SELECT id FROM orders WHERE idempotency_key=:key"),
+                                    {"key": key}).scalar_one()
             return existing
-        conn.execute(text("""INSERT INTO orders(id,customer_id,total_cents,idempotency_key)
-            VALUES (:id,:customer,:amount,:key)"""),
-            {"id": order_id, "customer": customer_id, "amount": amount_cents, "key": key})
         conn.execute(text("""INSERT INTO outbox(event_id,topic,payload)
             VALUES (:event,'OrderCreated',CAST(:payload AS jsonb))"""),
             {"event": event_id, "payload": json.dumps(payload)})
