@@ -3,11 +3,11 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.core import orders_engine, create_order
+from app.core import create_order, orders_engine
 
 app = FastAPI(title="P5 Orders API", version="0.1.0")
 FastAPIInstrumentor.instrument_app(app)
