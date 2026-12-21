@@ -13,11 +13,11 @@ Implementation workspace for the P5 contract in book/projects/P5-order-processin
 
 ## Implemented slice
 
-M1 typed event contracts; M2 atomic order/outbox plus relay; M3 idempotent charge/reservation functions; M4 OutOfStock compensation/refund-once path. The tests exercise PostgreSQL state transitions and duplicate deliveries.
+M1 typed event contracts; M2 atomic order/outbox plus relay; M3 idempotent charge/reservation functions; M4 OutOfStock compensation/refund-once path. The tests exercise PostgreSQL state transitions, concurrent idempotency-key retries, broker-confirmed publish/crash/redelivery, duplicate deliveries, and consumer restart after a DB commit but before ACK.
 
 ## Not yet implemented / verified
 
-Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. M1–M4 tests exercise database-level service functions. RabbitMQ publisher, poison-message DLQ isolation, corrected replay and trace-header tests now exercise the live broker in CI; a complete worker-driven cross-service saga and consumer-kill drill remain pending.
+Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. M1–M4 tests exercise service state transitions. RabbitMQ publisher, poison-message DLQ isolation, corrected replay, trace-header propagation, and unacked consumer-restart tests exercise the live broker in the authored suite. CI execution, a full worker-driven cross-service saga, Jaeger trace capture, consumer metrics and a separately measured process-kill drill remain pending.
 
 ## Run locally
 
