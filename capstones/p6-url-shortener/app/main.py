@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 import secrets
 import socket
 import time
@@ -92,6 +93,8 @@ def readyz() -> dict[str, str]:
 def create_link(payload: LinkCreate, request: Request) -> dict[str, str | None]:
     check_rate_limit(request)
     target = validate_target(payload.target_url)
+    if payload.expires_at and payload.expires_at.tzinfo is None:
+        raise HTTPException(422, "Expiry must include a timezone")
     if payload.expires_at and payload.expires_at <= datetime.now(UTC):
         raise HTTPException(422, "Expiry must be in the future")
     attempts = 1 if payload.custom_code else 5
@@ -112,7 +115,7 @@ def create_link(payload: LinkCreate, request: Request) -> dict[str, str | None]:
 
 @app.get("/{code}")
 def redirect(code: str) -> RedirectResponse:
-    if not code.isascii() or not code.isalnum() or not 4 <= len(code) <= 16:
+    if re.fullmatch(r"[A-Za-z0-9_-]{4,16}", code) is None:
         raise HTTPException(404, "Short link not found")
     cache_key = f"p6:link:{code}"
     cached = redis.get(cache_key)
