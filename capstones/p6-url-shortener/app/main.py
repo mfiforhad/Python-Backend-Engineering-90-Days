@@ -173,6 +173,9 @@ def stats(code: str) -> dict[str, str | int]:
             {"code": code}).mappings().first()
     if row is None:
         raise HTTPException(404, "Short link not found")
-    pending = redis.xlen("p6:clicks")
+    try:
+        pending = int(redis.xpending("p6:clicks", "p6-analytics")["pending"])
+    except ResponseError:
+        pending = 0
     return {"code": row["code"], "clicks": int(row["clicks"]),
-            "pending_click_events": int(pending)}
+            "pending_click_events": pending}
