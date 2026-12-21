@@ -37,6 +37,8 @@
 
 ## Drill 3 — secret rotation
 
+Before running `scripts/rotate-secrets.sh`, export `P4_OLD_TOKEN` plus `P4_LOGIN_TENANT_SLUG`, `P4_LOGIN_EMAIL`, and `P4_LOGIN_PASSWORD` for a disposable owner account. The script changes the JWT and active-primary application DB password, then verifies old-token rejection, a fresh login/token, and old DB-password revocation. Do not record these values in the public evidence.
+
 - [ ] Rotate the P4 JWT signing secret and restart every API instance.
 - [ ] Prove old tokens are rejected and newly issued tokens work.
 - [ ] Rotate database application credentials with an overlap/rollback plan.
