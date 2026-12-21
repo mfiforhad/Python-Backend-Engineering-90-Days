@@ -1,0 +1,73 @@
+CREATE ROLE p4_app LOGIN PASSWORD 'p4_app_local_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+GRANT CONNECT ON DATABASE p4 TO p4_app;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE tenants (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ name text NOT NULL,
+ slug text NOT NULL UNIQUE,
+ plan text NOT NULL DEFAULT 'free' CHECK (plan IN ('free','pro','enterprise')),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE users (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ tenant_id uuid NOT NULL REFERENCES tenants(id),
+ email text NOT NULL,
+ password_hash text NOT NULL,
+ role text NOT NULL DEFAULT 'member' CHECK (role IN ('owner','admin','member')),
+ is_active boolean NOT NULL DEFAULT true,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE (tenant_id,email)
+);
+CREATE TABLE projects (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ tenant_id uuid NOT NULL REFERENCES tenants(id),
+ name text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE (tenant_id,name)
+);
+CREATE TABLE usage_events (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ tenant_id uuid NOT NULL REFERENCES tenants(id),
+ event_key text NOT NULL,
+ metric text NOT NULL,
+ quantity integer NOT NULL CHECK (quantity > 0),
+ occurred_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE (tenant_id,event_key)
+);
+CREATE TABLE audit_log (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ tenant_id uuid NOT NULL REFERENCES tenants(id),
+ actor_id uuid REFERENCES users(id),
+ action text NOT NULL,
+ resource text NOT NULL,
+ metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_usage_tenant_time ON usage_events(tenant_id,occurred_at DESC);
+
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users FORCE ROW LEVEL SECURITY;
+CREATE POLICY users_tenant_policy ON users
+ USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE projects FORCE ROW LEVEL SECURITY;
+CREATE POLICY projects_tenant_policy ON projects
+ USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usage_events FORCE ROW LEVEL SECURITY;
+CREATE POLICY usage_tenant_policy ON usage_events
+ USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_log FORCE ROW LEVEL SECURITY;
+CREATE POLICY audit_tenant_policy ON audit_log
+ USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+
+GRANT USAGE ON SCHEMA public TO p4_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON users,projects,usage_events,audit_log TO p4_app;
+GRANT SELECT,INSERT ON tenants TO p4_app;
+GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO p4_app;
