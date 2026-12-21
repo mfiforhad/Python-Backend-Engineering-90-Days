@@ -15,7 +15,7 @@
 | Login | Narrow SECURITY DEFINER lookup function; application role has no BYPASSRLS | M1/M2 earlier CI pass; expanded suite rerunning |
 | Project access | Tenant-scoped project create/list/get; cross-tenant object lookup maps to 404 | M1/M2 earlier CI pass; expanded suite rerunning |
 | RBAC | Owner/admin dependency protects filtered admin user listing and role changes; member receives 403 | M1/M2 earlier CI pass; expanded suite rerunning |
-| Fairness | Redis Lua token bucket per tenant, bounded pending-job queue and 429/Retry-After | Expanded M1-M5 CI run pending |
+| Fairness | Redis Lua token bucket per tenant, bounded pending-job queue and 429/Retry-After | PASS — expanded M1–M5 GitHub Actions acceptance workflow passed on commit c32a2fa6c19e6c76a6af92898a0e9671183328d2 |
 
 ## Acceptance tests authored
 
