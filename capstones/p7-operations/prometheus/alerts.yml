@@ -1,0 +1,27 @@
+groups:
+  - name: p4-slo
+    rules:
+      - alert: P4ApiUnavailable
+        expr: up{job="p4-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: P4 API metrics endpoint is unavailable
+          runbook: Check API health, database readiness, Redis readiness, and the latest deployment.
+      - alert: P4HighServerErrorRate
+        expr: sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[5m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[5m])), 0.001) > 0.01
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: P4 5xx ratio exceeds 1% for five minutes
+          runbook: Follow the P4 incident runbook; check database pool saturation and Redis dependency health.
+      - alert: P4HighP95Latency
+        expr: histogram_quantile(0.95, sum by (le,route) (rate(p4_http_request_duration_seconds_bucket{job="p4-api"}[5m]))) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: P4 route p95 latency exceeds 300 ms
+          runbook: Inspect route-level RED metrics, connection-pool wait, Redis latency, and recent releases.
