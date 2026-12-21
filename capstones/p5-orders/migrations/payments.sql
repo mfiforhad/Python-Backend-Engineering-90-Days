@@ -28,3 +28,9 @@ CREATE TABLE outbox (
  attempts integer NOT NULL DEFAULT 0
 );
 CREATE INDEX ix_outbox_pending ON outbox(created_at) WHERE published_at IS NULL;
+
+GRANT USAGE ON SCHEMA public TO p5_payments_app;
+ALTER TABLE processed_events OWNER TO p5_payments_app;
+ALTER TABLE payments OWNER TO p5_payments_app;
+ALTER TABLE refunds OWNER TO p5_payments_app;
+ALTER TABLE outbox OWNER TO p5_payments_app;
