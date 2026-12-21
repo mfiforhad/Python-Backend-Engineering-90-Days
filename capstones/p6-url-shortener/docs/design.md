@@ -25,10 +25,10 @@ Redis is the redirect hot-path cache. Cache TTL is bounded to five minutes and c
 
 ## Measurement
 
-Run the k6 script only after warming a real link through the Nginx edge and recording its code:
+Run the k6 script only after warming a real link through the application and recording its code:
 
     k6 run -e BASE_URL=http://127.0.0.1:8006 -e WARM_CODE=abc12345 -e TARGET_RPS=10000 -e DURATION=60s k6/redirect.js
 
-Capture the `X-Cache-Status` response header and verify the hot-key test produces edge `HIT` responses after the first `MISS`. Do not claim a CDN or 10K+ RPS pass from the local proxy configuration alone.
+Capture the `X-Cache-Status` response header and verify the Redis application cache produces `HIT` responses after the first `MISS`. This project currently has no Nginx/CDN edge or request-coalescing layer; do not claim an edge-cache or 10K+ RPS pass.
 
 Record generator CPU, API CPU, Redis CPU/memory, PostgreSQL pool wait, RPS, p50/p95/p99, error rate, dropped iterations, and cache hit ratio. A run that fails a threshold is a failure, not a reason to lower the target.
