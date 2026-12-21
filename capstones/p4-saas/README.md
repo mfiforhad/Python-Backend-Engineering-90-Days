@@ -25,4 +25,4 @@ Copy .env.example to .env, set a random JWT_SECRET, then:
 
 PostgreSQL and Redis ports bind to loopback only. The API connects as p4_app, not the database owner, so RLS is active. ADMIN_DATABASE_URL is for disposable test setup and the RLS-disabled negative control only. Do not use the local credentials outside this isolated lab.
 
-The acceptance tests require disposable PostgreSQL and Redis. Test files are not execution evidence; after running, record the actual output, tool versions, commit and environment in docs/evidence/P4/.
+The acceptance tests require disposable PostgreSQL and Redis. Test files are not execution evidence; after running, record the actual output, tool versions, commit and environment in docs/evidence/P4/. For P7, start this stack before starting the monitoring compose project so the shared network exists.
