@@ -1,0 +1,27 @@
+# P6 — URL shortener at scale
+
+Implementation workspace for the P6 brief in book/20-capstone-projects/05-projects-p6-and-p7.md.
+
+## Implemented slice
+
+- PostgreSQL mapping storage, generated short keys and custom-key collision handling.
+- Redis positive cache and 15-second negative cache.
+- Optional host allowlist, HTTP(S)-only validation, no embedded credentials, and rejection of private/reserved/loopback/link-local/metadata targets.
+- Redis-backed creation rate limit.
+- Redirect click events are appended to a Redis Stream so PostgreSQL is not on the redirect hot path.
+- k6 constant-arrival-rate script targets 10,000 redirects/second with p95/error/drop thresholds.
+- Design and operator runbook.
+
+## Acceptance status
+
+This is an implementation slice, not a P6 pass. A 10K+ RPS run has not been executed. CDN, edge request coalescing, Redis cluster topology, and the durable analytics stream consumer remain outstanding. The target must not be reduced to accommodate a weak generator.
+
+## Run locally
+
+    docker compose up -d
+    uv sync
+    psql "postgresql://p6_admin:p6_admin_local_only@127.0.0.1:5446/p6" -v ON_ERROR_STOP=1 -f migrations/001_init.sql
+    uv run pytest -q
+    uv run uvicorn app.main:app --host 127.0.0.1 --port 8006
+
+Create a real link, record the returned code, then run the k6 command in docs/design.md. Keep generator and service resource measurements with the result. Do not publish PostgreSQL or Redis outside loopback for this lab.
