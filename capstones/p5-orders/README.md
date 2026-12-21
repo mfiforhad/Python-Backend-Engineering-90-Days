@@ -7,6 +7,7 @@ Implementation workspace for the P5 contract in book/projects/P5-order-processin
 - Orders, payments, and inventory use separate PostgreSQL databases and separate application roles.
 - Orders writes its order and OrderCreated outbox event in one transaction.
 - A publisher-confirmed RabbitMQ topic exchange carries persistent events.
+- Each payment, inventory and orders consumer exposes Prometheus message outcome counters and processing-duration histograms on its own configurable metrics port (defaults 9465, 9466 and 9467).
 - Stable event IDs and per-consumer processed_events rows make at-least-once delivery safe.
 - Payment charge and refund rows are unique per order. Inventory reservations are unique per order.
 - OutOfStock creates a RefundRequested outbox event; successful compensation moves the order to cancelled.
@@ -31,5 +32,7 @@ Cross-service OpenTelemetry trace capture has been implemented but not yet verif
     OTEL_SERVICE_NAME=payments-worker uv run python -m app.workers payments
     OTEL_SERVICE_NAME=inventory-worker uv run python -m app.workers inventory
     OTEL_SERVICE_NAME=orders-worker uv run python -m app.workers orders
+
+The consumer metrics endpoints are available at `http://127.0.0.1:9465/metrics` (payments), `:9466/metrics` (inventory), and `:9467/metrics` (orders). Set `P5_METRICS_PORT` to override a port or `P5_METRICS_ADDR=0.0.0.0` only inside a private container network for scraping. Do not expose these endpoints publicly.
 
 The database init script creates three independent databases and least-privilege application roles. Jaeger is available at http://127.0.0.1:16687. Each service's outbox carries traceparent into broker headers, and consumers create spans with that parent context. Keep all local credentials confined to the disposable compose environment.
