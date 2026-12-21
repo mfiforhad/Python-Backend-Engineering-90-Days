@@ -5,7 +5,7 @@ import os
 import secrets
 import socket
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -91,7 +91,7 @@ def readyz() -> dict[str, str]:
 def create_link(payload: LinkCreate, request: Request) -> dict[str, str | None]:
     check_rate_limit(request)
     target = validate_target(payload.target_url)
-    if payload.expires_at and payload.expires_at <= datetime.now(timezone.utc):
+    if payload.expires_at and payload.expires_at <= datetime.now(UTC):
         raise HTTPException(422, "Expiry must be in the future")
     attempts = 1 if payload.custom_code else 5
     for _ in range(attempts):
