@@ -192,3 +192,55 @@ def test_m2_concurrent_retries_claim_one_order_and_one_outbox_event() -> None:
                 WHERE topic='OrderCreated' AND payload->>'order_id'=:order_id"""),
             {"order_id": str(order_ids[0])},
         ).scalar_one() == 1
+
+
+
+def test_m2_crash_after_broker_confirm_redelivers_same_event_safely() -> None:
+    connection = pika.BlockingConnection(pika.URLParameters(core.RABBITMQ_URL))
+    channel = connection.channel()
+    channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
+    queue = f"p5.crash-window.{uuid4()}"
+    channel.queue_declare(queue=queue, durable=True, auto_delete=True)
+    channel.queue_bind(queue=queue, exchange="p5.events", routing_key="OrderCreated")
+    try:
+        core.create_order(uuid4(), 4200, "SKU-1", 1, "crash-after-confirm")
+
+        def publish_then_crash(topic: str, payload: dict) -> None:
+            core.rabbit_publish(topic, payload)
+            raise RuntimeError("simulated relay crash after broker confirmation")
+
+        with pytest.raises(RuntimeError, match="after broker confirmation"):
+            core.relay_once(core.orders_engine, publish_then_crash)
+
+        with core.orders_engine.connect() as conn:
+            assert conn.execute(text(
+                "SELECT count(*) FROM outbox WHERE topic='OrderCreated' AND published_at IS NULL"
+            )).scalar_one() == 1
+
+        assert core.relay_once(core.orders_engine, core.rabbit_publish) == 1
+
+        deliveries: list[dict] = []
+        for _ in range(2):
+            method, _, body = channel.basic_get(queue=queue, auto_ack=False)
+            assert method is not None
+            deliveries.append(json.loads(body))
+            channel.basic_ack(method.delivery_tag)
+
+        assert len(deliveries) == 2
+        assert deliveries[0]["event_id"] == deliveries[1]["event_id"]
+        core.charge_payment(deliveries[0])
+        core.charge_payment(deliveries[1])
+
+        order_id = deliveries[0]["order_id"]
+        with core.payments_engine.connect() as conn:
+            assert conn.execute(
+                text("SELECT count(*) FROM payments WHERE order_id=:id"), {"id": order_id}
+            ).scalar_one() == 1
+            assert conn.execute(
+                text("""SELECT count(*) FROM processed_events
+                    WHERE consumer='payments.order-created' AND event_id=:event"""),
+                {"event": deliveries[0]["event_id"]},
+            ).scalar_one() == 1
+    finally:
+        channel.queue_delete(queue=queue)
+        connection.close()
