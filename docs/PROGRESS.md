@@ -677,17 +677,17 @@ Keep PR #2 draft and unmerged until learner review, source preservation, link/an
 
 ## Final PR-head verification — 2026-12-21
 
-- Branch `docs/topic-based-curriculum-structure` was last validated at `25b7f32580258dca001d4b6f1045bd278d5577b7`; subsequent capstone implementation commits require their own CI validation.
-- GitHub Actions on that exact head: all four workflows passed for both `push` and `pull_request` (8/8 successful runs). See PR #2 for the run links.
+- Current PR head: `7cb7fe68d4585647e4072782ef199b354f7600bc`; latest code-bearing capstone head: `3418754f1593db5a5dfc84d6923287a429d312cd`. The earlier `25b7f32` course CI result does not validate capstone changes.
+- Earlier GitHub Actions on `25b7f32`: all four course workflows passed for both `push` and `pull_request` (8/8). Expanded capstone workflows were queued on the later code-bearing head and have not yet reached terminal conclusions.
 - Chapter 17-T6 logical backup/restore and 17-T7 genuine divergent-history `pg_rewind` reconciliation/rejoin both passed; sanitized commands and outputs are in `docs/evidence/chapter-17/`.
-- Outstanding: P4/P5/P6/P7 implementation and milestone acceptance evidence; off-site/encrypted/object-locked backup hardening; independent reviewer verification. Final technical sign-off remains withheld; PR #2 remains draft and unmerged.
+- Outstanding: exact-head expanded CI, P4–P7 measured milestone acceptance evidence, off-site/encrypted/object-locked backup hardening, and independent reviewer verification. Final technical sign-off remains withheld; PR #2 remains draft and unmerged.
 
 
 ## P4–P7 implementation progress — 2026-12-21
 
 - [x] Add P4 SaaS implementation: tenant RLS, Redis token bucket, bounded durable jobs/worker, audit/metering, read consistency, PgBouncer, PostgreSQL 19 standby/WAL archiving, RED metrics, OpenTelemetry, blue-green API slots and load/DR scripts.
-- [x] Add P5 distributed order implementation: service databases/outboxes, idempotent payment/inventory/saga paths, RabbitMQ workers/DLQ/replay, broker integration tests and W3C trace propagation.
-- [x] Add P6 shortener implementation: abuse controls, Redis Stream analytics consumer, event deduplication, ACK/recovery and safe trim policy.
+- [x] Add P5 distributed order implementation: service databases/outboxes, concurrency-safe idempotency, payment/inventory/saga paths, RabbitMQ workers/DLQ/replay, crash/redelivery and consumer-restart tests, per-consumer metrics, and W3C trace propagation.
+- [x] Add P6 shortener implementation: abuse controls, local Nginx edge cache/hot-key coalescing, Redis Stream analytics consumer, event deduplication, ACK/recovery, safe trim policy and regression tests.
 - [x] Add P7 operations harness: Prometheus/Grafana/Jaeger, burn-rate alerts, physical PITR, failover/rejoin, secret rotation, dependency outage, blue-green and forced-error scripts.
 - [ ] Inspect latest CI on the current capstone implementation head and fix all failures.
 - [ ] Execute P4 replica lag, token bucket, job replay, dashboard/alert, load tuning, PITR/failover/blue-green drills with measured reports.
