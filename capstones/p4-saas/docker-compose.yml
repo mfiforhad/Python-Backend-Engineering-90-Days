@@ -30,6 +30,7 @@ services:
       exec postgres -D "$PGDATA" -c hot_standby=on
     environment:
       PGDATA: /var/lib/postgresql/19/docker
+    ports: ["127.0.0.1:5440:5432"]
     volumes:
       - p4_replica_data:/var/lib/postgresql
     networks: [p4-observe]
