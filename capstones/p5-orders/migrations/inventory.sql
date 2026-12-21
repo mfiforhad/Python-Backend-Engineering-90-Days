@@ -26,3 +26,9 @@ CREATE TABLE outbox (
  attempts integer NOT NULL DEFAULT 0
 );
 CREATE INDEX ix_outbox_pending ON outbox(created_at) WHERE published_at IS NULL;
+
+GRANT USAGE ON SCHEMA public TO p5_inventory_app;
+ALTER TABLE processed_events OWNER TO p5_inventory_app;
+ALTER TABLE stock OWNER TO p5_inventory_app;
+ALTER TABLE reservations OWNER TO p5_inventory_app;
+ALTER TABLE outbox OWNER TO p5_inventory_app;
