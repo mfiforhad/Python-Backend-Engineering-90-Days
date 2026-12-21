@@ -31,7 +31,8 @@ The spec requires all of the following, plus a five-page operations report with
 
 ## Implementation added and remaining gaps
 
-- A P7 operations harness now exists under capstones/p7-operations: SLO definitions, Prometheus alert rules, Grafana dashboard provisioning, backup/restore and Redis outage scripts, JWT/database credential rotation script, game-day plan, and report/postmortem/cost templates.
+- A P7 operations harness now exists under capstones/p7-operations: SLO definitions, Prometheus alert rules, Grafana dashboard provisioning, logical/physical backup restore, Redis outage, JWT/DB credential rotation (old-token rejection plus fresh-login/new-token and old-password revocation checks), failover/rejoin, blue-green deploy/rollback, and forced-error alert scripts, plus game-day/report/postmortem/cost templates.
+- The failover script now restores API services if its zero-lag precheck aborts before fencing and deliberately leaves a fenced primary stopped on post-fence failure. P4 replica bootstrap explicitly writes `application_name=p4_replica` into `primary_conninfo` for the failover gate.
 - P4 exposes RED metrics and has an API container on a private Docker network shared with P7 monitoring.
 - No P7 game day has yet been executed. P4 compose and P7 failover/rejoin scripts now define a streaming standby, but the P7 drill and measured RTO/RPO have not been executed; Ch.16/17 lab results are not counted as P7 acceptance.
 
@@ -43,7 +44,7 @@ The spec requires all of the following, plus a five-page operations report with
 | Alerts with runbooks | Prometheus rules and operational response guidance | **IMPLEMENTED — firing drill pending** |
 | Backup + PITR drill (measured) | P7 backup/restore script; Ch.17 is technique-only | **PENDING EXECUTION** |
 | Failover drill (measured) | P4 streaming standby and P7 promotion/rejoin scripts added; execution pending | **PENDING EXECUTION** |
-| Secret rotation drill | JWT + DB password rotation script; no execution evidence | **PENDING EXECUTION** |
+| Secret rotation drill | JWT + DB password rotation script with old/new credential assertions; no execution evidence | **PENDING EXECUTION** |
 | Dependency outage simulation | Redis outage script; no execution evidence | **PENDING EXECUTION** |
 | Incident postmortem | Template only; no P7 incident executed | **NOT SUPPLIED** |
 | Cost review | Template only; no actual bill or measured deployment cost | **NOT SUPPLIED** |
