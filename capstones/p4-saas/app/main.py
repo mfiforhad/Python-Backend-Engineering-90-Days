@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import json
 import os
 import secrets
 import time
@@ -26,6 +27,8 @@ RATE_LIMIT = int(os.getenv("RATE_LIMIT_REQUESTS", "30"))
 RATE_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=10, max_overflow=10)
 redis = Redis.from_url(REDIS_URL, decode_responses=True)
+REPLICA_URL = os.getenv("READ_REPLICA_DATABASE_URL")
+replica_engine = create_engine(REPLICA_URL, pool_pre_ping=True) if REPLICA_URL else None
 app = FastAPI(title="P4 Multi-tenant SaaS", version="0.1.0")
 
 # Only explicitly configured tenant IDs receive their own series; all others are grouped as
@@ -205,18 +208,34 @@ def create_project(
     db.execute(text("""INSERT INTO usage_events(tenant_id,event_key,metric,quantity)
         VALUES (:tenant,:key,'project.created',1) ON CONFLICT (tenant_id,event_key) DO NOTHING"""),
         {"tenant": principal["tenant_id"], "key": f"project:{row['id']}"})
-    return {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
+    result = {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
+    redis.setex(f"p4:rw:{principal['tenant_id']}:{row['id']}", 15, "1")
+    redis.setex(f"p4:project:{principal['tenant_id']}:{row['id']}", 60, json.dumps(result))
+    return result
 
 
 @app.get("/api/v1/projects/{project_id}")
 def get_project(
-    project_id: UUID, _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+    project_id: UUID, principal: dict[str, str] = Depends(require_principal),
+    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
 ) -> dict[str, str]:
-    row = db.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
-                     {"id": project_id}).mappings().first()
+    cache_key = f"p4:project:{principal['tenant_id']}:{project_id}"
+    cached = redis.get(cache_key)
+    if cached:
+        return json.loads(cached)
+    read_your_writes = redis.exists(f"p4:rw:{principal['tenant_id']}:{project_id}")
+    if replica_engine is not None and not read_your_writes:
+        with replica_engine.connect() as replica:
+            row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
+                                  {"id": project_id}).mappings().first()
+    else:
+        row = db.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
+                         {"id": project_id}).mappings().first()
     if row is None:
         raise HTTPException(404, "Project not found")
-    return {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
+    result = {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
+    redis.setex(cache_key, 60, json.dumps(result))
+    return result
 
 
 @app.get("/api/v1/admin/users")
