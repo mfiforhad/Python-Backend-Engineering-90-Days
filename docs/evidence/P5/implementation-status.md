@@ -21,10 +21,10 @@
 - M3: duplicate payment and inventory delivery results in one payment and one stock decrement/reservation.
 - M4: OutOfStock produces one refund and terminal cancelled order state.
 
-## Not yet implemented / not claimed
+## Remaining acceptance gaps
 
-- M5: live RabbitMQ consumer topology, poison-message DLQ, schema-validated replay command, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture and consumer metrics/DLQ alert verification remain open; live RabbitMQ publisher, poison-message isolation and corrected replay integration tests are authored, CI execution pending.
+- M5: live RabbitMQ publisher, poison-message DLQ isolation, corrected replay integration test, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. Jaeger trace capture and consumer metrics/DLQ alert verification remain open; CI execution pending.
 - M6: incident runbook is authored. Consumer-kill mid-saga drill and measured throughput/failure-injection report remain open.
-- The current acceptance tests exercise service logic and outbox callback behavior; they do not yet prove the full live RabbitMQ consumer chain or cross-service delivery.
+- The current acceptance tests exercise service logic, outbox callback behavior, RabbitMQ publisher delivery, DLQ isolation/replay, and trace headers. They do not yet prove the full worker-driven end-to-end saga or cross-service trace in Jaeger.
 
 CI workflow: .github/workflows/p5-acceptance.yml. Runtime evidence must be attached after the workflow runs; test source is not a PASS. The worker and replay commands are in capstones/p5-orders/README.md and the incident runbook is capstones/p5-orders/docs/runbook.md.
