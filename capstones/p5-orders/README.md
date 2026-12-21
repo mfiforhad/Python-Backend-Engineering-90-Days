@@ -17,17 +17,18 @@ M1 typed event contracts; M2 atomic order/outbox plus relay; M3 idempotent charg
 
 ## Not yet implemented / verified
 
-Cross-service OpenTelemetry traces, a measured consumer-kill incident drill, and measured consumer throughput are not yet supplied. The M1–M4 tests use deterministic database-level event processing; the live RabbitMQ worker topology and DLQ/replay tool are implemented but still require broker integration and failure-drill verification.
+Cross-service OpenTelemetry trace capture has been implemented but not yet verified in Jaeger. A measured consumer-kill incident drill and measured consumer throughput are not yet supplied. The M1–M4 tests use deterministic database-level event processing; the live RabbitMQ worker topology and DLQ/replay tool are implemented but still require broker integration and failure-drill verification.
 
 ## Run locally
 
     docker compose up -d
+    set -a; source .env; set +a
     uv sync
     uv run pytest -q
-    uv run uvicorn app.main:app --host 127.0.0.1 --port 8005
-    uv run python -m app.workers relay
-    uv run python -m app.workers payments
-    uv run python -m app.workers inventory
-    uv run python -m app.workers orders
+    OTEL_SERVICE_NAME=orders-api uv run uvicorn app.main:app --host 127.0.0.1 --port 8005
+    OTEL_SERVICE_NAME=outbox-relay uv run python -m app.workers relay
+    OTEL_SERVICE_NAME=payments-worker uv run python -m app.workers payments
+    OTEL_SERVICE_NAME=inventory-worker uv run python -m app.workers inventory
+    OTEL_SERVICE_NAME=orders-worker uv run python -m app.workers orders
 
-The database init script creates three independent databases and least-privilege application roles. Keep all local credentials confined to the disposable compose environment.
+The database init script creates three independent databases and least-privilege application roles. Jaeger is available at http://127.0.0.1:16687. Each service's outbox carries traceparent into broker headers, and consumers create spans with that parent context. Keep all local credentials confined to the disposable compose environment.
