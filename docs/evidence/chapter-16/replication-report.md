@@ -73,13 +73,14 @@
   divergent writes). After rewriting `primary_conninfo` to the replication role
   and starting, the old primary was `pg_is_in_recovery=t`, streamed as
   `replica1`, and held all 10 rows including `post-failover-write`.
-- **Status:** **PASS** (detail in Chapter 17 rewind evidence).
+- **Status:** **PARTIAL — rejoin verified, divergent-history `pg_rewind` not demonstrated.** The command reported `no rewind required`, so this run did not prove divergent writes are discarded.
 - **Artifacts:** `failover/post-rejoin.txt`,
   `../chapter-17/rewind/pg-rewind-rejoin.txt`.
 
 ## Verdict
 
-Chapter 16 was executed end to end on PostgreSQL 19: streaming replication,
-sync/async behaviour, fencing before promotion, and rejoin all behaved as the
-lesson describes. Two documentation corrections are warranted (application_name
-propagation; rewind-user privileges/conninfo), applied to the lesson files.
+Chapter 16's streaming replication, sync/async behaviour, fencing, and promotion
+were executed on PostgreSQL 19. The former primary rejoined and streamed, but the
+`pg_rewind` command reported `no rewind required`; actual divergent-history
+reconciliation remains unverified. Documentation corrections cover
+`application_name` propagation and rewind-user privileges/conninfo.
