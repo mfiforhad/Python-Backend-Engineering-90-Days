@@ -4,7 +4,7 @@ set -euo pipefail
 p4_dir="${P4_COMPOSE_DIR:-../p4-saas}"
 env_file="$p4_dir/.env"
 archive_dir="$p4_dir/artifacts/wal_archive"
-backup_dir="${P4_PITR_BACKUP_DIR:-$(mktemp -d)}"
+backup_dir="${P4_PITR_BACKUP_DIR:-$p4_dir/artifacts/pitr-backup-$(date -u +%Y%m%dT%H%M%SZ)}"
 container="p4-pitr-restore"
 admin_uri="${P4_ADMIN_PGURI:?Set P4_ADMIN_PGURI to the active primary libpq URI}"
 replication_uri="${P4_REPLICATION_PGURI:?Set P4_REPLICATION_PGURI to the active primary replication URI}"
@@ -40,6 +40,7 @@ recovery_target_time = '$target_time'
 recovery_target_action = 'promote'
 EOF
 touch "$backup_dir/recovery.signal"
+docker run --rm --user root -v "$backup_dir:/backup" --entrypoint bash postgres:19 -lc "chown -R postgres:postgres /backup"
 
 docker rm -f "$container" >/dev/null 2>&1 || true
 restore_started=$(date +%s)
