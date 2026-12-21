@@ -1,0 +1,32 @@
+name: p7-operations-config
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-operations-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate P7 shell scripts
+        run: |
+          bash -n capstones/p7-operations/scripts/backup-restore.sh
+          bash -n capstones/p7-operations/scripts/redis-outage.sh
+          bash -n capstones/p7-operations/scripts/rotate-secrets.sh
+          bash -n capstones/p7-operations/scripts/failover-p4.sh
+          bash -n capstones/p7-operations/scripts/rejoin-old-primary.sh
+      - name: Validate Grafana dashboard JSON
+        run: python -m json.tool capstones/p7-operations/grafana/dashboards/p4-slo.json >/dev/null
+      - name: Validate Prometheus configuration and alert rules
+        run: |
+          docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check rules /etc/prometheus/alerts.yml
+      - name: Validate compose manifests
+        run: |
+          cp capstones/p4-saas/.env.example capstones/p4-saas/.env
+          docker compose --project-directory capstones/p4-saas --env-file capstones/p4-saas/.env -f capstones/p4-saas/docker-compose.yml config --quiet
+          docker compose -f capstones/p7-operations/docker-compose.yml config --quiet
