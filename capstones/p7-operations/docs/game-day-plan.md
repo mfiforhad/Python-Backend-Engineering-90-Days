@@ -1,0 +1,57 @@
+# P7 game-day plan and evidence checklist
+
+**Target system:** P4 SaaS  
+**Environment:** disposable local Docker only  
+**Operator:** record name/role in the private execution log, not in this public report  
+**Commit under test:** fill after checkout  
+**Start/end UTC:** fill from actual execution
+
+## Pre-flight
+
+- [ ] Confirm no production credentials or production endpoints are configured.
+- [ ] Record Docker, PostgreSQL, Redis, API, Prometheus and Grafana versions.
+- [ ] Confirm synthetic tenant data and a known-write marker.
+- [ ] Confirm dashboards and alert rules loaded.
+- [ ] Capture baseline request rate, p95, 5xx rate, CPU, memory, DB pool use and Redis health.
+
+## Drill 1 — backup and PITR restore
+
+1. Create a unique marker row and record its commit timestamp.
+2. Run backup-restore.sh against a fresh restore target.
+3. Verify schema, row counts, marker presence, constraints and application readiness.
+4. Record backup duration, restore duration, total RTO, recovered marker, and RPO.
+5. Preserve command output and dump checksum.
+
+**Pass:** measured RTO ≤ 15 minutes and RPO ≤ 5 minutes. Otherwise record FAIL with actual values.
+
+## Drill 2 — failover
+
+- [ ] Use a primary/standby topology for this P4 deployment.
+- [ ] Fence the old primary before promoting the standby.
+- [ ] Record detection, fencing, promotion, reconnect and recovery timestamps.
+- [ ] Verify no split-brain writes and no lost acknowledged marker.
+- [ ] Record measured RTO/RPO and rollback/rejoin result.
+
+**Current blocker:** the initial P4 compose workspace has no configured standby. Do not mark this drill passed using the separate Chapter 16/17 lab.
+
+## Drill 3 — secret rotation
+
+- [ ] Rotate the P4 JWT signing secret and restart every API instance.
+- [ ] Prove old tokens are rejected and newly issued tokens work.
+- [ ] Rotate database application credentials with an overlap/rollback plan.
+- [ ] Prove old credentials fail after revocation and new credentials work.
+- [ ] Record rotation time, affected sessions, and rollback.
+
+## Drill 4 — dependency outage
+
+1. Run scripts/redis-outage.sh.
+2. Record readiness, request error rate, p95, alert firing delay and recovery time.
+3. Confirm Redis returns and readiness recovers.
+4. Verify no cross-tenant cache exposure or duplicate side effects.
+
+## Post-incident
+
+- [ ] Preserve dashboard snapshots and alert timestamps.
+- [ ] Complete postmortem-template.md with actual facts.
+- [ ] Complete cost-review-template.md using actual resource usage and measured workload.
+- [ ] Produce the five-page operations report; targets and estimates are not measurements.
