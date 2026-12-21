@@ -19,11 +19,11 @@ This is an implementation slice, not a P6 pass. A 10K+ RPS run has not been exec
 
 ## Run locally
 
+    docker compose down -v
     docker compose up -d
     uv sync
-    psql "postgresql://p6_admin:p6_admin_local_only@127.0.0.1:5446/p6" -v ON_ERROR_STOP=1 -f migrations/001_init.sql
     uv run pytest -q
     uv run uvicorn app.main:app --host 127.0.0.1 --port 8006
     uv run python -m app.analytics_worker
 
-Create a real link, record the returned code, then run the k6 command in docs/design.md. The analytics worker can be run in a separate shell with uv run python -m app.analytics_worker. Keep generator and service resource measurements with the result. Do not publish PostgreSQL or Redis outside loopback for this lab.
+Create a real link, record the returned code, then run the k6 command in docs/design.md. Keep generator and service resource measurements with the result. Do not publish PostgreSQL or Redis outside loopback for this lab.
