@@ -17,8 +17,8 @@ compose=(docker compose --project-directory "$p4_dir" --env-file "$env_file" -f 
   "printf '%s\\n' \"primary_conninfo = 'host=replica port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_old_primary'\" \"primary_slot_name = 'p4_primary_rejoin'\" >> \"\$PGDATA/postgresql.auto.conf\""
 "${compose[@]}" start postgres
 for attempt in $(seq 1 60); do
-  state=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc "SELECT pg_is_in_recovery()" 2>/dev/null || true)
-  if [[ "$state" == "t" ]]; then
+  state=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc "SELECT pg_is_in_recovery()::text || ':' || COALESCE((SELECT status FROM pg_stat_wal_receiver),'none')" 2>/dev/null || true)
+  if [[ "$state" == "t:streaming" ]]; then
     echo "Old primary rejoined as standby."
     exit 0
   fi
