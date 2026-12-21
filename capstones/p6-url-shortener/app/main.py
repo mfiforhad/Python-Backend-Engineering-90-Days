@@ -118,7 +118,7 @@ def create_link(payload: LinkCreate, request: Request) -> dict[str, str | None]:
 
 
 @app.get("/{code}")
-def redirect(code: str) -> RedirectResponse:
+def redirect(code: str, request: Request) -> RedirectResponse:
     if re.fullmatch(r"[A-Za-z0-9_-]{4,16}", code) is None:
         raise HTTPException(404, "Short link not found")
     cache_key = f"p6:link:{code}"
