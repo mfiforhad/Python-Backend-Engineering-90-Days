@@ -137,8 +137,7 @@ def redirect(code: str) -> RedirectResponse:
             ttl = max(1, min(ttl, int((row["expires_at"] - datetime.now(timezone.utc)).total_seconds())))
         redis.setex(cache_key, ttl, target)
     # Analytics is appended to a Redis stream so redirect requests do not synchronously write PostgreSQL.
-    redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())},
-               maxlen=1_000_000, approximate=True)
+    redis.xadd("p6:clicks", {"code": code, "at": str(time.time()), "event_id": str(uuid4())})
     return RedirectResponse(target, status_code=302, headers={"Cache-Control": "public, max-age=30"})
 
 
@@ -148,10 +147,16 @@ def process_click_batch(consumer: str = "analytics-1", batch_size: int = 100) ->
     except ResponseError as exc:
         if "BUSYGROUP" not in str(exc):
             raise
-    batches = redis.xreadgroup("p6-analytics", consumer, {"p6:clicks": ">"}, count=batch_size, block=1)
+    claimed = redis.xautoclaim("p6:clicks", "p6-analytics", consumer,
+                               min_idle_time=30_000, start_id="0-0", count=batch_size)
+    events_to_process = list(claimed[1])
+    remaining = max(0, batch_size - len(events_to_process))
+    if remaining:
+        batches = redis.xreadgroup("p6-analytics", consumer, {"p6:clicks": ">"}, count=remaining, block=1)
+        for _, new_events in batches:
+            events_to_process.extend(new_events)
     processed = 0
-    for _, events in batches:
-        for stream_id, fields in events:
+    for stream_id, fields in events_to_process:
             event_id = UUID(fields["event_id"])
             with engine.begin() as conn:
                 inserted = conn.execute(text("""INSERT INTO click_events(event_id,code)
