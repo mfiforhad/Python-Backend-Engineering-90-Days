@@ -7,7 +7,8 @@ the capstone acceptance audit for PR #2.
 - **Evidence-bearing commit (first pass):** `da0e38e5c55a4182e8c971570e356b143fe0123d` (contains the committed reports and lesson corrections; not the execution baseline).
 - **Extended pass execution baseline:** `da0e38e5c55a4182e8c971570e356b143fe0123d` (clean working tree at execution).
 - **Evidence commit:** `e9d7d20` (adds the 17-T6/17-T7 reports and supporting outputs).
-- **Final validated PR head:** `25b7f32580258dca001d4b6f1045bd278d5577b7`.
+- **Final course-runtime evidence head:** `25b7f32580258dca001d4b6f1045bd278d5577b7`.
+- **Capstone implementation tranche:** subsequent commits added P4–P7 workspaces and are undergoing new exact-head CI; do not reuse the earlier CI results for these changes.
 - **Branch:** `docs/topic-based-curriculum-structure`
 - **Date:** 2026-12-21 (lab timestamps UTC 2026-12-20–21)
 - **Runtime:** local Docker Desktop (PostgreSQL 19.0, Redis 7, Locust 2.48.0, k6 v2.4.0)
@@ -29,12 +30,12 @@ the capstone acceptance audit for PR #2.
 | Ch.17 logical backup + restore (17-T6) | Done (PASS) | [chapter-17/logical-backup/report.md](chapter-17/logical-backup/report.md) |
 | Ch.17 genuine divergent-history pg_rewind + rejoin (17-T7) | Done (PASS) | [chapter-17/rewind-divergence/report.md](chapter-17/rewind-divergence/report.md) |
 | Ch.18 domain-event dataclass example | Done | [chapter-18/verify_domain_events.py](chapter-18/verify_domain_events.py) |
-| P4 M1/M2 capstone acceptance | Passed on PostgreSQL 19 + Redis 8 CI (3 tests, push + pull_request) | [P4/acceptance-m1-m2-2026-12-21.md](P4/acceptance-m1-m2-2026-12-21.md) |
+| P4 initial M1/M2 acceptance | Passed on an earlier PostgreSQL 19 + Redis 8 CI head (3 tests); expanded token-bucket/queue/M3-M5 suite is rerunning | [P4/implementation-status.md](P4/implementation-status.md) |
 | P4 M3–M6 | Implementation added; latest CI and measured replica/load/DR/observability drills pending | [P4/implementation-status.md](P4/implementation-status.md) |
-| P5 M1–M4 | Implementation and acceptance tests added; CI execution pending | [P5/implementation-status.md](P5/implementation-status.md) |
-| P5 M5/M6 | RabbitMQ workers, DLQ/replay and runbook added; live broker/failure drills and traces pending | [P5/implementation-status.md](P5/implementation-status.md) |
+| P5 M1–M4 | Implementation and database acceptance tests added; latest CI pending | [P5/implementation-status.md](P5/implementation-status.md) |
+| P5 M5/M6 | RabbitMQ publisher, poison DLQ/replay and trace propagation integration tests added; Jaeger capture, worker-driven saga/consumer-kill and throughput drills pending | [P5/implementation-status.md](P5/implementation-status.md) |
 | P6 | Service, analytics consumer and 10K RPS harness added; CI and actual 10K+ RPS report pending | [P6/implementation-status.md](P6/implementation-status.md) |
-| P7 | Monitoring/game-day harness and scripts added; actual drills, postmortem, cost review and five-page report pending | [P7/implementation-status.md](P7/implementation-status.md) |
+| P7 | Prometheus/Grafana/Jaeger, burn-rate alerts and PITR/failover/rotation/dependency/blue-green/alert scripts added; all game-day measurements, postmortem, cost review and five-page report pending | [P7/implementation-status.md](P7/implementation-status.md) |
 
 ## What was NOT executed (and why)
 
