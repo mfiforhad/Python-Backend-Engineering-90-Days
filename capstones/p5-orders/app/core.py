@@ -7,8 +7,11 @@ from typing import Any
 from uuid import UUID, uuid4, uuid5
 
 import pika
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
+
+from app.telemetry import traceparent
 
 ORDERS_URL = os.getenv("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@localhost:5455/p5_orders")
 PAYMENTS_URL = os.getenv("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
@@ -17,13 +20,16 @@ RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://p5:p5_local_only@localhost:5673
 orders_engine = create_engine(ORDERS_URL, pool_pre_ping=True)
 payments_engine = create_engine(PAYMENTS_URL, pool_pre_ping=True)
 inventory_engine = create_engine(INVENTORY_URL, pool_pre_ping=True)
+SQLAlchemyInstrumentor().instrument(engine=orders_engine)
+SQLAlchemyInstrumentor().instrument(engine=payments_engine)
+SQLAlchemyInstrumentor().instrument(engine=inventory_engine)
 
 
 def create_order(customer_id: UUID, amount_cents: int, sku: str, quantity: int, key: str) -> UUID:
     order_id, event_id = uuid4(), uuid4()
     payload = {"event_id": str(event_id), "event_type": "OrderCreated", "order_id": str(order_id),
                "customer_id": str(customer_id), "amount_cents": amount_cents,
-               "sku": sku, "quantity": quantity}
+               "sku": sku, "quantity": quantity, "traceparent": traceparent()}
     with orders_engine.begin() as conn:
         existing = conn.execute(text("SELECT id FROM orders WHERE idempotency_key=:key"), {"key": key}).scalar_one_or_none()
         if existing:
@@ -61,9 +67,11 @@ def rabbit_publish(topic: str, payload: dict[str, Any]) -> None:
         channel = connection.channel()
         channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
         channel.confirm_delivery()
+        headers = {"traceparent": payload["traceparent"]} if payload.get("traceparent") else {}
         channel.basic_publish(exchange="p5.events", routing_key=topic, body=json.dumps(payload),
                               properties=pika.BasicProperties(delivery_mode=2,
-                                  content_type="application/json", message_id=payload["event_id"]))
+                                  content_type="application/json", message_id=payload["event_id"],
+                                  headers=headers))
     finally:
         connection.close()
 
@@ -81,7 +89,7 @@ def charge_payment(event: dict[str, Any]) -> dict[str, Any]:
     output_id = uuid5(order_id, "p5:PaymentSucceeded")
     output = {"event_id": str(output_id), "event_type": "PaymentSucceeded",
               "order_id": str(order_id), "amount_cents": amount,
-              "sku": str(event["sku"]), "quantity": int(event["quantity"])}
+              "sku": str(event["sku"]), "quantity": int(event["quantity"]), "traceparent": traceparent()}
     with payments_engine.begin() as conn:
         _claim_event(conn, "payments.order-created", event_id)
         conn.execute(text("""INSERT INTO payments(order_id,amount_cents,status)
@@ -115,7 +123,7 @@ def reserve_stock(event: dict[str, Any]) -> dict[str, Any]:
         event_type = "StockReserved" if state == "reserved" else "OutOfStock"
         output_id = uuid5(order_id, f"p5:{event_type}")
         output = {"event_id": str(output_id), "event_type": event_type,
-                  "order_id": str(order_id), "sku": sku, "quantity": quantity}
+                  "order_id": str(order_id), "sku": sku, "quantity": quantity, "traceparent": traceparent()}
         conn.execute(text("""INSERT INTO outbox(event_id,topic,payload)
             VALUES (:event,:topic,CAST(:payload AS jsonb))
             ON CONFLICT(event_id) DO NOTHING"""),
@@ -128,7 +136,7 @@ def refund_payment(event: dict[str, Any]) -> dict[str, Any]:
     amount = int(event["amount_cents"])
     output_id = uuid5(order_id, "p5:Refunded")
     output = {"event_id": str(output_id), "event_type": "Refunded",
-              "order_id": str(order_id), "amount_cents": amount}
+              "order_id": str(order_id), "amount_cents": amount, "traceparent": traceparent()}
     with payments_engine.begin() as conn:
         _claim_event(conn, "payments.refund-requested", event_id)
         conn.execute(text("""INSERT INTO refunds(order_id,amount_cents)
@@ -158,7 +166,7 @@ def apply_saga_result(event: dict[str, Any]) -> None:
             if order:
                 refund_id = uuid5(order_id, "p5:RefundRequested")
                 payload = {"event_id": str(refund_id), "event_type": "RefundRequested",
-                           "order_id": str(order_id), "amount_cents": int(order["total_cents"])}
+                           "order_id": str(order_id), "amount_cents": int(order["total_cents"]), "traceparent": traceparent()}
                 conn.execute(text("""INSERT INTO outbox(event_id,topic,payload)
                     VALUES (:id,'RefundRequested',CAST(:payload AS jsonb)) ON CONFLICT DO NOTHING"""),
                     {"id": refund_id, "payload": json.dumps(payload)})
