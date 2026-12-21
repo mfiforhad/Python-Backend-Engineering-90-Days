@@ -17,6 +17,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 from pydantic import BaseModel, Field
 from redis import Redis
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.engine import Connection
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://p4_app:p4_app_local_only@localhost:5439/p4")
@@ -247,14 +248,18 @@ def get_project(
     read_your_writes = redis.exists(f"p4:rw:{principal['tenant_id']}:{project_id}")
     row = None
     if replica_engine is not None and not read_your_writes:
-        with replica_engine.begin() as replica:
-            replica.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
-                            {"tenant": principal["tenant_id"]})
-            lag = replica.execute(text("""SELECT COALESCE(
-                EXTRACT(EPOCH FROM now()-pg_last_xact_replay_timestamp()),0)""")).scalar_one()
-            if float(lag) <= MAX_REPLICA_LAG_SECONDS:
-                row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
-                                      {"id": project_id}).mappings().first()
+        try:
+            with replica_engine.begin() as replica:
+                replica.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
+                                {"tenant": principal["tenant_id"]})
+                lag = replica.execute(text("""SELECT COALESCE(
+                    EXTRACT(EPOCH FROM now()-pg_last_xact_replay_timestamp()),0)""")).scalar_one()
+                if float(lag) <= MAX_REPLICA_LAG_SECONDS:
+                    row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
+                                          {"id": project_id}).mappings().first()
+        except SQLAlchemyError:
+            # A failed replica read is not allowed to turn a tenant-scoped read into an outage.
+            row = None
     if row is None:
         # Recent writes, stale replicas, and replica misses fall back to the primary.
         row = db.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
