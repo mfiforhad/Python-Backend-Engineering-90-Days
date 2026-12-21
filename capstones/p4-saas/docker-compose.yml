@@ -6,6 +6,7 @@ services:
       POSTGRES_DB: p4
       POSTGRES_USER: p4_admin
       POSTGRES_PASSWORD: p4_admin_local_only
+      PGDATA: /var/lib/postgresql/19/docker
     ports: ["127.0.0.1:5439:5432"]
     networks: [p4-observe]
     healthcheck:
