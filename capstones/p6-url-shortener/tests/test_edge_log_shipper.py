@@ -30,19 +30,25 @@ def test_parse_edge_event_rejects_missing_fields() -> None:
         parse_edge_event('{"code":"abc123"}')
 
 
+def test_parse_edge_event_rejects_non_object() -> None:
+    with pytest.raises(TypeError):
+        parse_edge_event("[]")
+
+
 def test_shipper_waits_for_complete_line_and_resumes(tmp_path: Path) -> None:
     path = tmp_path / "clicks.jsonl"
     redis = FakeRedis()
     first = {"event_id": "req-1", "code": "abc123", "at": "1798100000.1"}
-    path.write_text(json.dumps(first) + "\n" + '{"event_id":"partial"', encoding="utf-8")
+    path.write_bytes((json.dumps(first) + "\n" + '{"event_id":"partial"').encode())
+    line = (json.dumps(first) + "\n").encode()
 
     assert ship_available(redis, path) == 1
     assert redis.events == [first]
     saved = json.loads(redis.values[CURSOR_KEY])
-    assert saved["offset"] == len((json.dumps(first) + "\n").encode())
+    assert saved["offset"] == len(line)
 
-    with path.open("a", encoding="utf-8") as stream:
-        stream.write(', "code":"abc123", "at":"1798100000.2"}\n')
+    with path.open("ab") as stream:
+        stream.write(b', "code":"abc123", "at":"1798100000.2"}\n')
     assert ship_available(redis, path) == 1
     assert [event["event_id"] for event in redis.events] == ["req-1", "partial"]
 

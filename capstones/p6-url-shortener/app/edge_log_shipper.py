@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from redis import Redis
+from redis.exceptions import RedisError
 
 LOG_PATH = Path(os.getenv("P6_EDGE_LOG", "/var/log/nginx/p6/clicks.jsonl"))
 CURSOR_KEY = "p6:edge-log:cursor"
@@ -17,7 +18,7 @@ def parse_edge_event(line: str) -> dict[str, str]:
     """Validate the deliberately minimal Nginx click record."""
     value: Any = json.loads(line)
     if not isinstance(value, dict):
-        raise ValueError("edge log record must be a JSON object")
+        raise TypeError("edge log record must be a JSON object")
     event_id = value.get("event_id")
     code = value.get("code")
     timestamp = value.get("at")
@@ -45,7 +46,6 @@ def ship_available(redis: Redis, path: Path = LOG_PATH) -> int:
     with path.open("rb") as stream:
         stream.seek(offset)
         while True:
-            start = stream.tell()
             raw_line = stream.readline()
             if not raw_line:
                 break
@@ -67,7 +67,11 @@ def run_forever() -> None:
         try:
             if ship_available(redis):
                 continue
-        except (OSError, UnicodeDecodeError, ValueError):
+        except RedisError:
+            # Redis unavailable: keep the durable cursor untouched and retry.
+            time.sleep(1)
+            continue
+        except (OSError, TypeError, UnicodeDecodeError, ValueError):
             # Fail closed: leave the cursor at the last accepted event for operator repair.
             time.sleep(1)
             continue
