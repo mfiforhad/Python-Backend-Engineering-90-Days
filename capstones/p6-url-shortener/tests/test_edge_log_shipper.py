@@ -44,7 +44,7 @@ def test_shipper_waits_for_complete_line_and_resumes(tmp_path: Path) -> None:
     with path.open("a", encoding="utf-8") as stream:
         stream.write(', "code":"abc123", "at":"1798100000.2"}\n')
     assert ship_available(redis, path) == 1
-    assert [event["event_id"] for event in redis.events] == ["req-1", "req-1"]
+    assert [event["event_id"] for event in redis.events] == ["req-1", "partial"]
 
 
 def test_shipper_restarts_from_new_inode(tmp_path: Path) -> None:
