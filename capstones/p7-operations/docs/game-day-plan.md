@@ -48,10 +48,14 @@ Before running `scripts/rotate-secrets.sh`, export `P4_OLD_TOKEN` plus `P4_LOGIN
 
 ## Drill 4 — dependency outage
 
-1. Run scripts/redis-outage.sh.
-2. Record readiness, request error rate, p95, alert firing delay and recovery time.
-3. Confirm Redis returns and readiness recovers.
-4. Verify no cross-tenant cache exposure or duplicate side effects.
+1. Choose a representative, safe GET endpoint that exercises Redis-backed application behavior; set `P4_PROBE_URL` to it and `P4_READY_URL` to the P4 readiness endpoint.
+2. Confirm `P7_CONFIRM_DISPOSABLE=YES` only after verifying the compose project and endpoints are disposable local resources.
+3. From `capstones/p7-operations`, run `P7_CONFIRM_DISPOSABLE=YES P4_PROBE_URL=http://127.0.0.1:8004/<safe-read-route> P4_READY_URL=http://127.0.0.1:8004/readyz bash scripts/redis-outage-evidence.sh`. Adjust the route to a real, non-mutating endpoint in the local P4 API; do not use a guessed route.
+4. The script records UTC/epoch start and end times, one-second HTTP status/latency samples, Prometheus alert snapshots every five seconds, Redis restart attempt, and readiness recovery time under `docs/evidence/P7/redis-outage-<timestamp>/`. It restarts Redis in an EXIT trap and fails if readiness does not recover within 30 seconds.
+5. Review the CSV for request-level 5xx and latency. Calculate the observed p95 from the recorded successful and failed probe durations, and compare alert snapshots to the drill start. Do not claim an alert fired if none transitioned to firing.
+6. Verify no cross-tenant cache exposure or duplicate side effects and preserve the complete generated directory.
+
+The older `scripts/redis-outage.sh` remains a quick readiness-only smoke test; it is not sufficient evidence for request-level outage behavior.
 
 ## Drill 5 — physical backup and PITR
 
@@ -78,7 +82,7 @@ Before running `scripts/rotate-secrets.sh`, export `P4_OLD_TOKEN` plus `P4_LOGIN
 
 ## Post-incident
 
-- [ ] Preserve dashboard snapshots and alert timestamps.
+- [ ] Preserve dashboard snapshots and alert timestamps (include the raw Grafana render/export, not only a statement that the dashboard was validated).
 - [ ] Complete postmortem-template.md with actual facts.
 - [ ] Complete cost-review-template.md using actual resource usage and measured workload.
 - [ ] Produce the five-page operations report; targets and estimates are not measurements.
