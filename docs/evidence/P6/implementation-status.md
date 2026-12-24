@@ -28,6 +28,6 @@
 | 10K+ RPS load report with actual measurements | Measured, **FAIL** — 2,558.17 req/s, 89.45% failures, p95 7.38s, 369,548 dropped iterations; all thresholds crossed | `docs/evidence/P6/load-report-2026-12-23.md` |
 | Managed CDN/provider integration and production Redis Cluster topology | Not implemented | Scope gap |
 
-## Verdict
+## Remediation direction\n\nThe failed run is confounded by a co-located load generator, but the current hot path also mirrors every redirect to the same single FastAPI origin for analytics. A warm Nginx cache HIT therefore still creates origin-side HTTP work. The required architecture changes and unchanged-threshold re-test matrix are documented in [remediation-plan.md](remediation-plan.md). The plan is not implementation evidence; no P6 load gate has changed state.\n\n## Verdict
 
 **PARTIAL — functional and local edge gates PASS; 10K-RPS load target FAIL; production scale topology not implemented.** The load report records 2,558.17 req/s, 89.45% failures, p95 7.38 s, and 369,548 dropped iterations. Exact-head PR CI passed at `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd`, but CI success does not change the runtime load result. P6 overall acceptance/sign-off is not claimed. Do not reduce the 10K target to accommodate the local VM.
