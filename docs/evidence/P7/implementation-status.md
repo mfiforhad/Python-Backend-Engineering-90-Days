@@ -31,10 +31,10 @@
 | Five-page operations report | `docs/operations-report.md` written from actual measurements, with limits and sign-off gaps disclosed. | **COMPLETED** |
 | Blue-green deployment/rollback | Deploy 72 s / rc 0; rollback 7 s / rc 0; failed-readiness guard left `api` active. | **PASS local** |
 
-## Verification and boundaries
+## Additional evidence-capture tooling (not yet executed)\n\n- Added `capstones/p7-operations/scripts/redis-outage-evidence.sh`. It requires an explicit disposable-lab guard and representative probe/readiness URLs; records UTC/epoch timestamps, request status and duration samples, Prometheus alert snapshots, Redis restart attempt and readiness recovery. The EXIT trap attempts to restart Redis and fails if readiness does not recover within 30 seconds.\n- The game-day plan now documents how to run and review the generated evidence. Until the script is executed and its output reviewed, the original request-level outage metrics and alert-delay gaps remain open. It does not retroactively change the earlier Redis outage result.\n\n## Verification and boundaries
 
 - 2026-12-24 configuration validation passed for all 9 P7 scripts (`bash -n`), Grafana JSON, Prometheus config and 4 rules, OTel collector configs, P4/P6 Nginx configs, and P4/P5/P6/P7 Compose manifests.
-- Exact-head PR CI passed at `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd` (all 16 reported workflow runs; eight `pull_request` workflows independently confirmed). Operational sign-off remains **WITHHELD** because independent review is outstanding and the runtime evidence gaps below remain.
+- The docs-only head `c4d601958604f5c82745689d2bf1004d2fd821d3` passed all eight `pull_request` workflows. The new capture-tooling commits are later than that head and require a fresh exact-head CI run. Operational sign-off remains **WITHHELD** because independent review is outstanding and runtime evidence gaps remain.
 - The P4 accepted load ran with OTel Collector/Jaeger stopped because of 3.68 GiB local VM contention; tracing was verified separately.
 - No production system, production credentials, provider bill, offsite backup, or 30-day SLO window was involved. No dashboard panel screenshot was retained; alert detection/recovery timestamps are incomplete; request-level 5xx/p95 and alert-delay measurements during the Redis outage were not captured. Local evidence is not a production-readiness certification.
 
