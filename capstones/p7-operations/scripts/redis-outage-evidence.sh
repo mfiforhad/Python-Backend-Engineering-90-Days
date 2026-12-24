@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run only against the disposable local P4 stack. This drill always attempts
-# to restart Redis, even when a probe or evidence write fails.
+# Run only against the disposable local P4 stack. Redis is restarted by the
+# EXIT trap; the drill refuses to run without an explicit disposable-lab guard.
 : "${P7_CONFIRM_DISPOSABLE:?Set P7_CONFIRM_DISPOSABLE=YES after verifying this is a disposable lab}"
 [[ "$P7_CONFIRM_DISPOSABLE" == "YES" ]] || { echo "Refusing: P7_CONFIRM_DISPOSABLE must equal YES" >&2; exit 2; }
 : "${P4_PROBE_URL:?Set P4_PROBE_URL to a representative application GET endpoint}"
+: "${P4_READY_URL:?Set P4_READY_URL to the API readiness endpoint}"
 compose_file="${P4_COMPOSE_FILE:-../p4-saas/docker-compose.yml}"
 prom_url="${P7_PROMETHEUS_URL:-http://127.0.0.1:9095}"
 duration="${P7_OUTAGE_DURATION_SECONDS:-30}"
@@ -22,18 +23,24 @@ compose=(docker compose -f "$compose_file")
 
 cleanup() {
   local rc=$?
+  local recovered=0
   trap - EXIT INT TERM
   {
     printf 'redis_restart_attempt_utc=%s\n' "$(date -u +%FT%TZ)"
     "${compose[@]}" start redis
   } >>"$out/cleanup.log" 2>&1 || rc=1
   for attempt in $(seq 1 30); do
-    if curl --fail --silent --show-error --max-time 2 "${P4_READY_URL:-${P4_PROBE_URL%/*}/readyz}" >/dev/null 2>&1; then
+    if curl --fail --silent --show-error --max-time 2 "$P4_READY_URL" >/dev/null 2>&1; then
       printf 'readiness_recovered_utc=%s\n' "$(date -u +%FT%TZ)" >>"$out/cleanup.log"
+      recovered=1
       break
     fi
     sleep 1
   done
+  if (( recovered == 0 )); then
+    echo "Readiness did not recover within 30 seconds after Redis restart." >>"$out/cleanup.log"
+    rc=1
+  fi
   exit "$rc"
 }
 trap cleanup EXIT
@@ -42,7 +49,9 @@ trap 'exit 143' TERM
 
 {
   printf 'drill_start_utc=%s\n' "$(date -u +%FT%TZ)"
+  printf 'drill_start_epoch=%s\n' "$(date +%s)"
   printf 'probe_url=%s\n' "$P4_PROBE_URL"
+  printf 'readiness_url=%s\n' "$P4_READY_URL"
   printf 'duration_seconds=%s\n' "$duration"
   printf 'interval_seconds=%s\n' "$interval"
   printf 'compose_file=%s\n' "$compose_file"
@@ -59,14 +68,19 @@ next_alert_epoch="$start_epoch"
 while (( $(date +%s) < end_epoch )); do
   now_utc="$(date -u +%FT%TZ)"
   now_epoch="$(date +%s)"
-  result="$(curl --silent --show-error --max-time 5 -o /dev/null -w '%{http_code},%{time_total}' "$P4_PROBE_URL" 2>"$out/probe-stderr.log")"
-  curl_rc=$?
+  if result="$(curl --silent --show-error --max-time 5 -o /dev/null -w '%{http_code},%{time_total}' "$P4_PROBE_URL" 2>>"$out/probe-stderr.log")"; then
+    curl_rc=0
+  else
+    curl_rc=$?
+  fi
   if [[ -z "$result" ]]; then result="000,0"; fi
   printf '%s,%s,%s,%s,%s\n' "$now_utc" "$now_epoch" "${result%,*}" "$curl_rc" "${result#*,}" >>"$out/probes.csv"
 
   if (( now_epoch >= next_alert_epoch )); then
     printf '{"captured_at_utc":"%s","epoch_seconds":%s,"alerts":' "$now_utc" "$now_epoch" >>"$out/alerts-during.jsonl"
-    curl --fail --silent --show-error "$prom_url/api/v1/alerts" >>"$out/alerts-during.jsonl" || printf 'null' >>"$out/alerts-during.jsonl"
+    if ! curl --fail --silent --show-error "$prom_url/api/v1/alerts" >>"$out/alerts-during.jsonl"; then
+      printf 'null' >>"$out/alerts-during.jsonl"
+    fi
     printf '}\n' >>"$out/alerts-during.jsonl"
     next_alert_epoch=$((now_epoch + 5))
   fi
@@ -77,4 +91,4 @@ curl --fail --silent --show-error "$prom_url/api/v1/alerts" >"$out/alerts-after.
 printf 'drill_end_utc=%s\n' "$(date -u +%FT%TZ)" >>"$out/metadata.txt"
 printf 'drill_end_epoch=%s\n' "$(date +%s)" >>"$out/metadata.txt"
 echo "Evidence written to $out"
-echo "Review probes.csv for request status/latency and alerts-during.jsonl for alert transition timing."
+echo "Review probes.csv for request status/latency, alerts-during.jsonl for alert transitions, and cleanup.log for recovery time."
