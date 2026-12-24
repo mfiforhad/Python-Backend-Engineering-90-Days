@@ -8,7 +8,7 @@
 
 **Evidence:** [runtime-evidence-2026-12-24.md](runtime-evidence-2026-12-24.md) and [config-validation-2026-12-24.txt](config-validation-2026-12-24.txt)
 
-**Base commit:** `696490aa308983e82eb6d0d677b1907d80e5ef43` plus uncommitted P4–P7 changes.
+**Runtime evidence baseline:** `696490aa308983e82eb6d0d677b1907d80e5ef43`; changes/evidence committed at `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd`.
 
 ## Implemented harness
 
@@ -34,8 +34,8 @@
 ## Verification and boundaries
 
 - 2026-12-24 configuration validation passed for all 9 P7 scripts (`bash -n`), Grafana JSON, Prometheus config and 4 rules, OTel collector configs, P4/P6 Nginx configs, and P4/P5/P6/P7 Compose manifests.
-- Operational sign-off remains **WITHHELD**: final working-tree code/evidence has not been re-run in GitHub Actions on an exact head commit, and no independent reviewer has checked the artifacts.
+- Exact-head PR CI passed at `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd` (all 16 reported workflow runs; eight `pull_request` workflows independently confirmed). Operational sign-off remains **WITHHELD** because independent review is outstanding and the runtime evidence gaps below remain.
 - The P4 accepted load ran with OTel Collector/Jaeger stopped because of 3.68 GiB local VM contention; tracing was verified separately.
-- No production system, production credentials, provider bill, offsite backup, or 30-day SLO window was involved. Local evidence is not a production-readiness certification.
+- No production system, production credentials, provider bill, offsite backup, or 30-day SLO window was involved. No dashboard panel screenshot was retained; alert detection/recovery timestamps are incomplete; request-level 5xx/p95 and alert-delay measurements during the Redis outage were not captured. Local evidence is not a production-readiness certification.
 
 No P7 operational sign-off is claimed.
