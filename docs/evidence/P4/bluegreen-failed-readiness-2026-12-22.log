@@ -1,0 +1,127 @@
+Building inactive slot: api-green
+ Image p4-saas-api-green Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 579B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 419B 0.4s done
+#2 DONE 0.7s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim
+#3 DONE 0.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 0.1s
+#4 transferring context: 2B 0.1s done
+#4 DONE 0.2s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/7] FROM docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#6 resolve docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#6 resolve docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 0.2s done
+#6 DONE 0.3s
+
+#5 [internal] load build context
+#5 transferring context: 248B 0.1s done
+#5 DONE 0.1s
+
+#7 [2/7] WORKDIR /app
+#7 CACHED
+
+#8 [3/7] RUN pip install --no-cache-dir uv
+#8 CACHED
+
+#9 [4/7] COPY pyproject.toml ./
+#9 CACHED
+
+#10 [5/7] COPY app ./app
+#10 CACHED
+
+#11 [6/7] RUN uv sync --no-dev
+#11 CACHED
+
+#12 [7/7] RUN mkdir -p /tmp/prometheus
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers 0.1s done
+#13 exporting manifest sha256:4296e847ca41196aa9ed187ccd2155c3ec9ae22b1441da5fbe79daf0ff62c881 0.0s done
+#13 exporting config sha256:8cfc67b0e527a7f8c1f424add2cc32e61a93b223ecf221a92754c0e20f6f623e done
+#13 exporting attestation manifest sha256:4c1a7b4228ffccdb4813f12a7f9b7abb72e0ade3d11bc6066b0a42ea552e53ae
+#13 exporting attestation manifest sha256:4c1a7b4228ffccdb4813f12a7f9b7abb72e0ade3d11bc6066b0a42ea552e53ae 0.1s done
+#13 exporting manifest list sha256:ee39fe69fd04c63c82136953144d8e35c5cdb4582bad9fe856fd89c8c042d006 0.1s done
+#13 naming to docker.io/library/p4-saas-api-green:latest done
+#13 unpacking to docker.io/library/p4-saas-api-green:latest 0.1s done
+#13 DONE 0.6s
+
+#14 resolving provenance for metadata file
+#14 DONE 0.4s
+ Image p4-saas-api-green Built 
+ Container p4-saas-api-green-1 Recreate 
+ Container p4-saas-api-green-1 Recreated 
+ Container p4-saas-api-green-1 Starting 
+ Container p4-saas-api-green-1 Started 
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+service "api-green" is not running
+Inactive slot failed readiness; leaving api active.

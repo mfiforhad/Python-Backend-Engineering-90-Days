@@ -1,59 +1,40 @@
 # P7 — Production hardening and game day: acceptance audit
 
-**Audit date:** 2026-12-21
-**Commit audited:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
+**Audit date:** 2026-12-24
+
+**Base commit:** `696490aa308983e82eb6d0d677b1907d80e5ef43` plus uncommitted P4–P7 changes.
+
 **Spec:** `book/20-capstone-projects/05-projects-p6-and-p7.md` §E.2
-**Verdict:** **NOT SUPPLIED — BLOCKED (scope)**
 
-## Required checklist and deliverable
+**Verdict:** **LOCAL GAME DAY EXECUTED — operational sign-off WITHHELD pending independent review and final exact-head CI.** No production-readiness claim.
 
-The spec requires all of the following, plus a five-page operations report with
-**actual measurements, not promises**:
+## Required checklist and evidence
 
-- [ ] SLOs and dashboards.
-- [ ] Alerts with runbooks.
-- [ ] Backup + PITR restore drill (measured).
-- [ ] Failover drill (measured).
-- [ ] Secret rotation drill.
-- [ ] Dependency outage simulation.
-- [ ] Incident postmortem.
-- [ ] Cost review.
+- [x] **SLOs and dashboards** — declared in `capstones/p7-operations/docs/slo.md`; Grafana dashboard/provisioning validated; Prometheus total moved 98 → 6,152 with `project_requests_total=6000`, p95 35.2 ms; accepted local k6: 6,001 requests, 99.58 RPS, 0 failed, p95 34.88 ms, p99 125.34 ms. **Gap:** short ~60 s observation only, no 30-day SLO window or panel screenshot.
+- [x] **Alerts with runbooks** — `P4FastBurnRate` critical/firing at `2026-12-22T02:41:33.548563913Z` (14.4x); `P4SlowBurnRate` warning/pending (6x); rule annotations carry summary and runbook. Evidence: `docs/evidence/P4/alert-firing-2026-12-22.json`.
+- [x] **Backup + PITR restore drill (measured)** — logical: 2 s dump, 3 s RTO, 5 s total, RPO 2.342 s, 18,899 bytes, checksum; physical PITR: RTO 36 s, RPO 0.154 s, markers verified. Both within declared targets. Evidence: P4 backup/PITR drill logs.
+- [x] **Failover drill (measured)** — 78 s fence/promote/API-ready, rc 0; old-primary rejoin 16 s, rc 0 (`pg_rewind`: `no rewind required`, streaming standby). Evidence: P4 failover/rejoin logs.
+- [x] **Secret rotation drill** — 139 s, rc 0; old JWT 401; new login/token accepted; old DB password revoked; new DB password accepted through PgBouncer. Evidence: P4 `secret-rotation-2026-12-22.log`.
+- [x] **Dependency outage simulation** — Redis stopped/restarted, about 8.2 s, rc 0; `/readyz` HTTP 500 while down and 200 after. **Gap:** request-level 5xx/p95 and alert delay were not captured. Evidence: P4 `redis-outage-2026-12-22.log`.
+- [x] **Incident postmortem** — `capstones/p7-operations/docs/postmortem.md` documents the controlled forced-error incident with actual alert timestamp/state and cleanup facts; injection/cleanup timing gaps are explicit.
+- [x] **Cost review** — `capstones/p7-operations/docs/cost-review.md` records actual local resource observations, USD 0.00 out-of-pocket provider spend, no billable cloud deployment, and no invented prices or cost-per-million estimate.
+- [x] **Five-page operations report** — `capstones/p7-operations/docs/operations-report.md`, five pages of actual measurements, raw artifact links and disclosed limits.
+- [x] **Blue-green deploy/rollback** — deploy 72 s (rc 0), rollback 7 s (rc 0), failed-readiness guard left `api` active; single-host Nginx slot switching only.
+- [x] **Configuration validation (2026-12-24)** — P7 shell scripts, Grafana JSON, Prometheus config/rules, OTel configs, Nginx configs and Compose manifests validated (`docs/evidence/P7/config-validation-2026-12-24.txt`).
+- [ ] **Independent reviewer checked raw artifacts and reproduced critical results** — not supplied.
 
-## What exists in the repository
+## What remains open
 
-- A P4 service stack with PostgreSQL 19 primary/standby, PgBouncer, Redis, API and worker, plus a P7 Prometheus/Grafana/Jaeger operations harness and drill scripts.
-- The P7 brief and links to observability/DR/security chapters.
-- Executed **Chapter 16/17 lab** evidence in this directory: a measured PITR
-  drill (named restore point and timestamp, 4 s ready, correct invariants), a
-  measured failover drill (fence → promote → timeline 2), and a pg_rewind rejoin.
-- Those labs prove the *techniques* run on PostgreSQL 19, but they are course
-  labs against disposable containers, not a P7 production system's game day.
+1. Commit the final working-tree changes and run GitHub Actions on that exact head; earlier pass at `c32a2fa6c19e6c76a6af92898a0e9671183328d2` predates these local changes.
+2. Independent reviewer verification/sign-off.
+3. Re-run the alert drill with structured start/cleanup/readiness timestamps and dashboard/panel captures; capture request-level Redis outage metrics and alert delay.
+4. If production claims are required: longer SLO measurement, real provider bill/price evidence, offsite/encrypted backup exercise, and multi-host rollout design.
 
-## Implementation added and remaining gaps
+## Scope boundaries
 
-- A P7 operations harness now exists under capstones/p7-operations: SLO definitions, Prometheus alert rules, Grafana dashboard provisioning, logical/physical backup restore, Redis outage, JWT/DB credential rotation (old-token rejection plus fresh-login/new-token and old-password revocation checks), failover/rejoin, blue-green deploy/rollback, and forced-error alert scripts, plus game-day/report/postmortem/cost templates.
-- The failover script now restores API services if its zero-lag precheck aborts before fencing and deliberately leaves a fenced primary stopped on post-fence failure. P4 replica bootstrap explicitly writes `application_name=p4_replica` into `primary_conninfo` for the failover gate.
-- P4 exposes RED metrics and has an API container on a private Docker network shared with P7 monitoring.
-- No P7 game day has yet been executed. P4 compose and P7 failover/rejoin scripts now define a streaming standby, but the P7 drill and measured RTO/RPO have not been executed; Ch.16/17 lab results are not counted as P7 acceptance.
+- Game-day target was the local disposable P4 SaaS stack, not a production deployment. Chapter 16/17 labs are not substituted for P7 execution.
+- Accepted load ran without OTel Collector/Jaeger because of local VM contention; the API→DB trace `598ec527294a8d9600845f0a7d8cc479` was captured separately.
+- Post-failover topology is swapped (`replica:5440` primary; `postgres:5439` standby); `failover-p4.sh` assumes the original topology.
+- Local USD 0 cost reflects an unbilled local workstation, not free production infrastructure.
 
-## Criteria vs evidence
-
-| Item | Evidence in repo | Result |
-|---|---|---|
-| SLOs and dashboards | SLO definitions, P4 RED metrics, Prometheus/Grafana config | **IMPLEMENTED — measurement pending** |
-| Alerts with runbooks | Prometheus rules and operational response guidance | **IMPLEMENTED — firing drill pending** |
-| Backup + PITR drill (measured) | P7 backup/restore script; Ch.17 is technique-only | **PENDING EXECUTION** |
-| Failover drill (measured) | P4 streaming standby and P7 promotion/rejoin scripts added; execution pending | **PENDING EXECUTION** |
-| Secret rotation drill | JWT + DB password rotation script with old/new credential assertions; no execution evidence | **PENDING EXECUTION** |
-| Dependency outage simulation | Redis outage script; no execution evidence | **PENDING EXECUTION** |
-| Incident postmortem | Template only; no P7 incident executed | **NOT SUPPLIED** |
-| Cost review | Template only; no actual bill or measured deployment cost | **NOT SUPPLIED** |
-| Five-page ops report | Five-page template only; measured report not produced | **NOT SUPPLIED** |
-
-## Why it is blocked (not failed)
-
-The P7 deliverable is an operations report for a hardened system. The P4/P7 implementation harness and scripts for physical PITR, failover/rejoin, secret rotation, dependency outage, blue-green rollout/rollback and burn-rate alert injection now exist, but none of the P7-specific game-day drills has been executed and there are no actual SLO, RTO/RPO, rotation, outage, incident or cost measurements. Chapter 16/17 labs remain technique evidence only. No P7 sign-off is claimed.
-
-## To close it
-
-Start the P4/P7 stack, execute every P7 game-day step, retain measured raw artifacts, complete the incident postmortem and actual cost review, and publish the five-page report. Do not count Chapter 16/17 technique drills as P7 execution.
+No P7 operational sign-off is claimed.

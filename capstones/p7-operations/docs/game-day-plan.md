@@ -3,8 +3,9 @@
 **Target system:** P4 SaaS  
 **Environment:** disposable local Docker only  
 **Operator:** record name/role in the private execution log, not in this public report  
-**Commit under test:** fill after checkout  
-**Start/end UTC:** fill from actual execution
+**Commit under test:** `696490aa308983e82eb6d0d677b1907d80e5ef43` (`docs/topic-based-curriculum-structure`) plus uncommitted P4–P7 changes
+
+**Start/end UTC:** artifacts span 2026-12-22 through 2026-12-24 UTC; first retained alert timestamp `2026-12-22T02:41:33.548563913Z`
 
 ## Pre-flight
 
@@ -33,7 +34,7 @@
 - [ ] Run scripts/rejoin-old-primary.sh; verify pg_rewind and standby streaming on the new primary.
 - [ ] Record measured RTO/RPO and rollback/rejoin result.
 
-**Status:** PENDING EXECUTION. The P4 stack and scripts are implementation artifacts, not evidence that failover or rejoin has passed.
+**Status:** EXECUTED 2026-12-22 to 2026-12-24 UTC on the disposable local P4 stack. Failover/rejoin measured 78 s / 16 s; secret rotation 139 s; Redis outage about 8.2 s; blue-green deploy/rollback 72 s / 7 s; logical restore 5 s total; PITR RTO 36 s. Raw evidence: `docs/evidence/P4/` and `docs/evidence/P7/`. Some event-level timestamps and dashboard screenshots were not retained; these gaps are stated in the operations report and postmortem.
 
 ## Drill 3 — secret rotation
 

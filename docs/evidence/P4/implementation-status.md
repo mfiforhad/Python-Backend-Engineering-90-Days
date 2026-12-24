@@ -1,36 +1,40 @@
 # P4 implementation and acceptance status
 
-**Status date:** 2026-12-21  
-**Workspace:** capstones/p4-saas  
-**Acceptance contract:** book/projects/P4-scalable-saas.md  
-**Rule:** implementation or test code is not a PASS until the exact test is executed against the declared runtime and its output is retained.
+**Status date:** 2026-12-24
 
-## Implemented in this slice
+**Workspace:** `capstones/p4-saas`
 
-| Area | Implementation | Acceptance status |
+**Acceptance contract:** `book/projects/P4-scalable-saas.md`
+
+**Evidence:** [runtime-evidence-2026-12-24.md](runtime-evidence-2026-12-24.md)
+
+**Base commit:** `696490aa308983e82eb6d0d677b1907d80e5ef43` plus uncommitted P4–P7 changes.
+
+**Rule:** source or a test harness is not a PASS; each row below is tied to an executed artifact.
+
+## Milestone status
+
+| Milestone / requirement | Evidence | Status |
 |---|---|---|
-| Tenant model and signup | PostgreSQL tenants/users schema; signup creates tenant and owner atomically | PASS — CI executed |
-| Tenant context | Request token tenant claim is applied with transaction-local set_config | PASS — CI executed |
-| Database isolation | ENABLE + FORCE RLS with USING and WITH CHECK on users, projects, usage_events, audit_log and jobs | PASS — expanded M1–M5 GitHub Actions acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` |
-| Login | Narrow SECURITY DEFINER lookup function; application role has no BYPASSRLS | M1/M2 earlier CI pass; expanded suite rerunning |
-| Project access | Tenant-scoped project create/list/get; cross-tenant object lookup maps to 404 | M1/M2 earlier CI pass; expanded suite rerunning |
-| RBAC | Owner/admin dependency protects filtered admin user listing and role changes; member receives 403 | M1/M2 earlier CI pass; expanded suite rerunning |
-| Fairness | Redis Lua token bucket per tenant, bounded pending-job queue and 429/Retry-After | PASS — expanded M1–M5 GitHub Actions acceptance workflow passed on commit c32a2fa6c19e6c76a6af92898a0e9671183328d2 |
+| M1 tenant model, transaction-local context, RLS + FORCE and negative control | 7-test local suite on ephemeral PostgreSQL 19/Redis 8; `pytest-2026-12-24.txt`; `python -m pytest`: `7 passed, 1 warning in 17.04s`; expanded workflow passed earlier on `c32a2fa6c19e6c76a6af92898a0e9671183328d2` | **PASS — local suite; final exact-head CI rerun pending** |
+| M2 RBAC, per-tenant token bucket, bounded job queue | Same 7-test suite covers member 403, 429/Retry-After, unaffected second tenant and bounded queue; `runtime-worker-2026-12-22.log` | **PASS — local suite** |
+| M3 tenant cache, read-your-writes, PgBouncer | Synthetic 2 s lag test; real replay-pause drill logged lag `32.295s` and API returned pinned `after-lag`; PgBouncer benchmark 81,878 tx, 8,573.97 TPS, 0 failed | **PASS — local runtime, short drill** |
+| M4 durable jobs, idempotent usage, audit | Local tests plus `runtime-worker-2026-12-22.log`: duplicate key did not double-count; role change audited | **PASS — local runtime** |
+| M5 RED metrics, trace, dashboards and burn-rate alert | `prometheus-after-2026-12-22.json` (6,152 total; 6,000 project requests; p95 35.2 ms); Jaeger trace `598ec527294a8d9600845f0a7d8cc479` with API server + 4 PostgreSQL spans; `alert-firing-2026-12-22.json` (P4FastBurnRate firing at 02:41:33.548563913Z); Grafana provisioning validated | **PASS — local runtime; 30-day SLO and panel screenshot not measured** |
+| M6 load, backup/PITR, failover, rotation, outage, blue-green | k6 accepted run 6,001 requests, 99.58 RPS, 0 failed, 0 dropped, p95 34.88 ms, p99 125.34 ms; logical restore RTO 3 s / RPO 2.342 s; PITR RTO 36 s / RPO 0.154 s; failover 78 s; rejoin 16 s; rotation 139 s; Redis outage ~8.2 s; deploy 72 s / rollback 7 s; failed-readiness guard left `api` active | **PASS — local runtime drills; see boundaries** |
+| Quality gates | `ruff check .`: `All checks passed!` (ruff 0.17.8); `mypy app`: `Success: no issues found in 3 source files` (mypy 1.20.2; added to dev deps and CI); local tests above | **PASS — local; exact-head CI pending** |
 
-## Acceptance tests authored
+## Implementation notes
 
-- M1 cross-tenant project ID returns 404 and raw SQL under tenant B sees zero rows belonging to tenant A.
-- M1 negative control disables RLS in a disposable test database and demonstrates the same raw query can see the foreign row. The test restores RLS in a finally block.
-- M2 member role receives 403 from the admin endpoint.
-- M2 exhausting tenant A's token bucket yields 429 and Retry-After while tenant B remains able to use the endpoint; a separate test proves the per-tenant durable job queue is bounded.
+- PostgreSQL 19 has logical streaming standby, `wal_log_hints=on`, checksums and WAL archiving. The archive command now writes `%f.partial` then atomically renames to `%f`.
+- Nginx blue-green upstream switching, transaction-pooled PgBouncer, tenant-safe cache keys, bounded per-tenant queue and replica reads with read-your-writes pinning are implemented.
+- Prometheus multiprocess metrics and tenant labels now record endpoint and tenant RED data. SQLAlchemy and FastAPI OpenTelemetry instrumentation emits API→DB traces.
+- The accepted load was run with the OTel collector/Jaeger stopped because those processes plus k6 contended in the 3.68 GiB VM; tracing was separately captured at low traffic. This limitation must be included in capacity claims.
+- Failover swapped the topology: `replica` (`5440`) is now primary and `postgres` (`5439`) is rejoined standby. `P4_ACTIVE_DB_HOST` and PgBouncer point at `replica`; the failover script assumes the original topology and needs restoration before another run.
 
-CI workflow: .github/workflows/p4-acceptance.yml. It provisions PostgreSQL 19 and Redis 8, initializes the schema as the admin role, then runs the acceptance tests using the restricted p4_app role.
+## Outstanding before overall sign-off
 
-## Additional implementation and outstanding evidence
-
-- M3: tenant-keyed cache, 15-second read-your-writes primary pinning, exact 2-second synthetic replica-lag acceptance test, and PgBouncer transaction pooling are implemented. A real PostgreSQL replay-pause/lag drill and pool saturation measurement remain unverified.
-- M4: tenant-scoped bounded durable jobs, background worker, replay-safe usage metering, usage summary, role mutation and audit-log endpoint are implemented with tests; expanded M1–M5 GitHub Actions acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`.
-- M5: Prometheus RED metrics, bounded tenant labels, FastAPI/SQLAlchemy OpenTelemetry instrumentation, Prometheus multi-window burn-rate alerts, Grafana dashboard, P7 OTLP Collector/Jaeger, and guarded failure injection are implemented; P4 M1–M5 acceptance CI passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`; load-driven dashboard, trace capture in Jaeger and burn-rate alert firing drill pending.
-- M6: PostgreSQL 19 streaming standby with checksums/WAL archiving and explicit `application_name` in `primary_conninfo`, PgBouncer, Nginx blue-green API slots, physical PITR and failover/rejoin/deploy/rollback scripts are present; measured load, restore RTO/RPO, failover/rejoin and blue-green drills remain pending. The P4 k6 harness HTTP import was corrected.
-
-The expanded M1–M5 suite passed on GitHub Actions commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. No separate local Docker runtime report has been supplied. No separate local Docker runtime report has been supplied. Real M3 replica/PgBouncer, M5 dashboard/trace/alert, M6 load/restore/failover/blue-green measurements and overall P4 sign-off remain open. No overall P4 acceptance or sign-off is claimed until M3–M6 runtime and measured operational gates pass.
+1. Commit the final working-tree changes and re-run the exact-head GitHub Actions workflow; the earlier pass at `c32a2fa...` predates final edits.
+2. Obtain independent review of the raw local artifacts and reproduction commands.
+3. Do not upgrade the short local load/SLO checks to a production 30-day SLO claim.
+4. Re-run `pg_rewind` on a genuinely divergent history if a rewind-specific claim is needed; this run rejoined cleanly with `no rewind required`.

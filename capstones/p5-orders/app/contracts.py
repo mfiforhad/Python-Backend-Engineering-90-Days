@@ -24,6 +24,8 @@ class OrderCreated(EventBase):
 class PaymentSucceeded(EventBase):
     event_type: Literal["PaymentSucceeded"] = "PaymentSucceeded"
     amount_cents: int = Field(gt=0)
+    sku: str = Field(min_length=1, max_length=80)
+    quantity: int = Field(gt=0)
 
 
 class StockReserved(EventBase):

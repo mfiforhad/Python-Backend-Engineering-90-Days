@@ -20,7 +20,7 @@ dump_done=$(date +%s)
 psql "$P4_ADMIN_PGURI" -v ON_ERROR_STOP=1 -c "INSERT INTO dr_markers(marker) VALUES ('$after_marker')"
 after_time=$(psql "$P4_ADMIN_PGURI" -Atv ON_ERROR_STOP=1 -c "SELECT created_at::text FROM dr_markers WHERE marker='$after_marker'")
 restore_started=$(date +%s)
-pg_restore "$P4_RESTORE_DATABASE_URL" --exit-on-error --no-owner --no-acl "$dump"
+pg_restore --dbname="$P4_RESTORE_DATABASE_URL" --exit-on-error --no-owner --no-acl "$dump"
 before_count=$(psql "$P4_RESTORE_DATABASE_URL" -Atc "SELECT count(*) FROM dr_markers WHERE marker='$before_marker'")
 after_count=$(psql "$P4_RESTORE_DATABASE_URL" -Atc "SELECT count(*) FROM dr_markers WHERE marker='$after_marker'")
 tenant_count=$(psql "$P4_RESTORE_DATABASE_URL" -Atc "SELECT count(*) FROM tenants")

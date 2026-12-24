@@ -1,0 +1,26 @@
+Trace ID: 875c3f1dccfe3cdae3acb8f7fb7d614d
+Order ID: a514ac44-5ca3-4e69-8812-f13f6c20c8da
+Spans: 17
+Jaeger trace file captured 2026-12-23 (before the later 127.0.0.1 defaults change)
+
+service            operation                       duration    selected attributes
+orders-api         POST /api/v1/orders             2124.11ms   http.route=/api/v1/orders; p5.order_id=a514ac44-5ca3-4e69-8812-f13f6c20c8da; span.kind=server
+orders-api         POST /api/v1/orders http recv  0.03ms      span.kind=internal
+orders-api         connect                         2108.36ms   span.kind=client
+orders-api         INSERT p5_orders                3.10ms      span.kind=client
+orders-api         INSERT p5_orders                1.72ms      span.kind=client
+orders-api         POST /api/v1/orders http send   0.04ms      span.kind=internal
+orders-api         POST /api/v1/orders http send   0.02ms      span.kind=internal
+payments-worker    p5.payments.OrderCreated        2103.99ms   p5.order_id=a514ac44-...; p5.event_id=d25e1fa8-9660-4c22-9947-a898abd32666; p5.event_type=OrderCreated; span.kind=internal
+payments-worker    connect                         2089.36ms   span.kind=client
+orders-worker      p5.orders.PaymentSucceeded      2083.29ms   p5.order_id=a514ac44-...; p5.event_id=62abb393-533b-5baf-b0fa-81820eb02478; p5.event_type=PaymentSucceeded; span.kind=internal
+orders-worker      connect                         2075.34ms   span.kind=client
+inventory-worker   p5.inventory.PaymentSucceeded   2093.49ms   p5.order_id=a514ac44-...; p5.event_id=62abb393-533b-5baf-b0fa-81820eb02478; p5.event_type=PaymentSucceeded; span.kind=internal
+inventory-worker   connect                         2074.72ms   span.kind=client
+orders-worker      UPDATE p5_orders                3.05ms      span.kind=client
+orders-worker      p5.orders.StockReserved         12.40ms     p5.order_id=a514ac44-...; p5.event_id=f938087d-55d4-5e2e-bb39-86709d18482c; p5.event_type=StockReserved; span.kind=internal
+orders-worker      connect                         1.23ms      span.kind=client
+orders-worker      UPDATE p5_orders                4.91ms      span.kind=client
+
+Cross-service linkage confirmed: orders-api -> payments-worker -> inventory-worker/orders-worker,
+with p5.order_id repeated on all four service spans and event IDs on worker spans.

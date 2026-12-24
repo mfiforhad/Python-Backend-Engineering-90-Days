@@ -13,10 +13,10 @@ from sqlalchemy.engine import Engine
 
 from app.telemetry import traceparent
 
-ORDERS_URL = os.getenv("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@localhost:5455/p5_orders")
-PAYMENTS_URL = os.getenv("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
-INVENTORY_URL = os.getenv("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
-RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://p5:p5_local_only@localhost:5673/%2F")
+ORDERS_URL = os.getenv("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@127.0.0.1:5455/p5_orders")
+PAYMENTS_URL = os.getenv("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@127.0.0.1:5455/p5_payments")
+INVENTORY_URL = os.getenv("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@127.0.0.1:5455/p5_inventory")
+RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://p5:p5_local_only@127.0.0.1:5673/%2F")
 orders_engine = create_engine(ORDERS_URL, pool_pre_ping=True)
 payments_engine = create_engine(PAYMENTS_URL, pool_pre_ping=True)
 inventory_engine = create_engine(INVENTORY_URL, pool_pre_ping=True)
@@ -68,20 +68,47 @@ def relay_once(engine: Engine, publish: Callable[[str, dict[str, Any]], None], b
     return sent
 
 
+def _publisher_channel(connection: pika.BlockingConnection) -> Any:
+    channel = connection.channel()
+    channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
+    channel.confirm_delivery()
+    return channel
+
+
+def _publish(channel: Any, topic: str, payload: dict[str, Any]) -> None:
+    headers = {"traceparent": payload["traceparent"]} if payload.get("traceparent") else {}
+    channel.basic_publish(exchange="p5.events", routing_key=topic, body=json.dumps(payload),
+                          properties=pika.BasicProperties(delivery_mode=2,
+                              content_type="application/json", message_id=payload["event_id"],
+                              headers=headers))
+
+
 def rabbit_publish(topic: str, payload: dict[str, Any]) -> None:
-    params = pika.URLParameters(RABBITMQ_URL)
-    connection = pika.BlockingConnection(params)
+    connection = pika.BlockingConnection(pika.URLParameters(RABBITMQ_URL))
     try:
-        channel = connection.channel()
-        channel.exchange_declare(exchange="p5.events", exchange_type="topic", durable=True)
-        channel.confirm_delivery()
-        headers = {"traceparent": payload["traceparent"]} if payload.get("traceparent") else {}
-        channel.basic_publish(exchange="p5.events", routing_key=topic, body=json.dumps(payload),
-                              properties=pika.BasicProperties(delivery_mode=2,
-                                  content_type="application/json", message_id=payload["event_id"],
-                                  headers=headers))
+        _publish(_publisher_channel(connection), topic, payload)
     finally:
         connection.close()
+
+
+def relay_to_rabbit(engine: Engine, batch_size: int = 50) -> int:
+    with engine.begin() as conn:
+        rows = conn.execute(text("""SELECT event_id,topic,payload FROM outbox
+            WHERE published_at IS NULL ORDER BY created_at LIMIT :limit
+            FOR UPDATE SKIP LOCKED"""), {"limit": batch_size}).mappings().all()
+        if not rows:
+            return 0
+        connection = pika.BlockingConnection(pika.URLParameters(RABBITMQ_URL))
+        try:
+            channel = _publisher_channel(connection)
+            for row in rows:
+                payload = row["payload"] if isinstance(row["payload"], dict) else json.loads(row["payload"])
+                _publish(channel, row["topic"], payload)
+                conn.execute(text("""UPDATE outbox SET published_at=now(),attempts=attempts+1
+                    WHERE event_id=:id"""), {"id": row["event_id"]})
+            return len(rows)
+        finally:
+            connection.close()
 
 
 def _claim_event(conn: Any, consumer: str, event_id: UUID) -> bool:
@@ -184,12 +211,12 @@ def apply_saga_result(event: dict[str, Any]) -> None:
 
 
 def relay_orders_once() -> int:
-    return relay_once(orders_engine, rabbit_publish)
+    return relay_to_rabbit(orders_engine)
 
 
 def relay_payments_once() -> int:
-    return relay_once(payments_engine, rabbit_publish)
+    return relay_to_rabbit(payments_engine)
 
 
 def relay_inventory_once() -> int:
-    return relay_once(inventory_engine, rabbit_publish)
+    return relay_to_rabbit(inventory_engine)

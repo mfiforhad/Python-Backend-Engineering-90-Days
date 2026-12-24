@@ -53,5 +53,7 @@ jobs:
         run: uv sync
       - name: Lint P4
         run: uv run ruff check .
+      - name: Type-check P4
+        run: uv run mypy app
       - name: Run P4 M1-M5 acceptance tests on PostgreSQL 19 and Redis 8
         run: uv run pytest -q

@@ -1,31 +1,41 @@
 # P7 operations harness and acceptance status
 
-**Target system:** P4 SaaS  
-**Acceptance contract:** book/20-capstone-projects/05-projects-p6-and-p7.md §E.2
+**Status date:** 2026-12-24
+
+**Target system:** P4 SaaS (`capstones/p4-saas`)
+
+**Acceptance contract:** `book/20-capstone-projects/05-projects-p6-and-p7.md` §E.2
+
+**Evidence:** [runtime-evidence-2026-12-24.md](runtime-evidence-2026-12-24.md) and [config-validation-2026-12-24.txt](config-validation-2026-12-24.txt)
+
+**Base commit:** `696490aa308983e82eb6d0d677b1907d80e5ef43` plus uncommitted P4–P7 changes.
 
 ## Implemented harness
 
-- Proposed availability/latency SLOs, Prometheus multi-window burn-rate rules and Grafana dashboard provisioning.
-- P4 RED metrics, OpenTelemetry FastAPI/SQLAlchemy traces, OTLP Collector and Jaeger.
-- Private Docker monitoring network shared by P4 API slots and P7 Prometheus/Grafana/Jaeger.
-- Logical pg_dump/pg_restore and physical basebackup/PITR measurement scripts.
-- PostgreSQL 19 standby promotion (with explicit replica `application_name`), pg_rewind rejoin, JWT/DB credential rotation, Redis outage, blue-green deploy/rollback and forced-error alert scripts. Failover now restarts services if the zero-lag precheck aborts before fencing, and never auto-restarts a fenced primary.
-- Game-day plan, five-page report template, postmortem template, and cost-review template.
+- SLO definitions, Prometheus multi-window burn-rate rules with runbook annotations, Grafana dashboard provisioning, P4 RED metrics, OpenTelemetry FastAPI/SQLAlchemy traces, OTLP Collector and Jaeger on a private Docker monitoring network.
+- Logical `pg_dump`/`pg_restore`, physical base backup/PITR, PostgreSQL 19 streaming failover/rejoin, JWT + DB password rotation, Redis outage, blue-green deploy/rollback and guarded forced-error scripts.
+- Five-page operations report, incident postmortem, cost review, game-day plan with execution record, and reproducible templates.
 
-## Acceptance matrix
+## Acceptance matrix — executed local game day
 
-| Requirement | Current state |
-|---|---|
-| SLOs and dashboards | SLO definitions, metrics and dashboard configuration implemented; P7 configuration-validation workflow passed; actual measurement window and dashboard verification pending |
-| Alerts with runbooks | Multi-window fast/slow burn-rate rules and response guidance authored; P7 configuration-validation workflow passed; Prometheus firing drill pending |
-| Backup + PITR restore (measured) | Logical restore and physical basebackup/PITR scripts authored; target restore and measured RTO/RPO pending |
-| Failover drill (measured) | P4 PostgreSQL 19 streaming standby, zero-lag fence/promote, pg_rewind rejoin and verification scripts implemented; execution and measured RTO/RPO pending |
-| Secret rotation | JWT + active-primary DB password rotation script checks old-token rejection and old-password revocation; execution/new-token verification pending |
-| Dependency outage | Redis outage script authored; execution, alert delay and recovery measurement pending |
-| Incident postmortem | Template only; no P7 incident executed |
-| Cost review | Template only; no actual deployment bill or measured cost supplied |
-| Blue-green deployment/rollback | Nginx two-slot deployment and rollback scripts authored; execution and measured rollback pending |
-| Dashboard/alert drill | Guarded 500 injection script checks P4FastBurnRate and disables injection on exit; P7 configuration-validation workflow passed; runtime execution pending |
-| Five-page operations report | Template only; no acceptance report until all measurements exist |
+| Requirement | Measured result | Status |
+|---|---|---|
+| SLOs and dashboards | Short local observation: 6,001 requests, 99.58 RPS, 0 failed, p95 34.88 ms; Prometheus total moved 98 → 6,152 with 6,000 project requests; Grafana dashboard/provisioning validated. No panel screenshot or 30-day window. | **EXECUTED — short local scope** |
+| Alerts with runbooks | `P4FastBurnRate` critical/firing at `2026-12-22T02:41:33.548563913Z` (14.4x); `P4SlowBurnRate` warning/pending (6x); summary + runbook annotations present. | **PASS local** |
+| Backup + PITR restore | Logical dump 2 s, restore/RTO 3 s, total 5 s, RPO 2.342 s, 18,899 bytes, checksum retained; PITR RTO 36 s, RPO 0.154 s, markers verified. Targets met. | **PASS local** |
+| Failover drill | 78 s, rc 0; fence/promote/API-ready; rejoin 16 s, rc 0 (`pg_rewind`: no rewind required, rejoined as streaming standby). | **PASS local** |
+| Secret rotation | 139 s, rc 0; old JWT 401; new login/token accepted; old DB password revoked; new DB password accepted through PgBouncer. | **PASS local** |
+| Dependency outage | Redis outage ~8.2 s, rc 0; `/readyz` 500 during outage, 200 after; no cache/side-effect defect observed. Request 5xx/p95 and alert delay not captured. | **PASS local with gaps** |
+| Incident postmortem | `docs/postmortem.md` completed for the controlled forced-error incident with actual alert timestamp/state; injection/cleanup timing gaps recorded. | **COMPLETED — controlled drill** |
+| Cost review | `docs/cost-review.md`: actual local resource observations; no billable cloud deployment; USD 0.00 out-of-pocket provider spend; no invented price/unit economics. | **COMPLETED — local scope** |
+| Five-page operations report | `docs/operations-report.md` written from actual measurements, with limits and sign-off gaps disclosed. | **COMPLETED** |
+| Blue-green deployment/rollback | Deploy 72 s / rc 0; rollback 7 s / rc 0; failed-readiness guard left `api` active. | **PASS local** |
 
-No P7 game-day pass or sign-off is claimed.
+## Verification and boundaries
+
+- 2026-12-24 configuration validation passed for all 9 P7 scripts (`bash -n`), Grafana JSON, Prometheus config and 4 rules, OTel collector configs, P4/P6 Nginx configs, and P4/P5/P6/P7 Compose manifests.
+- Operational sign-off remains **WITHHELD**: final working-tree code/evidence has not been re-run in GitHub Actions on an exact head commit, and no independent reviewer has checked the artifacts.
+- The P4 accepted load ran with OTel Collector/Jaeger stopped because of 3.68 GiB local VM contention; tracing was verified separately.
+- No production system, production credentials, provider bill, offsite backup, or 30-day SLO window was involved. Local evidence is not a production-readiness certification.
+
+No P7 operational sign-off is claimed.

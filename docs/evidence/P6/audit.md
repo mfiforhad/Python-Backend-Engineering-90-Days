@@ -1,41 +1,40 @@
 # P6 — URL shortener at scale: acceptance audit
 
-**Audit date:** 2026-12-21
-**Commit audited:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
-**Spec:** `book/20-capstone-projects/05-projects-p6-and-p7.md` §E.1
-**Verdict:** **PARTIAL IMPLEMENTATION — ACCEPTANCE PENDING**
+**Audit date:** 2026-12-23
 
-## Required deliverables (from the spec)
+**Spec:** `book/20-capstone-projects/05-projects-p6-and-p7.md` §E.1
+
+**Verdict:** **PARTIAL — functional/edge runtime PASS; 10K RPS load FAIL; production scale topology missing**
+
+## Required deliverables
 
 1. A design document.
-2. A load report (with actual measurements).
+2. A load report with actual measurements.
 3. A runbook.
 
-## What exists in the repository
+## What exists and was executed
 
-- A runnable FastAPI/PostgreSQL/Redis URL-shortener service, acceptance tests and a 10K RPS k6 harness.
-- Chapter 15 Task API load evidence remains method evidence only; it is not a P6 shortener load report.
-
-## Implementation added and remaining gaps
-
-- An initial FastAPI/PostgreSQL/Redis URL-shortener implementation now exists under capstones/p6-url-shortener, with positive and negative caching, expiry, custom keys, rate limiting, and URL abuse validation.
-- A k6 constant-arrival-rate script targets the unchanged 10K redirects/second threshold; no P6 load run has yet been executed.
-- A containerized API origin now sits behind a local Nginx edge cache with 30-second 302 caching and `proxy_cache_lock` hot-key coalescing. This is a local CDN/cache surrogate, not managed CDN proof.
-- Clicks are appended to a Redis Stream and an idempotent consumer materializes click totals in PostgreSQL with event_id deduplication, post-commit ACK, XAUTOCLAIM recovery and safe trimming after zero pending/lag; CI execution pending.
-- CI acceptance tests, a design document, and a runbook have been added. Additional tests now cover negative-cache invalidation after custom-code creation, timezone-aware expiry, and mixed public/private DNS answers; CI execution on the expanded test head, edge-cache runtime verification and operational use remain pending.
+- FastAPI/PostgreSQL/Redis shortener with expiry, custom keys, positive/negative caching, rate limiting, URL abuse validation, analytics stream and consumer group.
+- Local Nginx edge cache (30s 302 cache, expiry-bounded `Cache-Control`, `proxy_cache_lock`) and mirror-based analytics.
+- Host-loopback acceptance tests on 2026-12-23: **7 passed, 1 warning in 9.31s**; ruff passed.
+- Live Nginx drill on 2026-12-23: negative-cache `!missing` TTL 15s; create custom code invalidated it and redirect became `302 MISS` then `302 HIT` (positive TTL 300s); duplicate custom code `409`; 20 concurrent cold requests yielded one origin `GET`, 19 HITs, 20 mirror `POST`s and `+20` stream events; expiring link served `302` then `404 EXPIRED` after expiry with `Cache-Control: public, max-age=6`; external `POST /internal/click/...` returned Nginx `404`; analytics materialized 25 events with zero pending and exact per-code parity.
+- Two defects were found and fixed during runtime verification: escaped braces in the Nginx redirect regex bypassed the cache location; and external `/internal/` was reachable through the catch-all and allowed click forgery.
+- Unchanged 10,000-RPS k6 run on 2026-12-23: **FAIL**. 230,480 HTTP requests at 2,558.17 req/s; 89.45% HTTP failures; p95 7.38s; 369,548 dropped iterations (4,101.73/s); all thresholds crossed; exit 99. Generator and target shared the 3.68 GiB Docker VM; generator used up to 362% CPU / 1.548 GiB, API ~87–127% CPU (single process), Nginx up to 164%.
 
 ## Criteria vs evidence
 
-| Deliverable | Evidence in repo | Result |
+| Deliverable | Evidence | Result |
 |---|---|---|
-| Design document | capstones/p6-url-shortener/docs/design.md | **IMPLEMENTED — review pending** |
-| Load report with actual measurements for the shortener | k6 harness exists; no measured P6 run | **NOT SUPPLIED** |
-| Runbook | capstones/p6-url-shortener/docs/runbook.md | **IMPLEMENTED — drill pending** |
+| Design document | `capstones/p6-url-shortener/docs/design.md` | **PASS** — updated with edge design and measured constraints |
+| Functional service + controls | `docs/evidence/P6/live-runtime-2026-12-23.txt`; host pytest | **PASS** for tested behavior |
+| Runbook / edge procedures | `capstones/p6-url-shortener/docs/runbook.md`; runtime evidence | **PASS** for exercised procedures |
+| 10K+ RPS load report | `docs/evidence/P6/load-report-2026-12-23.md` | **FAIL** — measured, target missed |
+| Managed CDN + production Redis Cluster | none | **BLOCKED / NOT IMPLEMENTED** |
 
-## Why it is blocked (not failed)
+## Remaining work
 
-The service, regression suite and local edge-cache surrogate now exist, but the unchanged 10K+ RPS target has not been measured. Managed CDN/provider integration, purge policy and production Redis Cluster topology remain unimplemented; edge-cache runtime behavior and cache hit ratio also require verification. The Ch.15 load evidence is explicitly for the Task API, not for a P6 shortener, so it cannot be repurposed as a P6 pass. No P6 sign-off is claimed.
+- Improve the architecture/deployment (scale API/mirror ingestion, independent generator, managed CDN and production Redis topology) and rerun the unchanged 10K RPS acceptance test.
+- Rerun P6 CI on a code-bearing commit containing the Nginx fixes.
+- Preserve the 10K target; do not count the local VM result as a pass.
 
-## To close it
-
-Run the expanded CI suite, verify the local Nginx edge-cache/hot-key coalescing behavior, complete managed CDN/provider integration and production Redis topology, then execute the unchanged 10K+ RPS k6 acceptance target on a suitably provisioned independent load generator. Attach raw output and resource metrics; run the incident/abuse runbook and retain drill evidence.
+No P6 overall sign-off is claimed.

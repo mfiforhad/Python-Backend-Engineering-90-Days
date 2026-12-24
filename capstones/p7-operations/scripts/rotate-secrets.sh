@@ -20,9 +20,11 @@ new_jwt=$(openssl rand -hex 32)
 new_db=$(openssl rand -hex 32)
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$new_jwt/" "$env_file"
 sed -i "s/^P4_APP_DB_PASSWORD=.*/P4_APP_DB_PASSWORD=$new_db/" "$env_file"
+export JWT_SECRET="$new_jwt" P4_APP_DB_PASSWORD="$new_db"
 
 active_host=$(grep -E '^P4_ACTIVE_DB_HOST=' "$env_file" | cut -d= -f2- || true)
 active_host="${active_host:-postgres}"
+echo "Updated JWT and application DB secrets in .env; altering p4_app on $active_host."
 docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
   exec -T "$active_host" psql -U p4_admin -d p4 -v ON_ERROR_STOP=1 \
   -c "ALTER ROLE p4_app PASSWORD '$new_db';"
@@ -35,17 +37,32 @@ for attempt in $(seq 1 60); do
   fi
   sleep 2
 done
+echo "PgBouncer recreated; recreating API slots and Nginx."
 docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
   up -d --no-deps --force-recreate api api-green worker
+docker compose --project-directory "$p4_dir" --env-file "$env_file" -f "$p4_dir/docker-compose.yml" \
+  up -d --no-deps --force-recreate nginx
 
 api_url="${P4_API_URL:-http://127.0.0.1:8004}"
-old_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+echo "Waiting for API readiness."
+ready=0
+for attempt in $(seq 1 90); do
+  if curl --max-time 5 --fail --silent "$api_url/readyz" >/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+[[ "$ready" == "1" ]] || { echo "API did not become ready after rotation." >&2; exit 1; }
+echo "API ready; checking old JWT rejection."
+old_status=$(curl --max-time 20 --silent --output /dev/null --write-out '%{http_code}' \
   -H "Authorization: Bearer $old_token" "$api_url/api/v1/projects")
 if [[ "$old_status" != "401" ]]; then
   echo "Expected old JWT to be rejected with 401, got $old_status" >&2
   exit 1
 fi
-curl --fail --silent --show-error "$api_url/readyz"
+echo "Old JWT rejected (401); checking new DB credentials through PgBouncer."
+curl --max-time 20 --fail --silent --show-error "$api_url/readyz" >/dev/null
 psql "postgresql://p4_app:$new_db@127.0.0.1:6439/p4" -v ON_ERROR_STOP=1 -Atc "SELECT 1" >/dev/null
 active_port=5439
 [[ "$active_host" == "replica" ]] && active_port=5440

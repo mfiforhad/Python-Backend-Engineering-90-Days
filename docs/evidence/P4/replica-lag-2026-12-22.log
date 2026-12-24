@@ -1,0 +1,4 @@
+baseline_read 200 before-lag lag 11.102
+paused_lag_seconds 32.295 replica_row before-lag api_read 200 after-lag
+resumed_lag_seconds 111.674 api_read 200 after-lag replica_row after-lag
+tenant 82acec46-ebf6-4b7a-8fea-22452efdeda5 project ac33f4da-8d1d-47e5-814f-c30decfa7503

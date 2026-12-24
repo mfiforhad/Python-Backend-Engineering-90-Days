@@ -10,7 +10,7 @@ groups:
           summary: P4 API metrics endpoint is unavailable
           runbook: Check API health, database readiness, Redis readiness, and the latest deployment.
       - alert: P4FastBurnRate
-        expr: (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[5m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[5m])), 0.001) > 0.0144) and (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[1h])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[1h])), 0.001) > 0.0144)
+        expr: (sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics",status=~"5.."}[5m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics"}[5m])), 0.001) > 0.0144) and (sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics",status=~"5.."}[1h])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics"}[1h])), 0.001) > 0.0144)
         for: 2m
         labels:
           severity: critical
@@ -18,7 +18,7 @@ groups:
           summary: P4 is burning the 99.9% availability error budget at 14.4x
           runbook: Check route/tenant RED metrics, database saturation, Redis, and recent deployments.
       - alert: P4SlowBurnRate
-        expr: (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[30m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[30m])), 0.001) > 0.006) and (sum(rate(p4_http_requests_total{job="p4-api",status=~"5.."}[6h])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api"}[6h])), 0.001) > 0.006)
+        expr: (sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics",status=~"5.."}[30m])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics"}[30m])), 0.001) > 0.006) and (sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics",status=~"5.."}[6h])) / clamp_min(sum(rate(p4_http_requests_total{job="p4-api",route!~"/healthz|/readyz|/metrics"}[6h])), 0.001) > 0.006)
         for: 10m
         labels:
           severity: warning

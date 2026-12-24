@@ -1,0 +1,150 @@
+{
+    "metrics": {
+        "http_req_failed": {
+            "passes": 206179,
+            "fails": 24301,
+            "thresholds": {
+                "rate<0.001": true
+            },
+            "value": 0.8945635196112461
+        },
+        "http_req_receiving": {
+            "avg": 0.0388681793170776,
+            "min": 0,
+            "med": 0,
+            "max": 306.544546,
+            "p(90)": 0.03228270000000016,
+            "p(95)": 0.07531209999999998
+        },
+        "iteration_duration": {
+            "avg": 1195.7295862317876,
+            "min": 0.243451,
+            "med": 85.0778655,
+            "max": 60025.38332,
+            "p(90)": 425.5735916000003,
+            "p(95)": 7442.076191849998
+        },
+        "data_sent": {
+            "count": 2341840,
+            "rate": 25992.821847252166
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 8002.218398928428,
+            "min": 0.160344,
+            "med": 7073.563942,
+            "max": 59995.165867,
+            "p(90)": 12129.224797,
+            "p(95)": 19248.868062
+        },
+        "vus_max": {
+            "value": 5000,
+            "min": 1468,
+            "max": 5000
+        },
+        "http_req_waiting": {
+            "med": 0.0084355,
+            "max": 60010.430674,
+            "p(90)": 16.262732600000017,
+            "p(95)": 7378.046159099997,
+            "avg": 1079.585956721628,
+            "min": -7.788381
+        },
+        "vus": {
+            "value": 26,
+            "min": 26,
+            "max": 4895
+        },
+        "dropped_iterations": {
+            "rate": 4101.729976432353,
+            "count": 369548,
+            "thresholds": {
+                "count==0": true
+            }
+        },
+        "checks": {
+            "passes": 48602,
+            "fails": 412358,
+            "thresholds": {
+                "rate>0.999": true
+            },
+            "value": 0.1054364803887539
+        },
+        "data_received": {
+            "count": 5340805,
+            "rate": 59279.28162723056
+        },
+        "http_req_duration": {
+            "avg": 1082.3806370250495,
+            "min": -5.137087,
+            "med": 0.315977,
+            "max": 60011.463139,
+            "p(90)": 37.8344487,
+            "p(95)": 7384.932051999998,
+            "thresholds": {
+                "p(95)<100": true
+            }
+        },
+        "http_reqs": {
+            "count": 230480,
+            "rate": 2558.170318789789
+        },
+        "iterations": {
+            "count": 230480,
+            "rate": 2558.170318789789
+        },
+        "http_req_connecting": {
+            "p(90)": 34.92651750000001,
+            "p(95)": 48.49046745,
+            "avg": 13.298992173012778,
+            "min": -7.763515,
+            "med": 6.125109500000001,
+            "max": 1135.447166
+        },
+        "http_req_tls_handshaking": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_blocked": {
+            "p(90)": 50.1999164,
+            "p(95)": 69.75108499999999,
+            "avg": 19.225864530228407,
+            "min": 0,
+            "med": 10.291571999999999,
+            "max": 1135.505262
+        },
+        "http_req_sending": {
+            "p(95)": 14.894525449999993,
+            "avg": 2.7558121240974907,
+            "min": 0,
+            "med": 0.0482995,
+            "max": 247.469295,
+            "p(90)": 8.022455600000004
+        }
+    },
+    "root_group": {
+        "checks": {
+            "redirect status is 302": {
+                "id": "d8a7b755aa6d54fb5eda54a6efb3e312",
+                "passes": 24301,
+                "fails": 206179,
+                "name": "redirect status is 302",
+                "path": "::redirect status is 302"
+            },
+            "location header exists": {
+                "path": "::location header exists",
+                "id": "50ed0c1f734ebfa4cadbd3f1b25f92d5",
+                "passes": 24301,
+                "fails": 206179,
+                "name": "location header exists"
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {}
+    }
+}

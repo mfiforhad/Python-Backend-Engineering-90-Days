@@ -1,37 +1,34 @@
 # P5 — Distributed order processing: acceptance audit
 
-**Audit date:** 2026-12-21
-**Commit audited:** `4a5d6ed65ebdb23bcafc2189b112a3a7e65c1f9e`
-**Spec:** `book/projects/P5-order-processing.md` (and `book/20-capstone-projects/04-project-p5-distributed-order-processing.md`)
-**Verdict:** **PARTIAL IMPLEMENTATION — ACCEPTANCE PENDING**
+**Audit date:** 2026-12-23
 
-## What exists in the repository
+**Spec:** `book/projects/P5-order-processing.md`
 
-- A full P5 specification and teaching chapters on the transactional outbox and idempotent consumers.
-- A P5 implementation workspace with three isolated PostgreSQL service databases, RabbitMQ publisher/consumer/DLQ/replay code, acceptance tests, and OpenTelemetry propagation.
+**Verdict:** **PASS for M1–M6 on local runtime evidence; performance/latency limitation disclosed**
 
-## Implementation added and remaining gaps
+## Implementation added/verified
 
-- An implementation workspace now exists at capstones/p5-orders with separate orders/payments/inventory PostgreSQL databases and application roles.
-- Typed event contracts, atomic order/outbox creation, a SKIP LOCKED relay, RabbitMQ publisher confirms, idempotent payment/reservation/refund operations, and an OutOfStock compensation path have been added.
-- M1–M4 acceptance tests and a CI workflow have been authored. CI execution is pending; tests exercise database-level service functions and selected RabbitMQ broker behavior, not a complete live broker-driven end-to-end saga.
-- M5 RabbitMQ consumers, DLQ, schema-validated replay, and OpenTelemetry trace-context propagation are implemented; broker persistence, poison-message isolation/replay and trace-header tests are authored. Jaeger capture, end-to-end worker trace and live CI results remain open; per-consumer Prometheus counters/histograms have now been implemented. M6 includes an unacked-message consumer-restart test, but a separately measured worker-kill mid-saga drill, throughput report and runbook incident execution remain open.
+- Three isolated PostgreSQL databases with separate application roles; transactional outbox and idempotent consumers.
+- Strict event contracts; fixed `PaymentSucceeded` contract to carry `sku` and `quantity` produced by the payment service and required by inventory.
+- RabbitMQ publisher confirms with one reused connection/channel per outbox batch; `127.0.0.1` local defaults to avoid Windows IPv6 fallback; trace context propagated through broker headers.
+- Per-consumer Prometheus metrics and local Prometheus 3.2.1 DLQ alert (`P5DeadLetteredMessages`).
+- Worker kill/restart, DLQ isolation/replay and runbook procedures exercised against the live Compose services.
 
 ## Acceptance criteria vs evidence
 
-| Milestone | Acceptance criterion | Evidence in repo | Result |
+| Milestone | Criterion | Evidence | Result |
 |---|---|---|---|
-| M1 | Changing an event field without updating the contract test fails CI | Strict Pydantic contract and schema-drift test; CI execution pending | **PENDING EXECUTION** |
-| M2 | Crashing after commit but before publish still delivers the event on the next relay tick | Concurrent key-claim test and broker-confirmed publish-then-crash test prove retry/redelivery semantics in the authored suite; CI execution pending | **PENDING EXECUTION** |
-| M3 | Delivering the same message twice produces one charge and one reservation | Duplicate delivery integration test against separate PostgreSQL service DBs; CI execution pending | **PENDING EXECUTION** |
-| M4 | Injected `OutOfStock` yields a refund and a terminal state; replay does not refund twice | Compensation/refund-once integration test; CI execution pending | **PENDING EXECUTION** |
-| M5 | Malformed event isolated in DLQ without blocking the queue; replay clears it | Live RabbitMQ poison-message isolation, corrected replay and publisher trace-header tests authored; CI pending | **PENDING EXECUTION** |
-| M6 | Runbook resolves an injected incident; traces and metrics confirm | RabbitMQ unacked redelivery after a committed payment effect is tested in the authored suite; live worker-kill game day, runbook execution, cross-service trace and consumer metrics remain pending | **PENDING EXECUTION** |
+| M1 | Contract drift caught | Strict Pydantic contracts; new `PaymentSucceeded` regression assertion; `9 passed` | **PASS** |
+| M2 | Crash after commit before publish still delivers; relay does not bottleneck | Outbox crash/claim tests; publisher-confirm test; live relay published 100/100 in post-fix load; disclosed 70.254s latency | **PASS for correctness**; performance limit disclosed |
+| M3 | Duplicate message produces one charge and reservation | Integration tests + live post-replay and kill/restart checks | **PASS** |
+| M4 | `OutOfStock` produces refund, terminal cancelled, refund-once | Live order `83c2f05d...` cancelled; one refund row; stock unchanged; metrics acked | **PASS** |
+| M5 | Poison isolated in DLQ without blocking; replay clears; one trace across services | Poison event `07772022...` -> DLQ depth 2 while control order confirmed; corrected replay `replayed=1`; trace `875c3f1dccfe3cdae3acb8f7fb7d614d` 17 spans with order/event tags; Prometheus alert fired critical | **PASS** |
+| M6 | Kill consumer mid-saga, recover with no double effects; runbook resolves incident; traces/metrics confirm | Payments worker outage: order pending, queue depth 1, consumer 0; restart recovery in 12s; one payment/reservation; queues zero; acked counter; runbook replay/triage executed | **PASS** |
 
-## Why acceptance remains pending
+## Disclosed limits
 
-The implementation and selected broker integration tests now exist, but the current CI run has not yet been inspected and the complete worker-driven saga, consumer-kill failure drill, Jaeger trace capture, consumer metrics, and measured throughput have not been demonstrated. No P5 sign-off is claimed.
+- End-to-end measured load was 100 confirmed orders in 70.254s (1.42 orders/s; create 11.67 orders/s, p95 2086.4ms) on the local 3.68 GiB Docker VM after fixing per-event RabbitMQ connects and localhost IPv6 fallback. No numeric throughput threshold exists in the P5 brief, but this is not a production throughput pass.
+- Local Prometheus uses `host.docker.internal` and loopback-only port `9098`; production topology/secrets management are out of scope.
+- Local runtime fixes were made after the previously passing CI commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`; rerun CI on the code-bearing commit before final merge.
 
-## To close it
-
-Execute the latest M1–M5 workflow and fix failures without weakening criteria. Run the complete worker-driven saga, DLQ/replay and trace drills, execute the M6 consumer-kill incident drill, and attach measured artifacts for all milestones.
+Runtime details and raw-valued outputs: `docs/evidence/P5/runtime-evidence-2026-12-23.md` and `docs/evidence/P5/load-2026-12-23.txt`.

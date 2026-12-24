@@ -1,0 +1,11 @@
+signup 201
+login 200
+create_project 201
+enqueue 202 queued
+usage_after_worker [{'metric': 'api.calls', 'quantity': 7}, {'metric': 'project.created', 'quantity': 1}]
+enqueue_same_key 202 True
+usage_after_duplicate [{'metric': 'api.calls', 'quantity': 7}, {'metric': 'project.created', 'quantity': 1}]
+role_change 200 admin
+audit 200 [{'action': 'user.role_changed', 'resource': 'user:c9eebdf8-3918-4edc-adf9-ff42777fe174', 'created_at': '2026-12-22T00:17:49.651333+00:00'}]
+project_read 200 runtime-project
+tenant_id b26e977a-31f3-4ca9-8db4-d40e6e905dde project_id 28c1f567-b99e-4059-890f-b8c22a221c00 job_id ecf60c84-c2a8-4d58-b108-d8b6fec2644c

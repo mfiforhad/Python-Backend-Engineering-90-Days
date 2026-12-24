@@ -3,28 +3,34 @@
 **Workspace:** capstones/p5-orders  
 **Acceptance contract:** book/projects/P5-order-processing.md
 
+**Latest verification:** 2026-12-23 local live runtime PASS for M1–M6; measured throughput limitation disclosed
+
 ## Implemented slice
 
-- Three isolated PostgreSQL databases (orders, payments, inventory), with separate application roles.
-- Strict Pydantic event contracts reject unknown fields and invalid quantities.
-- Order creation and OrderCreated outbox insert share one database transaction.
-- Relay claims rows with FOR UPDATE SKIP LOCKED, publishes through a callback, and marks published only after publisher acknowledgement; crash before commit leaves the row available for retry.
-- RabbitMQ publisher uses a durable topic exchange, persistent messages, and publisher confirms.
-- Payment records are unique by order_id; inventory reservations are unique by order_id and reserve stock atomically.
-- Processed-event inbox tables use (consumer,event_id) uniqueness.
-- OutOfStock generates a unique RefundRequested outbox command per order; refund row is unique per order; saga reaches cancelled after compensation.
+- Three isolated PostgreSQL databases (orders, payments, inventory) with separate application roles.
+- Strict Pydantic event contracts reject unknown fields and invalid quantities; `PaymentSucceeded` carries `sku` and `quantity` matching producer/consumer payloads.
+- Atomic order/outbox insert; `FOR UPDATE SKIP LOCKED` relay with persistent publisher-confirmed RabbitMQ messages and a reused publisher channel per batch (`relay_to_rabbit`).
+- Idempotent payments (unique order_id), inventory reservations (unique order_id), processed-event inbox tables, and refund-once outbox compensation on `OutOfStock`.
+- Consumer Prometheus counters/histograms on metrics ports 9465–9467; optional local Prometheus 3.2.1 service on loopback 9098 with `P5DeadLetteredMessages` alert.
+- OpenTelemetry propagation across outbox and RabbitMQ headers, with API and worker spans tagged by order/event identifiers.
+- DLQ poison isolation and schema-validated replay command, worker-outage recovery, and incident runbook.
 
-## Acceptance tests authored
+## Acceptance status
 
-- M1: event contract rejects schema drift and invalid quantity.
-- M2: concurrent idempotency-key retries claim one order/outbox event; simulated broker failure after order/outbox commit rolls back relay marking; next tick delivers the pending event. A broker-confirmed publish followed by simulated relay crash proves duplicate delivery retains the same event ID.
-- M3: duplicate payment and inventory delivery results in one payment and one stock decrement/reservation. A RabbitMQ unacked-message redelivery test simulates a consumer restart after the payment DB commit and proves one charge.
-- M4: OutOfStock produces one refund and terminal cancelled order state.
+| Milestone | Evidence | Result |
+|---|---|---|
+| M1 contracts | Strict contract regression for `PaymentSucceeded` + schema-drift tests; suite passes | **PASS** — local 9-test suite |
+| M2 outbox/relay | Atomic order/outbox, concurrent claim, broker-confirmed publish/crash redelivery, live outbox drain | **PASS** |
+| M3 idempotent consumers | Duplicate delivery/redelivery tests and live one-charge/one-reservation state; replay retained one reservation/stock | **PASS** |
+| M4 saga/compensation | Live happy order `e45ef94e...` confirmed and out-of-stock `83c2f05d...` cancelled with one refund and unchanged stock | **PASS** |
+| M5 DLQ/replay/tracing | Poison `07772022...` isolated while control order confirmed; corrected replay `replayed=1`; Jaeger trace 17 spans across all four services with `p5.order_id` | **PASS** — `docs/evidence/P5/runtime-evidence-2026-12-23.md` |
+| M6 failure/runbook | Payments-worker kill mid-saga -> pending; restart recovery in 12s; queues drained; one payment/reservation; metrics and Prometheus DLQ alert firing verified; runbook triage/replay executed | **PASS** |
 
-## Remaining acceptance gaps
+## Performance evidence and limits
 
-- M5: live RabbitMQ publisher, poison-message DLQ isolation, corrected replay integration test, and W3C trace-context propagation across outbox/broker/consumer spans are implemented. P5 acceptance CI passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`; the workflow ran contract, outbox, idempotency, saga, RabbitMQ publisher, DLQ/replay and trace-header acceptance tests. Jaeger trace capture and consumer metrics/DLQ alert verification remain open.
-- M6: incident runbook is authored. The test suite now simulates a worker connection dying after a committed payment effect but before ACK, then verifies RabbitMQ redelivery and one charge. A separately measured process-kill mid-saga drill, runbook incident execution, cross-service Jaeger trace, consumer metrics and throughput/failure-injection report remain open.
-- The current acceptance tests exercise service logic, outbox callback behavior, RabbitMQ publisher delivery, DLQ isolation/replay, and trace headers. They do not yet prove the full worker-driven end-to-end saga or cross-service trace in Jaeger.
+- Pre-fix 50-order load stalled (5 confirmed / 44 pending at 126s) due to Windows `localhost` IPv6 fallback and per-event RabbitMQ connections.
+- After relay/127.0.0.1 fixes, 100 orders at concurrency 20 all reached `confirmed`; outbox 100/100 published; consumer counters all 100 acked; queues drained; no DLQ residue.
+- End-to-end latency was 70.254s (1.42 orders/s), create RPS 11.67, create p95 2086.4ms. No numeric P5 throughput threshold was specified; this is disclosed as a remaining local performance limitation (single local environment, publisher confirms).
+- CI passed earlier code-bearing head `c32a2fa6c19e6c76a6af92898a0e9671183328d2`; the final local fixes (`PaymentSucceeded`, relay reuse/127.0.0.1 defaults, trace tags, Prometheus config) require a fresh CI run before CI certification of this head.
 
-CI workflow: `.github/workflows/p5-acceptance.yml` passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. Runtime evidence must still be attached for the unexecuted operational drills; test source and CI are not a substitute for those runtime gates. The worker and replay commands are in capstones/p5-orders/README.md and the incident runbook is capstones/p5-orders/docs/runbook.md.
+**Verdict:** **M1–M6 PASS from local runtime evidence; performance limitation documented; no CI-rerun or production topology claim.** No unsupported throughput SLO is asserted.

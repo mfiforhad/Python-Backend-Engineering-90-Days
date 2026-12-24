@@ -1,0 +1,10 @@
+groups:
+  - name: p5-dlq
+    rules:
+      - alert: P5DeadLetteredMessages
+        expr: max_over_time(p5_consumer_messages_total{outcome="dead_lettered"}[5m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: P5 consumer dead-lettered a message
+          description: Inspect p5.dlq and the consumer metrics before correcting and replaying the event.

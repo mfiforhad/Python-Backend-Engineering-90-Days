@@ -1,43 +1,41 @@
 # P4 — Scalable multi-tenant SaaS: acceptance audit
 
-**Audit date:** 2026-12-21  
-**Acceptance contract:** `book/projects/P4-scalable-saas.md` and the P4 portfolio brief  
-**Verdict:** **IMPLEMENTATION ADDED — MILESTONE ACCEPTANCE PENDING**
+**Audit date:** 2026-12-24
 
-## What exists in the repository
+**Acceptance contract:** `book/projects/P4-scalable-saas.md`
 
-- Runnable implementation workspace: `capstones/p4-saas/`.
-- PostgreSQL 19 schema with tenant-owned RLS tables, SECURITY DEFINER login lookup, restricted runtime role and transaction-local tenant context.
-- FastAPI endpoints for signup/login, project CRUD/list, admin users/role changes, audit, usage summary and durable job enqueue.
-- Redis per-tenant Lua token bucket, tenant-prefixed cache, read-your-writes marker, and bounded durable job queue with background worker.
-- PostgreSQL 19 primary/streaming standby with data checksums and WAL archiving; PgBouncer transaction pooling.
-- Prometheus RED metrics, bounded tenant labels, FastAPI/SQLAlchemy OpenTelemetry instrumentation, Nginx blue-green slots, and P7 Jaeger/Prometheus/Grafana operations harness.
-- Load, physical PITR, failover/rejoin, blue-green and forced-error alert scripts.
+**Base commit:** `696490aa308983e82eb6d0d677b1907d80e5ef43` plus uncommitted P4–P7 changes.
 
-## Acceptance criteria vs current evidence
+**Verdict:** **LOCAL RUNTIME ACCEPTANCE — PASS for M1–M6 within the disclosed local scope; overall technical sign-off WITHHELD pending final exact-head CI and independent review.**
 
-| Milestone | Required acceptance | Implementation/test artifact | Current result |
+## Criteria vs evidence
+
+| Milestone | Required acceptance | Evidence | Result |
 |---|---|---|---|
-| M1 | Two-tenant isolation, cross-tenant 404, raw SQL RLS proof and RLS-disabled negative control | `capstones/p4-saas/tests/test_acceptance.py` | Earlier 3-test CI run passed; rerun on current expanded head pending |
-| M2 | Owner/admin/member RBAC, tenant-isolated token-bucket 429/Retry-After, bounded per-tenant queue | Token-bucket and queue-cap tests added | Earlier 3-test CI run passed before token-bucket/queue expansion; current run pending |
-| M3 | Tenant cache isolation, 15-second read-your-writes, 2-second injected replica lag behavior, PgBouncer sizing | Synthetic 2.0s/2.01s lag boundary test, cache isolation, PgBouncer and pool configuration | CI pending; real PostgreSQL replay-pause/lag and pool-saturation drill pending |
-| M4 | Replay-safe jobs/metering and auditable privileged action | Durable job table/worker, replay test, usage summary, role mutation and audit endpoint | CI pending |
-| M5 | Load moves RED dashboard, forced error spike fires alert, API→DB trace | RED metrics, guarded 500 injection, multi-window burn-rate alerts, Grafana, OTLP Collector/Jaeger | CI pending; load/dashboard, alert firing and Jaeger trace capture pending |
-| M6 | Measured target-RPS load/tuning, restore RTO/RPO, failover/rollback, blue-green deploy/rollback | k6 load harness, logical/physical restore, WAL archive, standby, failover/rejoin and blue-green scripts | Scripts authored; all measured drills pending |
+| M1 | Two-tenant isolation, cross-tenant 404, raw-SQL RLS proof and RLS-disabled negative control | 7-test local suite on ephemeral PostgreSQL 19/Redis 8; `pytest-2026-12-24.txt` (7 passed in 17.04s); earlier expanded CI pass on `c32a2fa...` | PASS local / CI rerun pending |
+| M2 | RBAC 403, per-tenant 429 + Retry-After with second tenant unaffected, bounded job queue | Same acceptance suite; local runtime worker log | PASS local |
+| M3 | Tenant cache isolation, read-your-writes under lag, PgBouncer sizing | Synthetic 2 s lag test; real replay-pause drill (lag 32.295 s, pinned API read returned `after-lag`); PgBouncer benchmark 8,573.97 TPS, 0 failed | PASS local |
+| M4 | Replay-safe durable jobs/metering; audited privileged action | Acceptance suite plus `runtime-worker-2026-12-22.log` (duplicate key no double-count; role mutation audited) | PASS local |
+| M5 | Load moves RED dashboard/metrics, forced error fires alert, API→DB trace | Prometheus before/after: 98 → 6,152 total, 6,000 project requests, p95 35.2 ms; Jaeger trace `598ec527294a8d9600845f0a7d8cc479` with 4 PostgreSQL client spans; `P4FastBurnRate` firing at `2026-12-22T02:41:33.548563913Z` | PASS local |
+| M6 | Target-RPS load with p95, measured restore RTO/RPO, failover/rejoin, secret rotation, outage and blue-green deploy/rollback | k6: 6,001 requests, 99.58 RPS, 0 failed, 0 dropped, p95 34.88 ms, p99 125.34 ms; logical RTO 3 s/RPO 2.342 s; PITR RTO 36 s/RPO 0.154 s; failover 78 s; rejoin 16 s; rotation 139 s; Redis outage ~8.2 s; deploy 72 s / rollback 7 s; failed-readiness guard left old slot active | PASS local |
 
-## Execution boundaries
+Full measurements, raw drills and boundaries: [runtime-evidence-2026-12-24.md](runtime-evidence-2026-12-24.md).
 
-- A prior CI run passed three initial M1/M2 tests on an earlier commit. It does not certify the expanded implementation or current head.
-- The latest workflow includes M1–M5 acceptance tests on PostgreSQL 19 + Redis 8; inspect its exact-head result before recording a pass.
-- Synthetic replica-lag tests do not replace a real PostgreSQL standby replay-pause drill.
-- A configured dashboard/alert/trace pipeline does not prove that load moved the dashboard, an alert fired, or a trace arrived in Jaeger.
-- Scripts and load thresholds are harnesses, not runtime evidence. No P4 milestone is marked complete from source presence alone.
+## Test and CI boundary
 
-## To close P4
+- Final local host run: `7 passed, 1 warning in 17.04s` against disposable PostgreSQL 19 and Redis 8; `ruff check .` (0.17.8): `All checks passed!`; `mypy app` (1.20.2): `Success: no issues found in 3 source files`. Mypy is declared in the P4 dev group and added as a CI step.
+- CI workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` (including P4 acceptance). The current worktree has additional P4–P7 fixes and evidence documents and has not been committed or re-run in CI. No CI PASS is claimed for the final head.
 
-1. Pass the latest exact-head P4 acceptance workflow without weakening criteria.
-2. Execute real replica-lag and PgBouncer saturation drills.
-3. Run k6 baseline/tuning comparison and retain raw output plus Prometheus snapshots.
-4. Verify API→DB trace in Jaeger and prove P4FastBurnRate fires under sustained injected errors.
-5. Execute logical restore, physical PITR, zero-lag failover, genuine pg_rewind rejoin, and blue-green rollback; record measured RTO/RPO and deployment recovery.
-6. Obtain independent review. No overall P4 sign-off is claimed.
+## Disclosed limitations / non-claims
+
+- The 99.58 RPS load ran about 60 seconds on a 3.68 GiB local Docker VM, not a production or 30-day SLO window.
+- The accepted load ran with OTel collector/Jaeger stopped to avoid local VM contention; API→DB tracing was verified separately at low traffic.
+- Rejoin reported `no rewind required` because the fenced primary had shut down cleanly; no divergent-history rewind claim is made.
+- Grafana panels are provisioned and validated; no panel screenshot audit was retained. Prometheus queries and alert-query output are retained.
+- After failover, the promoted primary is Compose service `replica` at `127.0.0.1:5440`; `postgres` at `5439` is standby.
+
+## To close overall sign-off
+
+1. Commit final changes and run CI on that exact commit.
+2. Independent reviewer verifies raw artifacts and reproduces critical drills.
+3. Record an owned, longer-window SLO measurement and production-like resource plan if the claim needs to exceed local acceptance.

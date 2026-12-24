@@ -3,32 +3,31 @@
 **Workspace:** capstones/p6-url-shortener  
 **Acceptance contract:** book/20-capstone-projects/05-projects-p6-and-p7.md §E.1
 
+**Latest verification:** 2026-12-23 local runtime pass (functional), unchanged 10K RPS load test FAIL
+
 ## Implemented slice
 
 - PostgreSQL-backed short-code mapping with optional expiry and custom aliases.
 - Cryptographically random Base62 short keys.
-- Redis positive cache and 15-second negative cache.
+- Redis positive cache and 15-second negative cache; custom-code creation invalidates a prior negative entry.
 - Hostname/IP validation rejects non-HTTP(S), embedded credentials, local/metadata names, and any resolved non-global address (including mixed public/private DNS answers); optional explicit host allowlist.
 - Redis-backed creation rate limiting.
-- Redirect click events append to a Redis Stream, keeping synchronous PostgreSQL writes out of the redirect request path; a consumer group materializes click totals with event_id dedupe, post-commit ACK, stale pending recovery and safe trimming only after zero lag.
-- A containerized FastAPI origin is fronted by an Nginx edge cache that caches 302 responses for 30 seconds and uses `proxy_cache_lock` to coalesce cold requests for hot keys; create/stats routes bypass the edge cache. Nginx mirrors every redirect (including cache hits) to a private analytics endpoint, avoiding undercounting without double-counting origin misses. This is a local CDN/cache surrogate, not a managed CDN.
-- k6 constant-arrival-rate test targets 10,000 redirects/second and sets p95, failure-rate, checks, and dropped-iteration thresholds.
-- Regression tests cover negative-cache invalidation after custom-code creation, timezone-aware expiry/edge TTL caps, mixed public/private DNS answers, and edge-mirror analytics parity. The positive-cache expiry TTL calculation now uses the imported UTC timezone correctly.
-- Design document and operational runbook.
+- Redirect click events append to a Redis Stream; consumer-group materialization uses event_id dedupe, post-commit ACK, XAUTOCLAIM recovery and trimming only after zero pending callbacks.
+- Containerized FastAPI origin behind local Nginx edge cache: 30-second 302 caching bounded by upstream expiry `Cache-Control`, `proxy_cache_lock` cold-key coalescing, every redirect mirrored to private `/internal/click/{code}` analytics, and external `/internal/` blocked. Fixes applied after live verification: quoted `{4,16}` regex (escaped braces bypassed the cache location) and explicit `/internal/` 404 block.
+- k6 constant-arrival-rate test targeting 10,000 redirects/second with unchanged p95, failure-rate, checks, and dropped-iteration thresholds.
+- Design document, runbook, and measured local load report.
 
 ## Acceptance status
 
-| Deliverable | State |
-|---|---|
-| Design document | Implemented; architecture and scale limitations documented |
-| URL-shortener service | PASS — P6 acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` |
-| Abuse/SSRF controls | PASS — P6 acceptance workflow passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2` |
-| Runbook | Initial version added; operational drill pending |
-| 10K+ RPS load report | **Not supplied** — must be measured on a suitable generator/service environment |
-| Local edge hot-key coalescing | Implemented with Nginx `proxy_cache_lock`; runtime verification pending |
-| Managed CDN/provider integration and production Redis topology | Not implemented |
-| Durable analytics consumer/materialized click totals | Implemented with Redis consumer group, PostgreSQL deduplication and post-commit ACK; P6 acceptance CI passed |
+| Deliverable / gate | State | Evidence |
+|---|---|---|
+| Design document | Implemented and updated with local edge design and measured limitations | `capstones/p6-url-shortener/docs/design.md` |
+| Service + abuse/SSRF controls | PASS in host-loopback tests; prior CI passed on `c32a2fa6c19e6c76a6af92898a0e9671183328d2` | `docs/evidence/P6/live-runtime-2026-12-23.txt`; `7 passed`; `ruff` pass |
+| Local edge caching, coalescing, expiry, invalidation, private route, analytics parity | PASS — live Nginx runtime | `docs/evidence/P6/runtime-2026-12-23.md` |
+| Runbook | Implemented; edge-cache/analytics procedures exercised live | `capstones/p6-url-shortener/docs/runbook.md`; `docs/evidence/P6/runtime-2026-12-23.md` |
+| 10K+ RPS load report with actual measurements | Measured, **FAIL** — 2,558.17 req/s, 89.45% failures, p95 7.38s, 369,548 dropped iterations; all thresholds crossed | `docs/evidence/P6/load-report-2026-12-23.md` |
+| Managed CDN/provider integration and production Redis Cluster topology | Not implemented | Scope gap |
 
-CI workflow: `.github/workflows/p6-acceptance.yml` passed on commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`. It provisions PostgreSQL 19 and Redis 8, validates the Compose manifest, builds the API image, lints the project and runs integration tests. A passing CI result validates only the tested behavior; it does not establish the 10K RPS target.
+## Verdict
 
-A managed CDN and production Redis Cluster topology are not implemented. Local Nginx edge hot-key coalescing is implemented but runtime verification remains pending. No P6 load report or completion/sign-off is claimed.
+**PARTIAL — functional and local edge gates PASS; load target FAIL; production scale topology not implemented.** The load report now exists with actual measurements, but P6 overall acceptance/sign-off is not claimed. The new Nginx fixes also need a fresh CI run on a code-bearing commit. Do not reduce the 10K target to accommodate the local VM.

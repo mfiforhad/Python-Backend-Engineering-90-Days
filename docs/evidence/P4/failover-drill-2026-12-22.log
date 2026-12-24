@@ -1,0 +1,36 @@
+Stopping API writes and checking the standby has replayed the primary WAL.
+ Container p4-saas-worker-1 Stopping 
+ Container p4-saas-api-green-1 Stopping 
+ Container p4-saas-api-1 Stopping 
+ Container p4-saas-worker-1 Stopped 
+ Container p4-saas-api-green-1 Stopped 
+ Container p4-saas-api-1 Stopped 
+ Container p4-saas-pgbouncer-1 Stopping 
+ Container p4-saas-pgbouncer-1 Stopped 
+Fencing old primary before promotion.
+ Container p4-saas-postgres-1 Stopping 
+ Container p4-saas-postgres-1 Stopped 
+Promoting the streaming standby.
+waiting for server to promote.... done
+server promoted
+ Container p4-saas-pgbouncer-1 Recreate 
+ Container p4-saas-pgbouncer-1 Recreated 
+ Container p4-saas-pgbouncer-1 Starting 
+ Container p4-saas-pgbouncer-1 Started 
+ Container p4-saas-api-green-1 Recreate 
+ Container p4-saas-api-1 Recreate 
+ Container p4-saas-worker-1 Recreate 
+ Container p4-saas-worker-1 Recreated 
+ Container p4-saas-api-green-1 Recreated 
+ Container p4-saas-api-1 Recreated 
+ Container p4-saas-api-green-1 Starting 
+ Container p4-saas-worker-1 Starting 
+ Container p4-saas-api-1 Starting 
+ Container p4-saas-api-green-1 Started 
+ Container p4-saas-worker-1 Started 
+ Container p4-saas-api-1 Started 
+ Container p4-saas-nginx-1 Recreate 
+ Container p4-saas-nginx-1 Recreated 
+ Container p4-saas-nginx-1 Starting 
+ Container p4-saas-nginx-1 Started 
+API ready on promoted standby.

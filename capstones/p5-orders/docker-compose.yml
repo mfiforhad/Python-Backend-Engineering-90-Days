@@ -25,6 +25,17 @@ services:
     ports: ["127.0.0.1:4318:4318"]
     depends_on:
       - jaeger
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["127.0.0.1:9098:9090"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   rabbitmq:
     image: rabbitmq:4-management
     environment:

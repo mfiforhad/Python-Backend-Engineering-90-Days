@@ -1,0 +1,10 @@
+P4FastBurnRate_firing= True
+Forced-error burn-rate alert fired. The EXIT trap disables the test route and recreates both API slots.
+ Container p4-saas-api-1 Recreate 
+ Container p4-saas-api-green-1 Recreate 
+ Container p4-saas-api-1 Recreated 
+ Container p4-saas-api-green-1 Recreated 
+ Container p4-saas-api-1 Starting 
+ Container p4-saas-api-green-1 Starting 
+ Container p4-saas-api-1 Started 
+ Container p4-saas-api-green-1 Started 

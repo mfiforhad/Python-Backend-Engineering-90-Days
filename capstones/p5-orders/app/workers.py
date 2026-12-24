@@ -82,7 +82,10 @@ def consume(queue: str, topics: list[str], handler: Callable[[dict[str, Any]], N
             parent_context = extract(carrier)
             with trace.get_tracer("p5-workers").start_as_current_span(
                 queue + "." + event_type, context=parent_context
-            ):
+            ) as span:
+                span.set_attribute("p5.order_id", str(payload.get("order_id", "")))
+                span.set_attribute("p5.event_id", str(payload.get("event_id", "")))
+                span.set_attribute("p5.event_type", event_type)
                 handler(payload)
         except (json.JSONDecodeError, KeyError, TypeError, ValueError, ValidationError):
             # Malformed/schema-drift messages are isolated in the DLQ.

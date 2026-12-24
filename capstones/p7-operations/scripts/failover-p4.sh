@@ -24,8 +24,13 @@ trap cleanup EXIT
 
 echo "Stopping API writes and checking the standby has replayed the primary WAL."
 "${compose[@]}" stop api api-green worker pgbouncer
-lag=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc \
-  "SELECT COALESCE(pg_wal_lsn_diff(sent_lsn,replay_lsn),-1)::bigint FROM pg_stat_replication WHERE application_name='p4_replica'")
+lag=1
+for attempt in $(seq 1 30); do
+  lag=$("${compose[@]}" exec -T postgres psql -U p4_admin -d postgres -Atc \
+    "SELECT COALESCE(pg_wal_lsn_diff(sent_lsn,replay_lsn),-1)::bigint FROM pg_stat_replication WHERE application_name='p4_replica'")
+  [[ "$lag" == "0" ]] && break
+  sleep 1
+done
 if [[ "$lag" != "0" ]]; then
   echo "Standby is not caught up (sent/replay byte difference: $lag); aborting promotion." >&2
   exit 1
@@ -47,6 +52,7 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 "${compose[@]}" up -d --no-deps --force-recreate api api-green worker
+"${compose[@]}" up -d --no-deps --force-recreate nginx
 for attempt in $(seq 1 60); do
   if curl --fail --silent "$api_url/readyz" >/dev/null; then
     echo "API ready on promoted standby."

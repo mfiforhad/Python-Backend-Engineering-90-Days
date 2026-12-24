@@ -10,12 +10,12 @@ import pika
 import pytest
 from sqlalchemy import text
 
-os.environ.setdefault("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@localhost:5455/p5_orders")
-os.environ.setdefault("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@localhost:5455/p5_payments")
-os.environ.setdefault("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@localhost:5455/p5_inventory")
+os.environ.setdefault("ORDERS_DATABASE_URL", "postgresql+psycopg://p5_orders_app:p5_orders_local_only@127.0.0.1:5455/p5_orders")
+os.environ.setdefault("PAYMENTS_DATABASE_URL", "postgresql+psycopg://p5_payments_app:p5_payments_local_only@127.0.0.1:5455/p5_payments")
+os.environ.setdefault("INVENTORY_DATABASE_URL", "postgresql+psycopg://p5_inventory_app:p5_inventory_local_only@127.0.0.1:5455/p5_inventory")
 
 from app import core
-from app.contracts import OrderCreated
+from app.contracts import OrderCreated, PaymentSucceeded
 from app.workers import replay_dlq
 
 
@@ -38,6 +38,11 @@ def test_m1_contract_rejects_unknown_field_and_invalid_quantity() -> None:
         OrderCreated.model_validate({**payload, "quantity": 0})
     with pytest.raises(ValueError):
         OrderCreated.model_validate({**payload, "unexpected": "schema-drift"})
+    paid = {"event_id": str(uuid4()), "event_type": "PaymentSucceeded", "order_id": str(uuid4()),
+            "amount_cents": 2500, "sku": "SKU-1", "quantity": 1}
+    assert PaymentSucceeded.model_validate(paid).sku == "SKU-1"
+    with pytest.raises(ValueError):
+        PaymentSucceeded.model_validate({**paid, "unexpected": "schema-drift"})
 
 
 def test_m2_order_and_outbox_are_atomic_and_relay_recovers() -> None:

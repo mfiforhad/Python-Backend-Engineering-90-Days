@@ -1,0 +1,4 @@
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/23 15:47:38 [notice] 364#364: signal process started
+{"status":"ready"}Rollback complete: api-green -> api

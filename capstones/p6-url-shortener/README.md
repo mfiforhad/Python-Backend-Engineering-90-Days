@@ -16,7 +16,15 @@ Implementation workspace for the P6 brief in book/20-capstone-projects/05-projec
 
 ## Acceptance status
 
-The P6 GitHub Actions workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`: Compose validation, API image build, lint and integration tests all passed. This is not a P6 performance pass. A 10K+ RPS run has not been executed. Local Nginx edge request coalescing is implemented but runtime verification is pending; a managed CDN and production Redis Cluster topology remain outstanding. The analytics consumer is implemented. The target must not be reduced to accommodate a weak generator.
+The P6 GitHub Actions workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`: Compose validation, API image build, lint and integration tests all passed. That run predates the local Nginx regex and private-route fixes below; rerun CI on the next code-bearing commit before treating them as CI-certified.
+
+Local runtime verification on 2026-12-23 (working tree with Nginx fixes):
+
+- Host-loopback acceptance suite: `7 passed, 1 warning in 9.31s`; `ruff check .` passed.
+- Live Nginx edge behavior: PASS — negative-cache invalidation (`!missing` TTL 15s -> delete -> MISS/HIT), 20 concurrent cold requests coalesced to 1 origin GET plus 19 HITs with 20 mirrored click events, expiry `302` -> `404 EXPIRED` with bounded `max-age`, private `/internal/` blocked externally, and analytics parity (`25` stream events materialized, pending `0`). See `docs/evidence/P6/runtime-2026-12-23.md`.
+- Unchanged 10,000 RPS k6 acceptance run: **FAIL** — 2,558.17 req/s, 89.45% failures, p95 7.38 s, 369,548 dropped iterations; all thresholds crossed. This is a measured load report, not a pass. See `docs/evidence/P6/load-report-2026-12-23.md`.
+
+A managed CDN and production Redis Cluster topology remain unimplemented. No P6 overall acceptance or 10K+ RPS sign-off is claimed.
 
 ## Run locally
 

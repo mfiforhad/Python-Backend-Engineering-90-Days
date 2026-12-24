@@ -1,0 +1,21 @@
+Pre-fix load (p5-load-1798051468), 50 orders concurrency 20:
+create_seconds=6.061 create_rps=8.25 create_p95_ms=5600.9
+end_to_end_seconds=126.456 end_to_end_order_rps=0.4
+final_states={'pending': 44, 'confirmed': 5, 'paid': 1}
+Root cause measured: localhost IPv6 fallback (~2.08s per RabbitMQ connection, ~2.1s first PG connect) with a new RabbitMQ connection per outbox event.
+
+Post-fix load (p5-load-fixed-1798051774), 100 orders concurrency 20:
+create_seconds=8.569 create_rps=11.67 create_p95_ms=2086.4
+end_to_end_seconds=70.254 end_to_end_order_rps=1.42
+final_states={'confirmed': 100}
+outbox published=100/100
+consumer metrics:
+p5_consumer_messages_total{consumer="p5.payments",event_type="OrderCreated",outcome="acked"} 100.0
+p5_consumer_messages_total{consumer="p5.inventory",event_type="PaymentSucceeded",outcome="acked"} 100.0
+p5_consumer_messages_total{consumer="p5.orders",event_type="PaymentSucceeded",outcome="acked"} 100.0
+p5_consumer_messages_total{consumer="p5.orders",event_type="StockReserved",outcome="acked"} 100.0
+final queue check before stop:
+p5.payments ready=0 consumers=1
+p5.inventory ready=0 consumers=1
+p5.orders ready=0 consumers=1
+p5.dlq ready=0 consumers=0

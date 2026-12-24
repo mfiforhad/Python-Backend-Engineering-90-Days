@@ -12,6 +12,7 @@ services:
     volumes:
       - p4_pgdata:/var/lib/postgresql
       - ./migrations/000-archive-config.sh:/docker-entrypoint-initdb.d/000-archive-config.sh:ro
+      - ./migrations/000-replication-hba.sh:/docker-entrypoint-initdb.d/000-replication-hba.sh:ro
       - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
       - ./artifacts/wal_archive:/var/lib/postgresql/wal_archive
     networks: [p4-observe]
@@ -23,19 +24,21 @@ services:
 
   replica:
     image: postgres:19
+    user: postgres
     entrypoint: ["/bin/bash", "-c"]
-    command: >-
-      set -euo pipefail;
-      until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
-      if [ ! -s "$$PGDATA/PG_VERSION" ]; then
-        export PGPASSWORD=p4_replica_local_only;
-        pg_basebackup --dbname="host=postgres user=p4_replicator password=p4_replica_local_only application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
-        # PostgreSQL 19 does not copy application_name from pg_basebackup's
-        # --dbname into the generated primary_conninfo. Failover fencing checks
-        # pg_stat_replication.application_name, so set it explicitly here.
-        sed -i "/^primary_conninfo =/c\\primary_conninfo = 'host=postgres port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_replica'" "$$PGDATA/postgresql.auto.conf";
-      fi;
-      exec postgres -D "$$PGDATA" -c hot_standby=on
+    command:
+      - |
+        set -euo pipefail;
+        until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          export PGPASSWORD=p4_replica_local_only;
+          pg_basebackup --dbname="host=postgres user=p4_replicator password=p4_replica_local_only application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
+          # PostgreSQL 19 does not copy application_name from pg_basebackup's
+          # --dbname into the generated primary_conninfo. Failover fencing checks
+          # pg_stat_replication.application_name, so set it explicitly here.
+          sed -i "/^primary_conninfo =/c\\primary_conninfo = 'host=postgres port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_replica'" "$$PGDATA/postgresql.auto.conf";
+        fi;
+        exec postgres -D "$$PGDATA" -c hot_standby=on
     environment:
       PGDATA: /var/lib/postgresql/19/docker
     ports: ["127.0.0.1:5440:5432"]
@@ -53,7 +56,7 @@ services:
       retries: 60
 
   pgbouncer:
-    image: edoburu/pgbouncer:1.24.1
+    image: edoburu/pgbouncer:v1.24.1-p1
     environment:
       DB_HOST: ${P4_ACTIVE_DB_HOST:-postgres}
       DB_PORT: 5432
@@ -124,6 +127,9 @@ services:
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
       RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
       P4_METRIC_TENANTS: ${P4_METRIC_TENANTS:-}
+      P4_DB_POOL_SIZE: ${P4_DB_POOL_SIZE:-10}
+      P4_DB_MAX_OVERFLOW: ${P4_DB_MAX_OVERFLOW:-10}
+      P4_DB_POOL_TIMEOUT: ${P4_DB_POOL_TIMEOUT:-30}
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     networks: [p4-observe]
     depends_on:

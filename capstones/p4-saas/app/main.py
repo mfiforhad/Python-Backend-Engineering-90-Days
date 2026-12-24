@@ -8,7 +8,8 @@ import os
 import secrets
 import time
 from collections.abc import Generator
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import jwt
@@ -20,7 +21,14 @@ from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Histogram,
+    generate_latest,
+    multiprocess,
+)
 from pydantic import BaseModel, Field
 from redis import Redis
 from sqlalchemy import create_engine, text
@@ -92,6 +100,10 @@ if os.getenv("P4_ENABLE_FAILURE_INJECTION", "false").lower() == "true":
 
 @app.get("/metrics")
 def metrics() -> Response:
+    if os.getenv("PROMETHEUS_MULTIPROC_DIR"):
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry)
+        return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
@@ -147,8 +159,8 @@ def principal_from_request(request: Request) -> dict[str, str] | None:
         raise HTTPException(401, "Invalid or expired token") from None
 
 
-def get_db(request: Request) -> Generator[Connection]:
-    principal = principal_from_request(request)
+@contextmanager
+def tenant_transaction(principal: dict[str, str] | None = None) -> Generator[Connection]:
     with engine.begin() as conn:
         if principal:
             conn.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
@@ -186,8 +198,11 @@ def rate_limit(principal: dict[str, str] = Depends(require_principal)) -> None:
         "tokens=tokens-1; redis.call('HSET',KEYS[1],'tokens',tokens,'updated',now); "
         "redis.call('EXPIRE',KEYS[1],math.ceil(capacity/refill*2)); return {1,0}"
     )
-    allowed, retry_after = redis.eval(script, 1, key, RATE_LIMIT,
-                                      RATE_LIMIT / RATE_WINDOW, time.time())
+    allowed, retry_after = cast(
+        tuple[int, int],
+        redis.eval(script, 1, key, str(RATE_LIMIT), str(RATE_LIMIT / RATE_WINDOW),
+                   str(time.time())),
+    )
     if int(allowed) == 0:
         raise HTTPException(429, "Tenant rate limit exceeded",
                             headers={"Retry-After": str(max(1, int(retry_after)))})
@@ -227,9 +242,10 @@ def signup(payload: Signup) -> dict[str, str]:
 
 
 @app.post("/api/v1/auth/login")
-def login(payload: Login, db: Connection = Depends(get_db)) -> dict[str, str]:
-    row = db.execute(text("""SELECT * FROM p4_auth_lookup(:slug,:email)"""),
-        {"slug": payload.tenant_slug, "email": payload.email}).mappings().first()
+def login(payload: Login) -> dict[str, str]:
+    with tenant_transaction() as conn:
+        row = conn.execute(text("""SELECT * FROM p4_auth_lookup(:slug,:email)"""),
+            {"slug": payload.tenant_slug, "email": payload.email}).mappings().first()
     if not row or not row["is_active"] or not password_matches(payload.password, row["password_hash"]):
         raise HTTPException(401, "Invalid credentials")
     now = int(time.time())
@@ -241,23 +257,26 @@ def login(payload: Login, db: Connection = Depends(get_db)) -> dict[str, str]:
 
 @app.get("/api/v1/projects")
 def list_projects(
-    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+    principal: dict[str, str] = Depends(require_principal),
+    _: None = Depends(rate_limit),
 ) -> list[dict[str, str]]:
-    rows = db.execute(text("SELECT id,name,created_at FROM projects ORDER BY created_at DESC"))
-    return [{"id": str(r.id), "name": r.name, "created_at": r.created_at.isoformat()} for r in rows]
+    with tenant_transaction(principal) as conn:
+        rows = conn.execute(text("SELECT id,name,created_at FROM projects ORDER BY created_at DESC"))
+        return [{"id": str(r.id), "name": r.name, "created_at": r.created_at.isoformat()} for r in rows]
 
 
 @app.post("/api/v1/projects", status_code=201)
 def create_project(
     payload: ProjectIn, principal: dict[str, str] = Depends(require_principal),
-    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+    _: None = Depends(rate_limit),
 ) -> dict[str, str]:
-    row = db.execute(text("""INSERT INTO projects(tenant_id,name)
-        VALUES (:tenant,:name) RETURNING id,name,created_at"""),
-        {"tenant": principal["tenant_id"], "name": payload.name}).mappings().one()
-    db.execute(text("""INSERT INTO usage_events(tenant_id,event_key,metric,quantity)
-        VALUES (:tenant,:key,'project.created',1) ON CONFLICT (tenant_id,event_key) DO NOTHING"""),
-        {"tenant": principal["tenant_id"], "key": f"project:{row['id']}"})
+    with tenant_transaction(principal) as conn:
+        row = conn.execute(text("""INSERT INTO projects(tenant_id,name)
+            VALUES (:tenant,:name) RETURNING id,name,created_at"""),
+            {"tenant": principal["tenant_id"], "name": payload.name}).mappings().one()
+        conn.execute(text("""INSERT INTO usage_events(tenant_id,event_key,metric,quantity)
+            VALUES (:tenant,:key,'project.created',1) ON CONFLICT (tenant_id,event_key) DO NOTHING"""),
+            {"tenant": principal["tenant_id"], "key": f"project:{row['id']}"})
     result = {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
     redis.setex(f"p4:rw:{principal['tenant_id']}:{row['id']}", READ_YOUR_WRITES_SECONDS, "1")
     redis.setex(f"p4:project:{principal['tenant_id']}:{row['id']}", 60, json.dumps(result))
@@ -267,10 +286,10 @@ def create_project(
 @app.get("/api/v1/projects/{project_id}")
 def get_project(
     project_id: UUID, principal: dict[str, str] = Depends(require_principal),
-    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+    _: None = Depends(rate_limit),
 ) -> dict[str, str]:
     cache_key = f"p4:project:{principal['tenant_id']}:{project_id}"
-    cached = redis.get(cache_key)
+    cached = cast(str | None, redis.get(cache_key))
     if cached:
         return json.loads(cached)
     read_your_writes = redis.exists(f"p4:rw:{principal['tenant_id']}:{project_id}")
@@ -280,9 +299,9 @@ def get_project(
             with replica_engine.begin() as replica:
                 replica.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
                                 {"tenant": principal["tenant_id"]})
-                lag = replica.execute(text("""SELECT COALESCE(
-                    EXTRACT(EPOCH FROM now()-pg_last_xact_replay_timestamp()),0)""")).scalar_one()
-                if float(lag) <= MAX_REPLICA_LAG_SECONDS:
+                lag: float = float(replica.execute(text("""SELECT COALESCE(
+                    EXTRACT(EPOCH FROM now()-pg_last_xact_replay_timestamp()),0)""")).scalar_one())
+                if lag <= MAX_REPLICA_LAG_SECONDS:
                     row = replica.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
                                           {"id": project_id}).mappings().first()
         except SQLAlchemyError:
@@ -290,8 +309,9 @@ def get_project(
             row = None
     if row is None:
         # Recent writes, stale replicas, and replica misses fall back to the primary.
-        row = db.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
-                         {"id": project_id}).mappings().first()
+        with tenant_transaction(principal) as conn:
+            row = conn.execute(text("SELECT id,name,created_at FROM projects WHERE id=:id"),
+                               {"id": project_id}).mappings().first()
     if row is None:
         raise HTTPException(404, "Project not found")
     result = {"id": str(row["id"]), "name": row["name"], "created_at": row["created_at"].isoformat()}
@@ -303,24 +323,26 @@ def get_project(
 def admin_users(
     email_prefix: str | None = None, limit: int = 50,
     principal: dict[str, str] = Depends(require_admin), _: None = Depends(rate_limit),
-    db: Connection = Depends(get_db),
 ) -> list[dict[str, str]]:
     if not 1 <= limit <= 100:
         raise HTTPException(422, "Limit must be between 1 and 100")
-    rows = db.execute(text("""SELECT id,email,role FROM users
-        WHERE (:prefix IS NULL OR email LIKE :prefix || '%')
-        ORDER BY email LIMIT :limit"""),
-        {"prefix": email_prefix.lower() if email_prefix else None, "limit": limit})
-    return [{"id": str(r.id), "email": r.email, "role": r.role} for r in rows]
+    with tenant_transaction(principal) as conn:
+        rows = conn.execute(text("""SELECT id,email,role FROM users
+            WHERE (:prefix IS NULL OR email LIKE :prefix || '%')
+            ORDER BY email LIMIT :limit"""),
+            {"prefix": email_prefix.lower() if email_prefix else None, "limit": limit})
+        return [{"id": str(r.id), "email": r.email, "role": r.role} for r in rows]
 
 
 @app.get("/api/v1/usage")
 def usage_summary(
-    _: None = Depends(rate_limit), db: Connection = Depends(get_db),
+    principal: dict[str, str] = Depends(require_principal),
+    _: None = Depends(rate_limit),
 ) -> list[dict[str, str | int]]:
-    rows = db.execute(text("""SELECT metric,sum(quantity)::bigint AS quantity
-        FROM usage_events GROUP BY metric ORDER BY metric"""))
-    return [{"metric": r.metric, "quantity": int(r.quantity)} for r in rows]
+    with tenant_transaction(principal) as conn:
+        rows = conn.execute(text("""SELECT metric,sum(quantity)::bigint AS quantity
+            FROM usage_events GROUP BY metric ORDER BY metric"""))
+        return [{"metric": r.metric, "quantity": int(r.quantity)} for r in rows]
 
 def process_job(job_id: UUID, tenant_id: UUID) -> bool:
     """Process a durable job once; the usage event's unique key is the effect guard."""
@@ -344,65 +366,67 @@ def process_job(job_id: UUID, tenant_id: UUID) -> bool:
 @app.post("/api/v1/jobs", status_code=202)
 def enqueue_job(
     payload: JobIn, idempotency_key: str = Header(alias="Idempotency-Key"),
-    principal: dict[str, str] = Depends(require_principal), db: Connection = Depends(get_db),
+    principal: dict[str, str] = Depends(require_principal),
 ) -> dict[str, str]:
     if not idempotency_key or len(idempotency_key) > 128:
         raise HTTPException(422, "A bounded Idempotency-Key is required")
     tenant_id = principal["tenant_id"]
-    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:tenant,0))"),
-               {"tenant": tenant_id})
-    existing = db.execute(text("""SELECT id,status FROM jobs
-        WHERE tenant_id=:tenant AND job_key=:key"""),
-        {"tenant": tenant_id, "key": idempotency_key}).mappings().first()
-    if existing:
-        return {"job_id": str(existing["id"]), "status": existing["status"]}
-    pending = db.execute(text("""SELECT count(*) FROM jobs
-        WHERE tenant_id=:tenant AND status='queued'"""), {"tenant": tenant_id}).scalar_one()
-    if int(pending) >= MAX_PENDING_JOBS:
-        raise HTTPException(429, "Tenant job queue is full", headers={"Retry-After": "5"})
-    row = db.execute(text("""INSERT INTO jobs(tenant_id,job_key,job_type,payload)
-        VALUES (:tenant,:key,'usage',CAST(:payload AS jsonb)) RETURNING id,status"""),
-        {"tenant": tenant_id, "key": idempotency_key,
-         "payload": json.dumps(payload.model_dump())}).mappings().one()
-    return {"job_id": str(row["id"]), "status": row["status"]}
+    with tenant_transaction(principal) as conn:
+        conn.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:tenant,0))"),
+                     {"tenant": tenant_id})
+        existing = conn.execute(text("""SELECT id,status FROM jobs
+            WHERE tenant_id=:tenant AND job_key=:key"""),
+            {"tenant": tenant_id, "key": idempotency_key}).mappings().first()
+        if existing:
+            return {"job_id": str(existing["id"]), "status": existing["status"]}
+        pending: int = int(conn.execute(text("""SELECT count(*) FROM jobs
+            WHERE tenant_id=:tenant AND status='queued'"""), {"tenant": tenant_id}).scalar_one())
+        if pending >= MAX_PENDING_JOBS:
+            raise HTTPException(429, "Tenant job queue is full", headers={"Retry-After": "5"})
+        row = conn.execute(text("""INSERT INTO jobs(tenant_id,job_key,job_type,payload)
+            VALUES (:tenant,:key,'usage',CAST(:payload AS jsonb)) RETURNING id,status"""),
+            {"tenant": tenant_id, "key": idempotency_key,
+             "payload": json.dumps(payload.model_dump())}).mappings().one()
+        return {"job_id": str(row["id"]), "status": row["status"]}
 
 
 @app.post("/api/v1/admin/users/{user_id}/role")
 def change_role(
     user_id: UUID, role: str, principal: dict[str, str] = Depends(require_admin),
-    db: Connection = Depends(get_db),
 ) -> dict[str, str]:
     if role not in {"admin", "member"}:
         raise HTTPException(422, "Role must be admin or member")
-    row = db.execute(text("""UPDATE users SET role=:role WHERE id=:id
-        RETURNING id,email,role"""), {"role": role, "id": user_id}).mappings().first()
-    if row is None:
-        raise HTTPException(404, "User not found")
-    db.execute(text("""INSERT INTO audit_log(tenant_id,actor_id,action,resource,metadata)
-        VALUES (:tenant,:actor,'user.role_changed',:resource,CAST(:metadata AS jsonb))"""),
-        {"tenant": principal["tenant_id"], "actor": principal["user_id"],
-         "resource": f"user:{user_id}", "metadata": json.dumps({"role": role})})
-    return {"id": str(row["id"]), "email": row["email"], "role": row["role"]}
+    with tenant_transaction(principal) as conn:
+        row = conn.execute(text("""UPDATE users SET role=:role WHERE id=:id
+            RETURNING id,email,role"""), {"role": role, "id": user_id}).mappings().first()
+        if row is None:
+            raise HTTPException(404, "User not found")
+        conn.execute(text("""INSERT INTO audit_log(tenant_id,actor_id,action,resource,metadata)
+            VALUES (:tenant,:actor,'user.role_changed',:resource,CAST(:metadata AS jsonb))"""),
+            {"tenant": principal["tenant_id"], "actor": principal["user_id"],
+             "resource": f"user:{user_id}", "metadata": json.dumps({"role": role})})
+        return {"id": str(row["id"]), "email": row["email"], "role": row["role"]}
 
 
 @app.get("/api/v1/admin/audit")
 def list_audit(
     _: None = Depends(rate_limit), principal: dict[str, str] = Depends(require_admin),
-    db: Connection = Depends(get_db),
 ) -> list[dict[str, str]]:
-    rows = db.execute(text("SELECT action,resource,created_at FROM audit_log ORDER BY created_at DESC"))
-    return [{"action": r.action, "resource": r.resource, "created_at": r.created_at.isoformat()} for r in rows]
+    with tenant_transaction(principal) as conn:
+        rows = conn.execute(text("SELECT action,resource,created_at FROM audit_log ORDER BY created_at DESC"))
+        return [{"action": r.action, "resource": r.resource, "created_at": r.created_at.isoformat()} for r in rows]
 
 def run_pending_jobs(batch_size: int = 100) -> int:
     with engine.connect() as conn:
-        tenants = conn.execute(text("SELECT id FROM tenants ORDER BY created_at")).scalars().all()
+        tenants = cast(list[UUID], conn.execute(
+            text("SELECT id FROM tenants ORDER BY created_at")).scalars().all())
     processed = 0
     for tenant_id in tenants:
         with engine.begin() as conn:
             conn.execute(text("SELECT set_config('app.tenant_id',:tenant,true)"),
                          {"tenant": str(tenant_id)})
-            job_ids = conn.execute(text("""SELECT id FROM jobs WHERE status='queued'
-                ORDER BY created_at LIMIT :limit"""), {"limit": batch_size}).scalars().all()
+            job_ids = cast(list[UUID], conn.execute(text("""SELECT id FROM jobs WHERE status='queued'
+                ORDER BY created_at LIMIT :limit"""), {"limit": batch_size}).scalars().all())
         for job_id in job_ids:
             processed += int(process_job(job_id, tenant_id))
     return processed

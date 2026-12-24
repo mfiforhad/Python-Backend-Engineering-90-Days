@@ -7,12 +7,14 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 - SLO definitions, Prometheus alert rules, Grafana dashboards and Jaeger distributed tracing.
 - Game-day sequence and evidence checklist.
 - Logical and physical backup/PITR restore, failover/rejoin, secret-rotation, dependency-outage and blue-green deployment/rollback drill scripts.
-- Postmortem and cost-review templates.
-- Five-page operations report template.
+- **Executed reports:** [five-page operations report](docs/operations-report.md), [controlled-incident postmortem](docs/postmortem.md), and [local cost review](docs/cost-review.md).
+- Templates retained for re-execution: `docs/operations-report-template.md`, `docs/postmortem-template.md`, `docs/cost-review-template.md`.
 
 ## Current status
 
-The P7 GitHub Actions configuration-validation workflow passed on code-bearing commit `c32a2fa6c19e6c76a6af92898a0e9671183328d2`, validating shell scripts, Grafana JSON, Prometheus configuration and rules, OpenTelemetry collector configs, Nginx configs and Compose manifests. This is not a completed game day. Dashboard/alert verification, P7-system restore/failover, secret rotation, dependency outage, postmortem, and cost review have not yet been executed or measured. The Chapter 16/17 PostgreSQL lab evidence remains technique evidence only and is not substituted for P7 acceptance.
+A local disposable game day was executed against the P4 SaaS stack on 2026-12-22 through 2026-12-24 UTC. Measured results: k6 accepted load 6,001 requests at 99.58 RPS with 0 failures, p95 34.88 ms; logical restore RTO 3 s / RPO 2.342 s; PITR RTO 36 s / RPO 0.154 s; failover 78 s; rejoin 16 s; secret rotation 139 s; Redis outage about 8.2 s; blue-green deploy 72 s / rollback 7 s; `P4FastBurnRate` fired at `2026-12-22T02:41:33.548563913Z`; API→DB trace `598ec527294a8d9600845f0a7d8cc479` captured. Configuration validation passed on 2026-12-24 (`docs/evidence/P7/config-validation-2026-12-24.txt`).
+
+Operational sign-off is **withheld**: the final working-tree changes have not been committed/re-run in CI, no independent reviewer has verified the artifacts, and several event timestamps, panel screenshots and request-level outage metrics were not retained. The earlier GitHub Actions pass on `c32a2fa6c19e6c76a6af92898a0e9671183328d2` predates these local edits. No production or 30-day SLO attainment is claimed. The executed scope is documented in `docs/evidence/P7/runtime-evidence-2026-12-24.md` and `docs/evidence/P7/audit.md`.
 
 ## Start the disposable system
 

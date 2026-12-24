@@ -1,0 +1,20 @@
+ pg_drop_replication_slot 
+--------------------------
+ 
+(1 row)
+
+ pg_create_physical_replication_slot 
+-------------------------------------
+ (p4_primary_rejoin,)
+(1 row)
+
+ Container p4-saas-postgres-run-32f7c3933798 Creating 
+ Container p4-saas-postgres-run-32f7c3933798 Created 
+pg_rewind: connected to server
+pg_rewind: servers diverged at WAL location 0/280000A8 on timeline 1
+pg_rewind: no rewind required
+ Container p4-saas-postgres-run-fb96e2758c78 Creating 
+ Container p4-saas-postgres-run-fb96e2758c78 Created 
+ Container p4-saas-postgres-1 Starting 
+ Container p4-saas-postgres-1 Started 
+Old primary rejoined as standby.
