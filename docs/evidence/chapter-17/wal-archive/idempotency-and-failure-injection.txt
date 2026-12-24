@@ -1,0 +1,46 @@
+# Chapter 17.3 — WAL archiving: idempotency and failure injection (sanitized)
+
+PostgreSQL 19.0, archive_mode=on, archive_timeout=60s, archive volume mounted at
+/archive. archive_command:
+
+  if test -f /archive/%f; then cmp -s %p /archive/%f; else install -m 0600 %p /archive/%f; fi
+
+## Archive-command logic (direct shell check, run as postgres)
+identical_segment_rc=0   # existing identical segment -> success (idempotent)
+conflicting_segment_rc=1 # existing different segment -> non-zero (fail closed)
+
+## Controlled failure injection: make /archive unwritable
+Before outage:
+ archived_count | failed_count |            last_archived_wal             |     last_failed_wal
+----------------+--------------+------------------------------------------+--------------------------
+              5 |            4 | 000000010000000000000004.00000028.backup | 000000010000000000000001
+
+  docker exec -u root lab17_pg chmod 500 /archive
+  select pg_switch_wal();   -> new segment generated, archiving fails
+
+During outage (after ~6s):
+ archived_count | failed_count |            last_archived_wal             |     last_failed_wal
+----------------+--------------+------------------------------------------+--------------------------
+              5 |            7 | 000000010000000000000004.00000028.backup | 000000010000000000000005
+
+  -> failed_count increased 4 -> 7; last_failed_wal advanced to ...0005.
+
+## Recovery: restore /archive permissions
+  docker exec -u root lab17_pg chmod 700 /archive
+
+  t+5s : archived_count=5 failed_count=7 last_archived_wal=...0004.00000028.backup
+  t+10s: archived_count=7 failed_count=7 last_archived_wal=...0006
+
+  -> archiver retried with backoff, archived the failed segment and the next
+     one; failed_count stopped climbing.
+
+## Current steady state (later capture)
+ archived_count | failed_count |    last_archived_wal
+----------------+--------------+--------------------------
+             12 |            7 | 00000001000000000000000B
+
+Interpretation: the `failed_count` baseline includes the initial container
+startup window before /archive was chowned to postgres. The controlled test
+above is the meaningful failure/recovery evidence: archiving failed closed when
+the directory was unwritable and recovered automatically once it was writable.
+Alert on a rising `failed_count` and on the age of the newest archived WAL.

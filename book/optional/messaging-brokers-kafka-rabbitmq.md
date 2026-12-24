@@ -2,7 +2,7 @@
 
 > **You are here:** Optional → [Book index](../README.md) → **Optional · Messaging Brokers: Kafka and RabbitMQ**
 >
-> **Companion chapter:** [10 — Caching, Jobs & Messaging](../10-caching-jobs-messaging.md) (section 10.5)
+> **Companion chapter:** [10 — Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md) (section 10.5)
 >
 > **Tier:** 🔵 Optional · **Time:** 8–12 hours · **Prerequisite chapters:** `10`, `14`, `18`
 

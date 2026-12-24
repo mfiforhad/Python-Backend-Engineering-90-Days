@@ -1,14 +1,14 @@
 # Optional — Kubernetes Concepts
 
-> **You are here:** Optional → [Book index](../README.md) → **Optional · Kubernetes Concepts**
+> **You are here:** Optional → [Book index].../README.md) → **Optional · Kubernetes Concepts**
 >
-> **Companion chapter:** [13 — Deployment & DevOps](../13-deployment-devops.md)
+> **Companion chapter:** [13 — Deployment & DevOps].../13-deployment-devops.md)
 >
 > **Tier:** 🔵 Optional · **Time:** 8–12 hours · **Prerequisite chapters:** `13`, `14`
 
 ## What you will build
 
-Deploy the Task API to a local Kubernetes cluster (kind or k3d): a Deployment, a Service, an Ingress, ConfigMaps and Secrets, health probes, resource requests/limits, and a rolling update you can roll back. You will read cluster state with `kubectl` and understand why a Pod is unhealthy.
+Deploy the Task API to a local Kubernetes cluster .kind or k3d): a Deployment, a Service, an Ingress, ConfigMaps and Secrets, health probes, resource requests/limits, and a rolling update you can roll back. You will read cluster state with `kubectl` and understand why a Pod is unhealthy.
 
 By the end you will be able to:
 
@@ -165,7 +165,7 @@ stringData:
 | Readiness | Can it take traffic? | 503s / no traffic |
 | Liveness | Is it deadlocked? | Restart loop |
 
-- Readiness should check dependencies critical for serving, not every dependency (avoid cascading outages).
+- Readiness should check dependencies critical for serving, not every dependency .avoid cascading outages).
 - A liveness probe that fails under load causes restart storms. Keep it cheap.
 - Requests drive scheduling; limits cap usage. A CPU limit that is too low causes throttling.
 
@@ -254,35 +254,35 @@ kubectl exec -it <pod> -- sh
 
 ## Practice
 
-### Exercise 1 — Deploy (30 min)
+### Exercise 1 — Deploy .30 min)
 **Problem:** Deploy the API with 2 replicas and a Service. Acceptance: pods Running; Service reaches them.
 <details><summary>Hint 1</summary> Deployment + Service with matching selectors.</details>
 <details><summary>Hint 2</summary> Load the image into kind first.</details>
 <details><summary>Full solution</summary> Apply A.1–A.2; `kubectl get pods,svc`; port-forward to test. Expected: 2 Running pods. Common wrong turn: selector mismatch between Deployment and Service.
 </details>
 
-### Exercise 2 — Probes (25 min)
+### Exercise 2 — Probes .25 min)
 **Problem:** Make readiness depend on `/readyz`. Acceptance: breaking readiness removes the pod from endpoints.
 <details><summary>Hint 1</summary> Add a readinessProbe.</details>
 <details><summary>Hint 2</summary> Return 503 from `/readyz` to test.</details>
 <details><summary>Full solution</summary> Add the probe; temporarily fail it; `kubectl get endpoints`. Expected: the pod leaves endpoints. Common wrong turn: using liveness for dependency checks, causing restarts.
 </details>
 
-### Exercise 3 — Rollout and undo (25 min)
+### Exercise 3 — Rollout and undo .25 min)
 **Problem:** Roll out v2 and undo. Acceptance: history shows both revisions.
 <details><summary>Hint 1</summary> `kubectl set image`.</details>
 <details><summary>Hint 2</summary> `rollout undo`.</details>
 <details><summary>Full solution</summary> Build v2, load, set image, watch status, then undo. Expected: revision history and a clean rollback. Common wrong turn: `latest` tag so no new rollout happens.
 </details>
 
-### Exercise 4 — Resources (25 min)
+### Exercise 4 — Resources .25 min)
 **Problem:** Set requests and prove a too-low memory limit yields `OOMKilled`. Acceptance: event recorded.
 <details><summary>Hint 1</summary> Set a tiny memory limit.</details>
 <details><summary>Hint 2</summary> Allocate more than the limit.</details>
 <details><summary>Full solution</summary> Lower the limit; trigger allocation; `kubectl describe`. Expected: `OOMKilled`. Common wrong turn: no limits, so the pod starves neighbors instead.
 </details>
 
-### Exercise 5 — Diagnose (20 min)
+### Exercise 5 — Diagnose .20 min)
 **Problem:** Diagnose a `CrashLoopBackOff` from logs and events. Acceptance: a written root cause.
 <details><summary>Hint 1</summary> `logs --previous`.</details>
 <details><summary>Hint 2</summary> Check missing config.</details>
@@ -348,9 +348,9 @@ kubectl exec -it <pod> -- sh
 
 | Resource | Teaches | Difficulty |
 |---|---|---|
-| [Kubernetes Docs](https://kubernetes.io/docs/home/) | Concepts and API | Medium |
-| [kind](https://kind.sigs.k8s.io/) | Local clusters | Easy |
-| [kubectl Cheat Sheet](https://kubernetes.io/docs/reference/kubectl/cheatsheet/) | Commands | Easy |
+| [Kubernetes Docs].https://kubernetes.io/docs/home/) | Concepts and API | Medium |
+| [kind].https://kind.sigs.k8s.io/) | Local clusters | Easy |
+| [kubectl Cheat Sheet].https://kubernetes.io/docs/reference/kubectl/cheatsheet/) | Commands | Easy |
 
 ## Quick reference
 
@@ -367,4 +367,4 @@ kubectl exec -it <pod> -- sh
 
 ## Next
 
-Return to the [book index](../README.md), or continue to [Microservices build](microservices-build.md).
+Return to the [book index].../README.md), or continue to [Microservices build].microservices-build.md).

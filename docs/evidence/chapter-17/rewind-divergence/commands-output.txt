@@ -1,0 +1,284 @@
+Chapter 17 divergent-history pg_rewind drill (17-T7) — sanitized command output
+Execution date: 2026-12-21 (UTC container timestamps 00:23–00:28)
+Commit under test: da0e38e5c55a4182e8c971570e356b143fe0123d (clean working tree)
+PostgreSQL: 19.0 (Debian 19.0-2.pgdg13+1) on both nodes
+Host runtime: Windows, Docker Desktop 29.8.2
+Network: lab19_accept_net 172.30.0.0/24 (no published ports)
+Node A (old/fenced primary -> rewind target -> standby): lab19_rewind_a 172.30.0.4
+Node B (standby -> promoted primary / rewind source):  lab19_rewind_b 172.30.0.5
+Shared system identifier: 7721546274559578155
+Credentials: passed via env/socket only; redacted here.
+
+=====================================================================
+1. Prerequisites and topology
+=====================================================================
+A settings: wal_level=replica, max_wal_senders=10, max_replication_slots=10,
+            hot_standby=on, full_page_writes=on, wal_log_hints=on
+B settings: replica|on|on|on  (wal_level|full_page_writes|wal_log_hints|hot_standby)
+B data_checksums: on
+Both nodes: PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1)
+Roles: replicator (LOGIN, REPLICATION), rewind_user (LOGIN, non-superuser)
+rewind_user grants (applied in database `postgres`, source-server database):
+  pg_ls_dir(text, boolean, boolean), pg_ls_dir(text),
+  pg_stat_file(text, boolean), pg_stat_file(text),
+  pg_read_binary_file(text), pg_read_binary_file(text, boolean),
+  pg_read_binary_file(text, bigint, bigint),
+  pg_read_binary_file(text, bigint, bigint, boolean)
+pg_hba (restricted to lab subnet):
+  host all all 172.30.0.0/24 scram-sha-256
+  host replication replicator 172.30.0.0/24 scram-sha-256
+
+=====================================================================
+2. Create probe table and baseline on A
+   CREATE TABLE repl_probe (id bigserial PRIMARY KEY, note text NOT NULL,
+     created_at timestamptz NOT NULL DEFAULT now());
+   INSERT INTO repl_probe (note) VALUES ('baseline-1'), ('baseline-2');
+   SELECT pg_create_physical_replication_slot('replica1'); CHECKPOINT;
+=====================================================================
+CREATE TABLE
+INSERT 0 2
+ pg_create_physical_replication_slot
+-------------------------------------
+ (replica1,)
+(1 row)
+
+CHECKPOINT
+
+=====================================================================
+3. Base backup of B from A (slot replica1, -R)
+   pg_basebackup -h lab19_rewind_a -U replicator \
+     -D /var/lib/postgresql/19/docker -Fp -Xs -R -S replica1 -c fast \
+     -d "host=lab19_rewind_a port=5432 user=replicator application_name=standby_b"
+=====================================================================
+rc=0
+standby.signal present on B.
+primary_conninfo written with:
+  host=lab19_rewind_a port=5432 user=replicator application_name=standby_b
+  password=<redacted newer lab value>
+primary_slot_name = 'replica1'
+
+=====================================================================
+4. Initial streaming replication and data consistency
+=====================================================================
+B: select pg_is_in_recovery(), pg_last_wal_replay_lsn();
+t|0/0404AA18
+
+A: select application_name, client_addr, state, sync_state, sent_lsn, replay_lsn
+   from pg_stat_replication;
+ application_name | client_addr |   state   | sync_state |  sent_lsn  | replay_lsn
+------------------+-------------+-----------+------------+------------+------------
+ standby_b        | 172.30.0.5  | streaming | async      | 0/0404AA18 | 0/0404AA18
+(1 row)
+
+B: table repl_probe;
+ id |    note    |          created_at
+----+------------+-------------------------------
+  1 | baseline-1 | 2026-12-21 00:23:39.106756+00
+  2 | baseline-2 | 2026-12-21 00:23:39.106756+00
+(2 rows)
+
+=====================================================================
+5. Pre-failover write replicates to B
+=====================================================================
+A: INSERT INTO repl_probe (note) VALUES ('pre-failover-write');
+INSERT 0 1
+
+B: table repl_probe;
+ id |        note        |          created_at
+----+--------------------+-------------------------------
+  1 | baseline-1         | 2026-12-21 00:23:39.106756+00
+  2 | baseline-2         | 2026-12-21 00:23:39.106756+00
+  3 | pre-failover-write | 2026-12-21 00:24:54.52919+00
+(3 rows)
+
+A pre-stop position: 0/04050D08 | timeline 1
+
+=====================================================================
+6. Fence and stop A, then promote B
+=====================================================================
+docker stop lab19_rewind_a
+lab19_rewind_a
+A status=exited exit=0
+
+Write attempt on fenced A:
+docker exec lab19_rewind_a psql -U postgres -d app -c "INSERT INTO repl_probe(note) VALUES ('should-fail');"
+Error response from daemon: container 61abdf8d... is not running
+rc=1
+
+Promote B:
+select pg_promote(true, 10);
+ t
+(1 row)
+
+After CHECKPOINT on B:
+timeline_checkpoint=2
+wal_file=000000020000000000000004
+is_recovery=false
+
+New-primary-only marker on B:
+INSERT INTO repl_probe (note) VALUES ('new-primary-only-marker');
+INSERT 0 1
+B rows:
+ id |          note           |          created_at
+----+-------------------------+-------------------------------
+  1 | baseline-1              | 2026-12-21 00:23:39.106756+00
+  2 | baseline-2              | 2026-12-21 00:23:39.106756+00
+  3 | pre-failover-write      | 2026-12-21 00:24:54.52919+00
+ 36 | new-primary-only-marker | 2026-12-21 00:25:08.375164+00
+(4 rows)
+
+=====================================================================
+7. Restart A isolated; create controlled divergent write; stop A
+=====================================================================
+A restarted as primary on its own timeline (no clients, no published port):
+INSERT INTO repl_probe (note) VALUES ('old-primary-divergent-marker'); CHECKPOINT;
+A rows (id, note):
+ id |             note
+----+------------------------------
+  1 | baseline-1
+  2 | baseline-2
+  3 | pre-failover-write
+  4 | old-primary-divergent-marker
+(4 rows)
+
+A position after divergent write: timeline=1, lsn=0/04051250, in_recovery=false
+
+docker stop lab19_rewind_a
+lab19_rewind_a
+A status=exited exit=0
+
+B before rewind (divergent marker absent):
+ id |          note           |          created_at
+----+-------------------------+-------------------------------
+  1 | baseline-1              | 2026-12-21 00:23:39.106756+00
+  2 | baseline-2              | 2026-12-21 00:23:39.106756+00
+  3 | pre-failover-write      | 2026-12-21 00:24:54.52919+00
+ 36 | new-primary-only-marker | 2026-12-21 00:25:08.375164+00
+(4 rows)
+
+ divergent_rows_on_b
+---------------------
+                   0
+(1 row)
+
+=====================================================================
+8. pg_rewind (real reconciliation)
+   docker run --rm --network lab19_accept_net --user postgres \
+     -v lab19_rewind_a_data:/var/lib/postgresql \
+     -e PGPASSWORD=<redacted> postgres:19 \
+     pg_rewind --progress --write-recovery-conf \
+       --target-pgdata=/var/lib/postgresql/19/docker \
+       --source-server="host=lab19_rewind_b port=5432 user=rewind_user dbname=postgres"
+=====================================================================
+pg_rewind: connected to server
+pg_rewind: servers diverged at WAL location 0/04050D88 on timeline 1
+pg_rewind: rewinding from last common checkpoint at 0/04050D08 on timeline 1
+pg_rewind: reading source file list
+pg_rewind: reading target file list
+pg_rewind: reading WAL in target
+pg_rewind: need to copy 52 MB (total source directory size is 79 MB)
+    0/54152 kB (0%) copied
+ 2689/54152 kB (4%) copied
+54083/54152 kB (99%) copied
+54152/54152 kB (100%) copied
+pg_rewind: creating backup label and updating control file
+pg_rewind: syncing target data directory
+pg_rewind: Done!
+pg_rewind_rc=0
+
+=====================================================================
+9. Recovery configuration written by -R, then corrected
+=====================================================================
+postgresql.auto.conf after -R (password redacted):
+  # Do not edit this file manually!
+  # It will be overwritten by the ALTER SYSTEM command.
+  primary_conninfo = 'user=replicator password=<redacted> channel_binding=prefer host=lab19_rewind_a port=5432 application_name=standby_b ...'
+  primary_slot_name = 'replica1'
+  primary_conninfo = 'user=rewind_user password=<redacted> channel_binding=prefer host=lab19_rewind_b port=5432 ... dbname=postgres'
+standby.signal: present
+
+B replication slots before correction:
+ slot_name | slot_type | active | restart_lsn
+-----------+-----------+--------+-------------
+(0 rows)
+
+Create slot on B for rejoined A:
+SELECT pg_create_physical_replication_slot('standby_a');
+ (standby_a,)
+(1 row)
+
+postgresql.auto.conf rewritten on A (password redacted):
+  # Rewind drill standby configuration (password redacted in evidence)
+  primary_conninfo = 'host=lab19_rewind_b port=5432 user=replicator password=<redacted> application_name=standby_a sslmode=prefer'
+  primary_slot_name = 'standby_a'
+
+=====================================================================
+10. Start rejoined A; verify recovery and streaming
+=====================================================================
+A: select pg_is_in_recovery();
+ t
+(1 row)
+
+A: select status, sender_host, slot_name, written_lsn, latest_end_lsn from pg_stat_wal_receiver;
+  status   |  sender_host   | slot_name | written_lsn | latest_end_lsn
+-----------+----------------+-----------+-------------+----------------
+ streaming | lab19_rewind_b | standby_a | 0/0405B178  | 0/0405B178
+(1 row)
+
+B: select application_name, client_addr, state, sync_state, sent_lsn, replay_lsn from pg_stat_replication;
+ application_name | client_addr |   state   | sync_state |  sent_lsn  | replay_lsn
+------------------+-------------+-----------+------------+------------+------------
+ standby_a        | 172.30.0.4  | streaming | async      | 0/0405B178 | 0/0405B178
+(1 row)
+
+A: select received_tli, latest_end_lsn, status, sender_host, slot_name from pg_stat_wal_receiver;
+ received_tli | latest_end_lsn |  status   |  sender_host   | slot_name
+--------------+----------------+-----------+----------------+-----------
+            2 | 0/0405B368     | streaming | lab19_rewind_b | standby_a
+(1 row)
+
+=====================================================================
+11. Post-rejoin data assertions
+=====================================================================
+A (rejoined) rows after rewind (before post-rejoin write):
+ id |          note           |
+----+-------------------------+
+  1 | baseline-1              |
+  2 | baseline-2              |
+  3 | pre-failover-write      |
+ 36 | new-primary-only-marker |
+(4 rows)
+
+A: row_count=4, divergent_on_a=0, new_only_on_a=1
+B: row_count=4, divergent_on_b=0, new_only_on_b=1
+
+Post-rejoin streaming write on B:
+B: INSERT INTO repl_probe (note) VALUES ('post-rejoin-write');
+INSERT 0 1
+
+A rows after post-rejoin write:
+ id |          note           |
+----+-------------------------+
+  1 | baseline-1              |
+  2 | baseline-2              |
+  3 | pre-failover-write      |
+ 36 | new-primary-only-marker |
+ 37 | post-rejoin-write       |
+(5 rows)
+
+A: row_count=5
+B final replication:
+ application_name |   state   |  sent_lsn  | replay_lsn | replay_byte_lag
+------------------+-----------+------------+------------+-----------------
+ standby_a        | streaming | 0/0405B368 | 0/0405B368 |               0
+(1 row)
+
+A final receiver/replay:
+ received_lsn | replay_lsn
+--------------+------------
+ 0/0405B368   | 0/0405B368
+(1 row)
+
+B: slot_name=standby_a, active=t, restart_lsn=0/0405B368
+B: in_recovery=f, checkpoint_timeline=2, current_lsn=0/0405B368
+A: in_recovery=t, received_tli=2

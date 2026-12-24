@@ -1,0 +1,47 @@
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [p4-observe]
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otelcol-contrib/collector.yml"]
+    volumes:
+      - ./otel/collector.yml:/etc/otelcol-contrib/collector.yml:ro
+    networks: [p4-observe]
+    depends_on:
+      jaeger:
+        condition: service_started
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9095:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - p7_prometheus:/prometheus
+    networks: [p4-observe]
+  grafana:
+    image: grafana/grafana:11.5.2
+    ports:
+      - "127.0.0.1:3005:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: p7_local_only_change_me
+    volumes:
+      - p7_grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [p4-observe]
+volumes:
+  p7_prometheus:
+  p7_grafana:
+
+networks:
+  p4-observe:
+    external: true
+    name: p4-observe-net

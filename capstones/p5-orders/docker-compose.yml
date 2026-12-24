@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: p5_admin
+      POSTGRES_PASSWORD: p5_admin_local_only
+      POSTGRES_DB: postgres
+    ports: ["127.0.0.1:5455:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p5_admin -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - ./migrations:/migrations:ro
+      - ./migrations/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    ports: ["127.0.0.1:16687:16686"]
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otelcol-contrib/collector.yml"]
+    volumes:
+      - ./otel/collector.yml:/etc/otelcol-contrib/collector.yml:ro
+    ports: ["127.0.0.1:4318:4318"]
+    depends_on:
+      - jaeger
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["127.0.0.1:9098:9090"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: p5
+      RABBITMQ_DEFAULT_PASS: p5_local_only
+    ports: ["127.0.0.1:5673:5672", "127.0.0.1:15673:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30

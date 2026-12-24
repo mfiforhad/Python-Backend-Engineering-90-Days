@@ -1,0 +1,9 @@
+p4-saas-api-1 cpu=142.82% mem=457.2MiB / 3.683GiB
+p4-saas-nginx-1 cpu=8.36% mem=21.83MiB / 3.683GiB
+p4-saas-postgres-1 cpu=22.14% mem=95.1MiB / 3.683GiB
+p4-saas-pgbouncer-1 cpu=10.12% mem=8.336MiB / 3.683GiB
+p4-saas-redis-1 cpu=2.65% mem=27.8MiB / 3.683GiB
+p7-operations-otel-collector-1 cpu=5.46% mem=118.4MiB / 3.683GiB
+p7-operations-prometheus-1 cpu=1.17% mem=35.64MiB / 3.683GiB
+p7-operations-grafana-1 cpu=1.84% mem=88.27MiB / 3.683GiB
+p4-k6-final cpu=16.58% mem=93.88MiB / 3.683GiB

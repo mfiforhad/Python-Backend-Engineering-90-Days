@@ -2,7 +2,7 @@
 
 > **You are here:** Optional → [Book index](../README.md) → **Optional · Elasticsearch and Search Engineering**
 >
-> **Companion chapter:** [11 — Files, Email, Integrations & Search](../11-files-email-integrations-search.md) (section 11.8)
+> **Companion chapter:** [11 — Files, Email, Integrations & Search](../11-files-email-integrations-search/README.md) (section 11.8)
 >
 > **Tier:** 🔵 Optional · **Time:** 6–10 hours · **Prerequisite chapters:** `03`, `04`, `10`, `11`
 

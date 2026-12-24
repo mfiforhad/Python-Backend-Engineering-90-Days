@@ -130,6 +130,6 @@ That map is portable across all three.
 
 ## See also
 
-- [06 — FastAPI Fundamentals](../06-fastapi-fundamentals.md)
-- [07 — Professional FastAPI](../07-professional-fastapi.md)
+- [06 — FastAPI Fundamentals](../06-fastapi-fundamentals/README.md)
+- [07 — Professional FastAPI](../07-professional-fastapi/README.md)
 - [Appendix F — Python Bridge](F-python-bridge.md)

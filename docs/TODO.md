@@ -682,3 +682,138 @@ Baseline: audit of main at 40182d875c65ef722147fe4b3f9dbce8b9b18fe3. This phase 
 - [ ] Keep unavailable infrastructure checks marked NOT YET RUN.
 - [x] Sync PLAN.md, PROGRESS.md, TODO.md, and book/README.md after each Phase 25 work batch.
 - [x] Open draft PR #1 against main; do not merge automatically.
+
+
+## Topic-based chapter migration workstream
+
+### Architecture and pilot setup
+- [x] Create branch `docs/topic-based-curriculum-structure` from `main`.
+- [x] Define chapter/topic/concept/part vocabulary and directory conventions in `docs/CURRICULUM-ARCHITECTURE.md`.
+- [x] Define flexible lesson composition; do not require every section in every topic.
+- [x] Distinguish active recall from flashcards and define exercise hint-ladder/solution guidance.
+- [x] Add Chapter 01 and Chapter 03 directory landing pages with provisional topic maps.
+- [x] Update the reader-facing book index to expose the new topic directories and lesson navigation.
+
+### Chapter 01 pilot
+- [x] Inventory all headings, labs, exercises, recall questions, flashcards, and resources.
+- [x] Finalize topic boundaries and prerequisite/reading order.
+- [x] Migrate lessons and supporting files without losing content.
+- [x] Verify the Task API design contract and update inbound links.
+
+### Chapter 03 pilot
+- [x] Inventory all headings, labs, exercises, recall questions, flashcards, and resources.
+- [x] Finalize topic boundaries and prerequisite/reading order.
+- [x] Migrate lessons and supporting files without losing content.
+- [x] Verify e-commerce entities and project hand-off to P2; keep advanced PostgreSQL topics in Chapter 04.
+
+### Chapter 05 and 06 — next migration batch
+- [x] Inventory headings, labs, exercises, recall, flashcards, and resources.
+- [x] Split Chapter 05 into seven lessons and Chapter 06 into five lessons.
+- [x] Compare all 12 new lesson files against source ranges.
+- [x] Update inbound links across chapters, projects, appendices, and root README.
+- [x] Add chapter landing pages and update course navigation.
+- [x] Run full documentation validation after the Chapter 05/06 batch; latest-head validation is tracked below.
+
+### Repository-wide migration
+- [ ] Complete pilot structural/link validation and learner review before applying the pattern to other chapters.
+- [ ] Migrate remaining chapters in small batches.
+- [ ] Update navigation, revision decks/TSVs, project references, and progress records.
+- [ ] Run Markdown/link/anchor/code validation after each batch and full repository validation at the end.
+
+
+### Chapter 07 and 08 — next migration batch
+- [x] Inventory complete heading structure and determine concept-level boundaries.
+- [x] Create chapter landing pages and split lessons without losing source content.
+- [x] Compare all 13 new lesson files against their exact source ranges.
+- [x] Update all inbound/outbound links and reader-facing navigation.
+- [x] Remove legacy files only after source comparisons and link updates.
+- [x] Run documentation-quality CI on the latest head; latest run passed after fixing the two `book/README.md` links.
+
+
+### Chapter 09 and 10 — next migration batch
+- [x] Inventory headings and finalize lesson boundaries.
+- [x] Split async/concurrency and caching/jobs/messaging content into focused lessons.
+- [x] Compare all 13 migrated lesson files against source ranges.
+- [x] Update inbound/outbound links and chapter navigation.
+- [x] Remove legacy files only after content comparison and link repair.
+- [x] Run documentation-quality CI on the latest head; latest observed run passed.
+
+
+### Chapter 11 and 12 — next migration batch
+- [x] Inventory headings and finalize concept-level boundaries.
+- [x] Split file/integration/search and testing/code-quality content into focused lessons.
+- [x] Compare all 18 migrated lesson files against their exact source ranges.
+- [x] Update inbound/outbound links and reader-facing navigation.
+- [x] Remove legacy files only after content comparison and link repair.
+- [x] Run documentation-quality CI on the latest head; latest observed run passed.
+
+
+### Chapter 13 and 14 — completed migration batch
+- [x] Inventory headings and finalize concept-level boundaries.
+- [x] Split deployment/release and observability/incident-response content into 18 focused lessons.
+- [x] Compare all 18 migrated lesson files against their exact source ranges.
+- [x] Update inbound/outbound links and reader-facing navigation.
+- [x] Remove legacy files only after source comparisons and link repair.
+- [x] Run documentation-quality CI on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1`; the workflow passed.
+
+## Learner-path review and migration batches
+
+### Review fixes
+- [x] Review the learner sequence and chapter hand-offs across all 85 migrated lesson files (Chapters 01, 03, 05–14), chapter landing pages, Chapter 04, the course index, and Core/Professional route definitions.
+- [x] Correct the Chapter 06.1 false reference to Chapter 02 as the source of the Task API.
+- [x] Update the course-index migration summary and links to include Chapters 13 and 14.
+- [x] Align Chapters 12–14 introductory navigation with the Core route; call out Professional-only prerequisites separately.
+- [x] Record findings, scope, and verification boundaries in `docs/PROGRESS.md`.
+
+### Remaining migration batches
+- [x] Batch A — Chapters 02 and 10a migrated into 10 and 8 focused lessons respectively; all 18 lesson sections were checked against their exact original source ranges, and landing-page/navigation review is complete.
+- [x] Batch B — Chapters 15 and 16 migrated into six and ten focused lessons respectively; all 16 source sections were verified against their original blobs, and landing-page/navigation review is complete.
+- [x] Batch C — Chapters 17 and 18 migrated into ten and twelve focused lessons respectively; all 22 source sections were verified and the learner-path review is complete.
+- [x] Batch D — Chapters 19 and 20 migrated into twelve and eight focused lessons respectively; all 20 source sections were verified against their original blobs.
+- [x] For each batch: inventory source headings and supporting artifacts; define concept boundaries; create the chapter landing page and focused lesson files; preserve all examples, exercises, hints, solutions, recall, flashcards, resources, and project links; compare source ranges; repair inbound/outbound links; update course navigation and progress records.
+- [x] Trigger documentation and repository workflows after the migration batches.
+- [x] Inspect all four latest-head CI workflows after the corrective technical-review commits and fix any failures. All four passed on `e9d7d20...` for push and pull_request. Keep runtime and infrastructure exercises marked `NOT YET RUN` unless actually executed.
+- [x] Complete the final end-to-end learner-path pass across all 161 migrated lesson files, 20 chapter landing pages, Chapter 04, course routes, and project hand-offs.
+- [x] Execute the PostgreSQL physical backup/WAL archiving, PITR, streaming replication, fencing/promotion/failover, and `pg_rewind` rejoin labs on disposable PostgreSQL 19 containers; evidence under `docs/evidence/chapter-16/` and `docs/evidence/chapter-17/`. A follow-up pass executed the logical `pg_dump`/`pg_restore` lab (17-T6) and a genuine divergent-history `pg_rewind` drill (17-T7), both PASS.
+- [x] Execute Locust and k6 load labs against an isolated, seeded Task API; evidence under `docs/evidence/chapter-15/`. The k6 200 req/s SLO run failed on host/pool capacity and is recorded as failed, not relaxed.
+- [x] Add executable P4/P5/P6/P7 implementation workspaces and test/operations harnesses.
+- [ ] Obtain and verify P4/P5/P6/P7 milestone acceptance evidence; source code and harnesses alone do not satisfy acceptance.
+- [ ] Complete independent technical sign-off only after runtime, capstone, and latest-head CI evidence is attached.
+- [ ] Keep PR #2 draft and unmerged until all review findings and outstanding checks are closed.
+
+## Technical review and lab execution — 2026-12-21
+
+- [x] Review and correct high-risk technical examples in Chapters 15–18 and P4/P5 project specifications.
+- [x] Record findings, scope, evidence boundaries, and outstanding acceptance gates in `docs/TECHNICAL-REVIEW.md`.
+- [x] Execute the corrected Python domain-event dataclass example locally.
+- [x] Execute physical backup/WAL archiving, PITR, replication, fencing/promotion/failover, and rewind/rejoin labs on disposable PostgreSQL 19.0 containers (`docs/evidence/chapter-16/`, `docs/evidence/chapter-17/`).
+- [x] Execute Locust and k6 labs on an isolated seeded Task API (`docs/evidence/chapter-15/`); k6 200 req/s run failed on capacity and is recorded as failed.
+- [x] Apply documentation corrections surfaced by execution (Ch.16 `application_name` propagation; Ch.17 rewind grants/`-R` conninfo; Ch.15 `owner_id` create contract).
+- [x] Execute the PostgreSQL logical `pg_dump`/`pg_restore` lab (17-T6) and a genuine divergent-history `pg_rewind` reconciliation/rejoin drill (17-T7); evidence in `docs/evidence/chapter-17/logical-backup/` and `docs/evidence/chapter-17/rewind-divergence/`.
+- [ ] Run off-site/encrypted/object-locked backup hardening; no object-storage target is available in this environment.
+- [ ] Verify capstone acceptance evidence for P4/P5/P6/P7; implementations are present, but exact-head CI and measured runtime drills remain pending.
+- [x] Recheck all required GitHub Actions on the evidence head `e9d7d20...` (documentation-quality, sqlalchemy-lab, security-atomicity, checkout-integrity passed for push and pull_request).
+- [ ] Complete independent technical sign-off. Final technical sign-off remains **withheld** pending P4–P7 acceptance evidence.
+
+
+## Final PR-head validation — 2026-12-21
+
+- [x] Verify all four GitHub Actions workflows on final PR head `25b7f32580258dca001d4b6f1045bd278d5577b7` for both push and pull_request (8/8 successful runs; links in PR #2).
+- [x] Record Chapter 17-T6 logical backup/restore PASS and 17-T7 genuine divergent-history pg_rewind/rejoin PASS with sanitized evidence under `docs/evidence/chapter-17/`.
+- [ ] Complete P4/P5/P6/P7 milestone acceptance with exact-head CI and measured runtime evidence; project specifications and implementation code alone do not satisfy acceptance.
+- [ ] Run or explicitly scope out off-site/encrypted/object-locked backup hardening.
+- [ ] Obtain independent reviewer verification and final technical sign-off. Keep PR #2 draft and unmerged until then.
+
+
+## P4–P7 implementation tranche — 2026-12-21
+
+- [x] Add P4 tenant SaaS, RLS, Redis token bucket, bounded job worker, metering/audit, replica staleness fallback, PgBouncer, PostgreSQL standby/WAL archiving, RED/OTel instrumentation, blue-green slots and load/DR scripts.
+- [x] Add P5 distributed order services, outboxes, concurrency-safe idempotency, saga steps, RabbitMQ publisher/consumer/DLQ/replay, broker crash/restart tests, per-consumer Prometheus metrics and trace propagation.
+- [x] Add P6 URL shortener, SSRF/abuse controls, local Nginx edge cache/hot-key coalescing, durable Redis Stream analytics consumer, deduplication, pending recovery, safe trimming and regression tests.
+- [x] Add P7 dashboards/alerts/tracing and backup/PITR/failover/rejoin/rotation/dependency/blue-green/alert-injection scripts.
+- [ ] Inspect terminal results for exact-head P4/P5/P6/P7 and course CI runs; fix any failures without weakening acceptance criteria.
+- [ ] Execute P4 measured M3–M6 runtime acceptance; include real replica pause/lag, PgBouncer, RED/trace/alert, load tuning, physical PITR, failover/rejoin and blue-green rollback.
+- [ ] Execute P5 live broker-driven order saga, DLQ/replay, Jaeger trace, consumer-kill recovery and throughput acceptance.
+- [ ] Execute P6 10K+ RPS acceptance on suitable independent load-generation infrastructure.
+- [ ] Execute P7 full game-day, SLO/RTO/RPO, secret rotation, dependency outage, postmortem and actual cost review.
+- [ ] Obtain independent reviewer verification; do not mark final technical sign-off or remove draft status before all acceptance evidence is verified.

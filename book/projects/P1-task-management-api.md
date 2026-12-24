@@ -153,10 +153,10 @@ Coding (time-box: 25 minutes each):
 
 ## 9. Chapter links
 
-- [Chapter 03 — SQL and database design](../03-sql-and-database-design.md)
+- [Chapter 03 — SQL and database design](../03-sql-and-database-design/README.md)
 - [Chapter 04 — PostgreSQL engineering](../04-postgresql-engineering/README.md)
-- [Chapter 05 — Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic.md)
-- [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals.md)
-- [Chapter 07 — Professional FastAPI](../07-professional-fastapi.md)
-- [Chapter 08 — Auth, authorization, security](../08-auth-authorization-security.md)
-- [Chapter 09 — Async Python and concurrency](../09-async-python-concurrency.md)
+- [Chapter 05 — Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic/README.md)
+- [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals/README.md)
+- [Chapter 07 — Professional FastAPI](../07-professional-fastapi/README.md)
+- [Chapter 08 — Auth, authorization, security](../08-auth-authorization-security/README.md)
+- [Chapter 09 — Async Python and concurrency](../09-async-python-concurrency/README.md)

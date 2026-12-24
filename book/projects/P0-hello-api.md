@@ -114,5 +114,5 @@ Data and configuration design (time-box: 15 minutes):
 ## 9. Chapter links
 
 - [Chapter 02 — Git and first deployment](../02-git-and-first-deployment.md)
-- [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals.md)
-- [Chapter 07 — Professional FastAPI](../07-professional-fastapi.md)
+- [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals/README.md)
+- [Chapter 07 — Professional FastAPI](../07-professional-fastapi/README.md)

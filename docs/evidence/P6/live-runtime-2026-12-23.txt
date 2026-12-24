@@ -1,0 +1,20 @@
+P6 live runtime check (final run after Nginx regex + /internal/ block fix)
+Date: 2026-12-23 UTC
+Edge: http://127.0.0.1:8006
+
+run 560347
+readyz 200
+negative first/second 404 MISS 404 MISS redis= !missing ttl= 15
+negative-invalidated create= 201 key_after_create= '' get1= 302 MISS get2= 302 HIT positive_ttl= 300 positive_json= True conflict= 409
+coalesce statuses= {302: 20} cache_states= {'MISS': 1, 'HIT': 19} api_origin_GET= 1 api_mirror_POST= 20 stream_delta= 20
+expiry create= 201 first= 302 MISS cache-control= public, max-age=6 second= 302 HIT after_expiry= 404 EXPIRED
+external_internal_route_POST_status= 404 stream_before= 25 stream_after= 25 body= <html>...404...</html>
+processed_events= 25
+stats negative negd9882677 200 {'code': 'negd9882677', 'clicks': 2, 'pending_click_events': 0, 'stream_length': 25}
+stats coalesce coald419f75 200 {'code': 'coald419f75', 'clicks': 20, 'pending_click_events': 0, 'stream_length': 25}
+stats expiry exp7025fd4f 200 {'code': 'exp7025fd4f', 'clicks': 2, 'pending_click_events': 0, 'stream_length': 25}
+stats probe probebf03aa 200 {'code': 'probebf03aa', 'clicks': 1, 'pending_click_events': 0, 'stream_length': 25}
+RESULT functional_runtime=PASS coalescing_origin_gets= 1 mirror_posts= 20 processed= 25
+
+Host tests: 7 passed, 1 warning in 9.31s
+Ruff: All checks passed!

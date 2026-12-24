@@ -2,7 +2,7 @@
 
 > **You are here:** Optional → [Book index](../README.md) → **Optional · Secrets, Vault, and KMS**
 >
-> **Companion chapter:** [08 — Auth, Authorization & Security](../08-auth-authorization-security.md)
+> **Companion chapter:** [08 — Auth, Authorization & Security](../08-auth-authorization-security/README.md)
 >
 > **Tier:** 🔵 Optional · **Time:** 6–10 hours · **Prerequisite chapters:** `08`, `13`
 

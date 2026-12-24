@@ -1,0 +1,51 @@
+# Chapter 16.5 / 17.7 — Fencing, promotion, and failover drill (sanitized)
+
+Topology: primary `lab_pg_primary` (timeline 1), streaming standby
+`lab_pg_standby` (application_name=replica1, async).
+
+## Pre-failover state
+primary:
+  insert into repl_probe(note) values ('pre-failover-marker');
+  select pg_current_wal_lsn();   -> 0/090000E8
+standby (after sync):
+  select pg_is_in_recovery(), pg_last_wal_replay_lsn();  -> t | 0/090000E8
+  select count(*) from repl_probe;                       -> 9
+
+## Step 1 — Fence the old primary BEFORE promotion
+docker stop lab_pg_primary
+lab_pg_primary: Exited (0)
+
+Confirm fencing is effective (old primary cannot accept writes):
+  docker exec lab_pg_primary psql -U postgres -d app \
+    -c "insert into repl_probe(note) values ('should-fail');"
+  Error response from daemon: container ... is not running
+
+## Step 2 — Promote the standby only after fencing is confirmed
+  select pg_promote(true, 10);   -> t
+  select pg_is_in_recovery();    -> f
+  select timeline_id from pg_control_checkpoint();  -> 2
+
+## Step 3 — New primary accepts writes
+  insert into repl_probe(note) values ('post-failover-write');
+  INSERT 0 1
+  select count(*) from repl_probe;  -> 10
+
+## Step 4 — Split-brain write rejected while old primary remains fenced
+  docker exec lab_pg_primary psql ... -c "insert ... ('split-brain-attempt')"
+  Error response from daemon: container ... is not running
+
+(With the old primary stopped at the container level, it cannot accept writes;
+promotion happened on timeline 2. Note: stopping the container is a lab
+fencing mechanism; production requires STONITH/network isolation/provider
+revocation plus consensus leadership.)
+
+## Step 5 — Old primary rejoined via pg_rewind
+See ../rewind/ pg_rewind-rejoin.txt and post-rejoin.txt in this directory.
+
+## Post-failover data consistency on rejoined old primary
+  select pg_is_in_recovery();  -> t
+  select count(*) from repl_probe;                    -> 10
+  select note from repl_probe where note='post-failover-write';
+  -> post-failover-write
+
+New primary sees the rejoined node streaming again as application_name=replica1.

@@ -1,8 +1,8 @@
-# Optional — Cloud and Terraform (IaC)
+# Optional — Cloud and Terraform .IaC)
 
-> **You are here:** Optional → [Book index](../README.md) → **Optional · Cloud and Terraform (IaC)**
+> **You are here:** Optional → [Book index].../README.md) → **Optional · Cloud and Terraform .IaC)**
 >
-> **Companion chapter:** [13 — Deployment & DevOps](../13-deployment-devops.md)
+> **Companion chapter:** [13 — Deployment & DevOps].../13-deployment-devops.md)
 >
 > **Tier:** 🔵 Optional · **Time:** 8–14 hours · **Prerequisite chapters:** `02`, `13`
 
@@ -31,7 +31,7 @@ A console-created environment is undocumented, unreproducible, and impossible to
 |---|---|
 | **IaC** | Infrastructure defined in files and applied by a tool |
 | **Provider** | Plugin that talks to a cloud API |
-| **Resource** | One managed object (network, DB, service) |
+| **Resource** | One managed object .network, DB, service) |
 | **State** | Terraform's record of what it created |
 | **Remote state** | State stored in shared storage |
 | **State lock** | Prevents concurrent applies |
@@ -46,7 +46,7 @@ A console-created environment is undocumented, unreproducible, and impossible to
 
 ```bash
 # RUN IN: Any shell
-# Install Terraform (choose one)
+# Install Terraform .choose one)
 winget install Hashicorp.Terraform      # Windows
 brew install terraform                 # macOS
 ```
@@ -170,7 +170,7 @@ terraform import aws_db_instance.main my-db-identifier
 ### D.3 Secrets
 
 - Never put secrets in `.tf` files or committed `*.tfvars`.
-- Use environment variables (`TF_VAR_*`) or a secret manager data source at apply time.
+- Use environment variables .`TF_VAR_*`) or a secret manager data source at apply time.
 - Mark outputs `sensitive = true`.
 - Remember: secrets can still land in state; encrypt and restrict state.
 
@@ -199,7 +199,7 @@ terraform import aws_db_instance.main my-db-identifier
 - Encrypt and lock state; it can contain sensitive values.
 - Never commit credentials; use short-lived credentials where possible.
 - Least-privilege cloud roles for the CI identity.
-- Enable database encryption, backups, and network isolation (private subnets).
+- Enable database encryption, backups, and network isolation .private subnets).
 - Review plans for security-group and public-access changes specifically.
 
 ## Common errors
@@ -212,35 +212,35 @@ terraform import aws_db_instance.main my-db-identifier
 
 ## Practice
 
-### Exercise 1 — Read a plan (20 min)
+### Exercise 1 — Read a plan .20 min)
 **Problem:** Write a small config and identify every create/change/destroy in `plan`. Acceptance: a written summary.
 <details><summary>Hint 1</summary> `terraform plan -out` then `terraform show`.</details>
 <details><summary>Hint 2</summary> Watch for `-/+`.</details>
 <details><summary>Full solution</summary> Run the plan; list resources with their symbols; explain one `-/+`. Expected: an accurate summary. Common wrong turn: applying without reading.
 </details>
 
-### Exercise 2 — Remote state (30 min)
+### Exercise 2 — Remote state .30 min)
 **Problem:** Configure remote state with locking. Acceptance: `terraform init` uses the backend.
 <details><summary>Hint 1</summary> Use an S3 backend with a lock table.</details>
 <details><summary>Hint 2</summary> Encrypt the bucket.</details>
 <details><summary>Full solution</summary> Use B.1; `init` migrates state. Expected: state stored remotely; a second apply waits on the lock. Common wrong turn: committing `terraform.tfstate`.
 </details>
 
-### Exercise 3 — Module for two environments (40 min)
+### Exercise 3 — Module for two environments .40 min)
 **Problem:** Parameterize one module and call it for staging and production. Acceptance: only variables differ.
 <details><summary>Hint 1</summary> Inputs in `variables.tf`, call with different values.</details>
 <details><summary>Hint 2</summary> Separate state per environment.</details>
 <details><summary>Full solution</summary> Create `modules/app`; call it twice in separate root configs with different `db_instance_class`. Expected: two environments from one module. Common wrong turn: copy-pasting the module per env.
 </details>
 
-### Exercise 4 — Import (30 min)
+### Exercise 4 — Import .30 min)
 **Problem:** Adopt an existing resource into state. Acceptance: `plan` shows no changes after import.
 <details><summary>Hint 1</summary> Match the resource block to the real object first.</details>
 <details><summary>Hint 2</summary> `terraform import <addr> <id>`.</details>
 <details><summary>Full solution</summary> Write the matching block, import, then `plan` should be clean. Expected: no diff. Common wrong turn: importing with mismatched config, causing a recreate.
 </details>
 
-### Exercise 5 — Secrets (20 min)
+### Exercise 5 — Secrets .20 min)
 **Problem:** Keep a database password out of the repo. Acceptance: no secret in `git grep`.
 <details><summary>Hint 1</summary> Use `TF_VAR_` env vars or a secret manager data source.</details>
 <details><summary>Hint 2</summary> Mark sensitive outputs.</details>
@@ -306,9 +306,9 @@ terraform import aws_db_instance.main my-db-identifier
 
 | Resource | Teaches | Difficulty |
 |---|---|---|
-| [Terraform Docs](https://developer.hashicorp.com/terraform/docs) | Core workflow | Medium |
-| [Terraform Best Practices](https://www.terraform-best-practices.com/) | Structure | Medium |
-| [AWS/GCP/Azure provider docs](https://registry.terraform.io/) | Resources | Medium |
+| [Terraform Docs].https://developer.hashicorp.com/terraform/docs) | Core workflow | Medium |
+| [Terraform Best Practices].https://www.terraform-best-practices.com/) | Structure | Medium |
+| [AWS/GCP/Azure provider docs].https://registry.terraform.io/) | Resources | Medium |
 
 ## Quick reference
 
@@ -325,4 +325,4 @@ terraform import aws_db_instance.main my-db-identifier
 
 ## Next
 
-Return to the [book index](../README.md), or continue to [Secrets, Vault, and KMS](secrets-vault-and-kms.md).
+Return to the [book index].../README.md), or continue to [Secrets, Vault, and KMS].secrets-vault-and-kms.md).

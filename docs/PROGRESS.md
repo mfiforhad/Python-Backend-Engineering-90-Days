@@ -84,7 +84,7 @@ Nothing here may be called "tested" in a chapter until the row is cleared.
 | V14 | Chapter `14` observability proof: metrics endpoint scrape, Prometheus/Grafana, OpenTelemetry collector, Sentry event, burn-rate alerts, py-spy profile                                                                                 | `14`                          | Docker, Prometheus/Grafana, OTel collector, Sentry DSN      | `NOT YET RUN` (Docker daemon down; no Sentry/collector)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | V15 | Chapter `15` load proof: `cProfile`/py-spy runs, Locust and k6 open-model tests, stress/spike/soak, pool/query tuning before/after                                                                                                     | `15`                          | Load tools, Docker PostgreSQL/Redis                         | Partial — `cProfile` probe ran (`100933 function calls ... 0.218 seconds`); k6/Locust/DB load runs `NOT YET RUN`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | V16 | Chapter `16` HA proof: PgBouncer transaction pooling, streaming replica/lag, promotion/fencing, read splitting, partition maintenance, CQRS projection                                                                                 | `16`                          | Docker PostgreSQL primary+replica, PgBouncer                | `NOT YET RUN` (Docker daemon down; no multi-node DB)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| V17 | Chapter `17` DR proof: `pg_dump`/`pg_restore`, `pg_basebackup`, WAL archiving + PITR to a target, `pg_rewind` rejoin, restore validation, off-site/encrypted/object-locked backup                                                      | `17`                          | Docker PostgreSQL, WAL archive target, object storage       | Partial — RPO/RTO arithmetic probe ran (28 min budget vs 30 min target; 20 h base backup ≈ 8,000 MB replay); DB/backup/PITR/failover steps `NOT YET RUN`                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| V17 | Chapter `17` DR proof: `pg_dump`/`pg_restore`, `pg_basebackup`, WAL archiving + PITR to a target, `pg_rewind` rejoin, restore validation, off-site/encrypted/object-locked backup                                                      | `17`                          | Docker PostgreSQL, WAL archive target, object storage       | Partial — local PostgreSQL 19.0 drills executed 2026-12-21: **logical `pg_dump`/`pg_restore` PASS** (fresh restore, schema/counts/invariants/digests/sequences/write-read), base backup + verify, idempotent fail-closed WAL archiving with failure injection, PITR named restore point + timestamp, **genuine divergent-history `pg_rewind` PASS** (54,152 kB copied; divergent marker removed; rejoined streaming timeline 2, 0 lag). Off-site/encrypted/object-locked backup `NOT YET RUN` (no object-storage target). Evidence: `docs/evidence/chapter-17/`. |
 | V18 | Chapter `18` architecture proof: domain/service/`Money`/`Task` behavior, fake repo/UoW transaction, `import-linter`/architecture-test enforcement on the real `app/` package, strangler seam                                           | `18`                          | `app/` package + `import-linter`                            | Partial — pure-Python probe ran (2 commits; double-complete and empty-title rejected); `import-linter` on the real package `NOT YET RUN`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | V19 | Chapter `19` design proof: capacity-estimation math, design-doc walkthrough, distributed-order-processing milestone on a real multi-service setup                                                                                      | `19`                          | Estimation probe, multi-service environment                 | Partial — estimation probe ran (avg 347 RPS, peak 1,736 RPS; read 1,389 / write 347; ≈328 TB/year upper bound); multi-service milestone `NOT YET RUN`                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | V20 | Chapter `20` + P4/P5 capstone proof: clean-clone run of a professional capstone (P4 multi-tenant SaaS or P5 order processing), tenant-isolation/saga/outbox behavior, demo + retrospective                                             | `20`, `P4`, `P5`              | Docker PostgreSQL, replica, broker                          | `NOT YET RUN` (Docker daemon down; no cluster/broker; capstone probe only checks sections/links)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -149,7 +149,7 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 | 4     | Files, Email, Integrations, Search  | `book/11-files-email-integrations-search.md`               | 🟡    | **Review** | v2        | ~16,105     | 2026-12-11   | Remediation verified: `94 passed`; ruff/mypy/`alembic check` clean; migration round-trip; live httpbin success/4xx/5xx/replay; structural checks pass; MinIO still unverified (D22)                           | Uploads (streamed limits, magic bytes, local/S3), pre-signed flow, templated email + SPF/DKIM/DMARC, resilient third-party calls, M5 signed webhooks with retries/DLQ/SSRF checks, M2 bulk CSV/Excel import-export, PostgreSQL FTS + `pg_trgm`; 6 exercises; 20 cards                                                                                  |
 | 5     | Performance & Load Testing          | `book/15-performance-load-testing.md`                      | 🟡    | Draft      | v2        | ~8,400      | 2026-12-12   | V15: `cProfile` probe ran (`100933 function calls ... 0.218 seconds`); k6/Locust/DB load `NOT YET RUN`                                                                                                        | Latency vs throughput, percentiles, Little's law, `cProfile`/py-spy, DB bottleneck analysis, query optimization, caching/pool tuning, Locust + k6 open-model tests, stress/spike/soak, capacity planning, before/after benchmarking, P4 milestone + results template; 6 exercises; 20 cards                                                            |
 | 5     | Database Scaling & HA               | `book/16-database-scaling-ha.md`                           | 🟡    | Draft      | v2        | ~9,800      | 2026-12-12   | V16: PgBouncer/replica/failover/partitioning `NOT YET RUN`                                                                                                                                                    | Optimize-first ladder, pools + PgBouncer transaction pooling, prepared-statement caveat, streaming replication/WAL/lag/sync commit, promotion/fencing/split-brain, read splitting + read-your-writes/staleness budget, partitioning + DETACH retention, sharding/shard-key selection, CQRS projection, M4 ledger under replicas; 7 exercises; 20 cards |
-| 5     | Disaster Recovery                   | `book/17-disaster-recovery.md`                             | 🟡    | Draft      | v2        | ~9,500      | 2026-12-13   | V17: RPO/RTO probe ran (28 min vs 30 min target); backup/PITR/failover `NOT YET RUN`                                                                                                                          | Backup types, logical vs physical, WAL archiving + PITR, RPO/RTO budgets, DR tiers (backup/cold/warm/pilot), restore validation, failover + `pg_rewind` rejoin, 3-2-1/encryption/object lock, incident response, business continuity, X1 game day, blameless postmortems; 7 exercises; 20 cards                                                        |
+| 5     | Disaster Recovery                   | `book/17-disaster-recovery.md`                             | 🟡    | Draft      | v2        | ~9,500      | 2026-12-21   | V17: local PostgreSQL 19.0 drills executed (logical backup/restore, physical backup, WAL archiving, PITR, divergent `pg_rewind` rejoin) PASS; off-site/encrypted/object-locked backup `NOT YET RUN` (no object-storage target)                                                                                                                          | Backup types, logical vs physical, WAL archiving + PITR, RPO/RTO budgets, DR tiers (backup/cold/warm/pilot), restore validation, failover + `pg_rewind` rejoin, 3-2-1/encryption/object lock, incident response, business continuity, X1 game day, blameless postmortems; 7 exercises; 20 cards                                                        |
 | 5     | Advanced Architecture               | `book/18-advanced-architecture.md`                         | 🟡    | Draft      | v2        | ~9,100      | 2026-12-13   | V18: domain/service probe ran (2 commits; invalid ops rejected); `import-linter` on `app/` `NOT YET RUN`                                                                                                      | Dependency rule, layered/clean/hexagonal, repository, service + UoW, DI/composition root, entities/value objects/aggregates, domain events + outbox, modular monolith + enforced boundaries, architecture tests, ADRs, patterns, microservices trade-offs, strangler extraction; 7 exercises; 20 cards                                                 |
 | 5     | System Design & Distributed Systems | `book/19-system-design-distributed-systems.md`             | 🟡    | Draft      | v2        | ~9,000      | 2026-12-13   | V19: estimation probe ran (avg 347 / peak 1,736 RPS; ≈328 TB/yr); multi-service milestone `NOT YET RUN`                                                                                                       | Seven-step framework, estimation + Little's law, building blocks, load balancing, caching at scale (stampede/penetration/hot keys), rate limiting, backpressure/degradation, CAP/PACELC, consistency models, sagas/idempotency, five case studies, design-doc template, interview prompts, P5 milestone; 7 exercises; 20 cards                         |
 | 5     | Capstone Projects                   | `book/20-capstone-projects.md`                             | 🟡    | Draft      | v2        | ~9,000      | 2026-12-13   | V20: capstone probe OK; clean-clone P4/P5 run `NOT YET RUN`                                                                                                                                                   | Capstone ladder (P0–P7), non-negotiable deliverables, definition of done, P4 multi-tenant SaaS (isolation, replica staleness, noisy neighbors, SLOs), P5 order processing (outbox, saga, service extraction), portfolio + demo bucket, retrospective, rubric, day-90 story; 7 exercises; 20 cards                                                      |
@@ -488,3 +488,210 @@ Chapters `00`–`04` were written against Template v1. Retrofit each (see `PLAN.
 **Verification boundary:** the latest observed GitHub Actions run passed, but that does not verify every chapter snippet or infrastructure exercise. This was a static content/consistency audit plus inspection of current CI configuration/results. No claim is made that Docker, cloud, KMS, MinIO, multi-node, backup/restore, browser, PowerShell, or deployment exercises were all executed.
 
 **Next action:** inspect the queued documentation workflow and fix its failures; then complete the missing recent-reauthentication endpoint and app wiring in the companion Task API project, add/run concurrent MFA and checkout tests, and execute SQL against PostgreSQL 19. Only after P0 evidence should oversized chapter splitting begin. Keep unavailable checks NOT YET RUN and record actual commands, versions, outputs, and CI URLs.
+
+
+## Topic-based curriculum migration — 2026-12-20
+
+### Architecture and delivery
+- [x] Created branch `docs/topic-based-curriculum-structure` from current `main`.
+- [x] Added [topic-based curriculum architecture](CURRICULUM-ARCHITECTURE.md), including directory conventions, flexible lesson composition, teaching quality rules, migration safeguards, and completion criteria.
+- [x] Updated `PLAN.md`, `PROMPT.md`, `TODO.md`, `PROGRESS.md`, and the reader-facing book index.
+- [x] Opened [draft PR #2](https://github.com/mfiforhad/Python-Backend-Engineering-90-Days/pull/2); it remains unmerged.
+
+### Completed chapter migrations
+- [x] Chapter 01 — 4 lessons: web/network foundations; HTTP in practice; REST API design; practice/reference.
+- [x] Chapter 03 — 7 lessons: relational modeling; PostgreSQL setup/schema; seed data/queries; integrity/Task API design; schema evolution; e-commerce project; practice/reference.
+- [x] Chapter 05 — 7 lessons: project/database setup; ORM modeling; Alembic; querying/performance; safe schema evolution; Pydantic/database tests; practice/reference.
+- [x] Chapter 06 — 5 lessons: first request; application structure/dependencies; Task API; pytest; practice/reference.
+- [x] Chapter 07 — 5 lessons: app factory/settings/lifespan; request IDs/logging/problem details; advanced API design; schemas/streaming/tests; practice/reference.
+- [x] Chapter 08 — 8 lessons: authentication foundations; registration/login/token lifecycle; MFA/reauth/OIDC; authorization; application security; encryption/secrets/privacy/threat modeling; security tests; practice/reference.
+- [x] Chapter 09 — 6 lessons: event loop/concurrency; async database/Task API; HTTP fan-out; CPU/blocking/cancellation; async tests; practice/reference.
+- [x] Chapter 10 — 7 lessons: cache/queue/event bus; Redis caching; durable PostgreSQL queue; transactional outbox; Redis rate limiting; Celery/broker selection; failure drills/practice.
+- [x] Chapter 11 — 8 lessons: secure uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
+- [x] Chapter 12 — 10 lessons: test strategy; pytest/fixtures; database testing; API/async/contracts; property-based testing; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
+- [x] Chapter 13 — 8 lessons: production image; Compose stack; reverse proxy/TLS; CI/CD; zero-downtime migrations; graceful shutdown/readiness/releases; cloud deployment/failure drills; practice/reference.
+- [x] Chapter 14 — 10 lessons: observability signals; structured logging/redaction; metrics; health/readiness; OpenTelemetry tracing; Sentry; SLOs/alerts/runbooks; incidents/postmortems; profiling/cost; practice/reference.
+- [x] Chapter 04 already had a directory-based structure and was not split further.
+
+### Preservation and navigation
+- [x] Compared all 85 migrated lesson files against their exact source line ranges before removing the eight legacy monolithic files.
+- [x] Updated inbound links across remaining chapters, PostgreSQL Engineering, projects, appendices, optional modules, and repository/course navigation.
+- [x] Corrected the P2 e-commerce project link to point directly to the moved Part I schema lesson and anchor.
+- [x] Added standalone lesson titles and concise purpose statements; nested embedded lab/API-contract templates under their lesson headings.
+- [x] Verified the e-commerce schema lesson covers categories, product_categories, customers, addresses, products, inventory, orders, order_items, payments, and reviews.
+- [x] Verified REST design coverage includes versioning, content negotiation, pagination, filtering, sorting, search, idempotency, and REST/GraphQL/gRPC tradeoffs.
+
+### Validation
+- [x] Documentation-quality passed after the Chapter 01/03 inbound-link repairs.
+- [x] Documentation-quality passed after the Chapter 05/06 migration and removal of their legacy files.
+- [x] Latest-head documentation-quality run passed on commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1` (Markdown links, heading anchors, document structure, and revision-deck IDs).
+- [ ] Review the four chapter pairs as a learner journey and fix any pedagogical/navigation issues.
+- [ ] Review remaining PR checks and record final outcomes.
+
+**Current migration state:** Twenty chapters (01, 02, 03, 05–20, and 10a) are in topic-based directories, comprising 161 lesson files. Chapter 04 already uses a directory. All planned topic-based chapter migrations are complete. The 18 Chapter 02/10a lessons were split from their source ranges; the old paths remain as compatibility pointers so existing inbound links continue to work. PR #2 is draft and unmerged.
+
+
+## Topic migration batch — Chapters 11 and 12
+
+- [x] Split Chapter 11 into eight lessons: secure uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
+- [x] Split Chapter 12 into ten lessons: test strategy; pytest/fixtures; database testing; API/async/contracts; property-based testing; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
+- [x] Compared all 18 new lesson files against their exact source ranges.
+- [x] Updated inbound links in Chapters 13–20, the course index, and optional search modules.
+- [x] Added chapter landing pages and removed the legacy monolithic files after source comparisons and link repairs.
+- [x] Latest-head documentation-quality passed after repairing the two stale Chapter 11/12 links in `book/README.md`.
+
+
+## Topic migration batch — Chapters 13 and 14
+
+- [x] Split Chapter 13 into eight lessons: production image; Compose stack; reverse proxy/TLS; CI/CD; zero-downtime migrations; graceful shutdown/readiness/releases; cloud deployment/failure drills; practice/reference.
+- [x] Split Chapter 14 into ten lessons: observability signals; structured logging/redaction; metrics; health/readiness; OpenTelemetry tracing; Sentry; SLOs/alerts/runbooks; incidents/postmortems; profiling/cost; practice/reference.
+- [x] Compared all 18 lesson files against their exact source line ranges; lesson headings and short purpose statements are the only added framing, and relative links were adjusted for the new directory depth.
+- [x] Updated inbound links in the course index, Chapters 15–20, optional deployment/Kubernetes guides, and the Chapter 14 breadcrumb.
+- [x] Removed both legacy monolithic files after source comparisons and inbound-link updates.
+- [x] Documentation-quality CI passed on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1` after fixing the remaining Dev Containers link.
+- [ ] Complete learner-path review across Chapters 01/03, 05–14 before expanding the migration to the remaining chapters.
+
+## Learner-path review — 2026-12-20
+
+**Scope reviewed:** all 85 migrated lesson files across Chapters 01, 03, and 05–14; all migrated chapter landing pages; the existing Chapter 04 navigation; the course map and Core/Professional routes; and the Chapter 10a hand-off. This was a structural, instructional-sequence, and cross-reference review. It does not claim that every code sample or infrastructure exercise has been executed.
+
+### Findings fixed
+- [x] Corrected Chapter 06.1: the Task API is designed and modeled in Chapter 03, not Chapter 02 (Git & First Deployment); Chapter 05 supplies the SQLAlchemy/Alembic layer.
+- [x] Corrected the topic-migration summary in `book/README.md` to include Chapters 13 and 14 and link both landing pages.
+- [x] Made the Core route explicit in the first lessons of Chapters 12, 13, and 14. Their previous linear breadcrumbs implied that Professional Chapters 10, 10a, and 11 were mandatory even though their own prerequisite notes correctly made those dependencies optional for the Core route.
+- [x] Confirmed the Core route can proceed 09 → 12 → 13 (Core sections) → 14 (Core sections), while the Professional route adds 10, 10a, 11, and the extended testing/deployment/observability labs.
+- [x] Confirmed the chapter sequence preserves the learning progression: HTTP/API design → relational SQL → PostgreSQL engineering → SQLAlchemy/Alembic → synchronous FastAPI → professional API patterns → authentication/security → async → production extensions.
+- [x] Confirmed chapter landing pages expose the ordered lesson sequence and the practice/reference material remains at the end of each migrated chapter.
+
+### Remaining review observations
+- [ ] Review the full technical correctness of code/SQL snippets and execute the chapter labs against their declared versions. Structural source-range comparison and documentation CI are not substitutes for runtime verification.
+- [ ] Pilot the stated workload estimates with a learner; the repository explicitly marks these as estimates, not measured durations.
+- [ ] During the remaining migrations, keep a clear distinction between required Core prerequisites and optional Professional extensions in both chapter metadata and navigation.
+- [ ] Keep Chapter 02 and Chapter 10a visible as unmigrated single-file chapters until their directory migrations are complete; do not imply they are already topic-based.
+
+**Latest-head CI observed before this review commit:** documentation-quality, SQLAlchemy-lab, security-atomicity, and checkout-integrity workflows all completed successfully on `aeb8a4357be997c30d3e0ec3a9946c604d8af857`. The next push must be rechecked because these results predate the review fixes.
+
+### Next migration batches
+1. **Batch A:** Chapters 02 and 10a (two currently single-file chapters; preserve the Core/Professional boundary).
+2. **Batch B:** Chapters 15 and 16 (performance/load testing; database scaling/HA).
+3. **Batch C:** Chapters 17 and 18 (disaster recovery; advanced architecture).
+4. **Batch D:** Chapters 19 and 20 (distributed systems; capstone projects).
+
+Keep PR #2 draft and unmerged until learner review, source preservation, link/anchor validation, technical checks, and latest-head CI are complete.
+
+## Remaining migration — Batch A complete (2026-12-20)
+
+- [x] Migrated Chapter 02 into ten focused lessons: Git mental model; project scaffold/first commit; local verification; GitHub remote; branches/PRs/merges; first cloud deployment; rollback/recovery; release; task runners; practice/reference.
+- [x] Migrated Chapter 10a into eight focused lessons: transport choice; schema/membership/history; WebSockets; SSE; presence/fan-out; P3 project; failure drills; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map.
+- [x] Preserved old Chapter 02 and 10a paths as short compatibility pointers so existing cross-chapter links and bookmarks continue to resolve.
+- [x] Preserved the original preamble, labs, examples, expected outputs, project specification, failure drills, exercises, hints/solutions, recall, flashcards, and resources in the new chapter structure.
+- [x] Compare all 18 new lessons against the exact source sections from the original Chapter 02 and 10a blobs; all 18 destination files contain their complete source sections.
+- [ ] Inspect the latest-head documentation workflow after this batch.
+- [x] Review the Chapter 02/10a landing pages, prerequisites, lesson order, project hand-offs, and compatibility links.
+- [ ] Review technical correctness and execute Chapter 02/10a labs before marking either chapter signed off.
+
+**Remaining migration queue:** None. All planned topic-based migrations are complete; final learner-path review and latest-head technical/CI checks remain before PR #2 can leave draft.
+
+## Remaining migration — Batch B complete (2026-12-20)
+
+- [x] Migrated Chapter 15 into six focused lessons: performance model; profiling; database bottlenecks; trustworthy load tests; capacity planning/reporting; practice/reference.
+- [x] Migrated Chapter 16 into ten focused lessons: optimization ladder; connection pooling/PgBouncer; replication; read/write splitting; HA/failover; partitioning; sharding; CQRS; M4 ledger under replicas/partitions; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map for Chapters 15 and 16.
+- [x] Preserved the original Chapter 15 and 16 paths as compatibility pointers; existing references remain valid.
+- [x] Compare all 16 new lessons against the exact source sections from the original Chapter 15 and 16 blobs; all 16 destination files contain their complete source sections (the practice files were verified after normalizing the intentional relative-link depth change).
+- [ ] Inspect the latest-head documentation workflow after this batch.
+- [x] Review Chapter 15/16 landing pages, lesson order, prerequisites, Chapter 15 → 16 hand-off, and course-map placement.
+- [ ] Review technical correctness and execute profiling, load-test, pooler, replication, partitioning, and failover labs before marking either chapter signed off.
+
+**Remaining migration queue:** None. All planned topic-based migrations are complete; final learner-path review and latest-head technical/CI checks remain before PR #2 can leave draft.
+
+## Remaining migration — Batch C complete (2026-12-20)
+
+- [x] Migrated Chapter 17 into ten focused lessons: recovery objectives/DR plan; logical backups; physical backups/WAL; PITR; restore validation/RTO; backup security/retention; failover/rejoin; incident response; business continuity/X1; practice/reference.
+- [x] Migrated Chapter 18 into twelve focused lessons: dependency rule; layered architecture; repositories; service layer/unit of work; composition root; domain modelling; domain events/outbox; modular monolith; architecture tests; ADRs; microservices trade-offs; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map for Chapters 17 and 18.
+- [x] Preserved the original Chapter 17 and 18 paths as compatibility pointers.
+- [x] Compare all 22 new lessons against the exact source sections from the original Chapter 17 and 18 blobs; all 22 destination files contain their complete source sections.
+- [ ] Inspect latest-head documentation CI after this batch.
+- [x] Review the Chapter 17/18 landing pages, prerequisite metadata, lesson order, and Chapter 17 → 18 hand-off.
+- [ ] Review technical correctness and execute backup, PITR, failover, architecture, and ADR labs before marking either chapter signed off.
+
+**Remaining migration queue:** None. Chapters 19 and 20 are migrated; PR #2 remains draft and unmerged pending P4–P7 acceptance evidence and final independent sign-off.
+
+## Remaining migration — Batch D complete (2026-12-20)
+
+- [x] Migrated Chapter 19 into twelve focused lessons: seven-step design framework; estimation; building blocks; load balancing; caching; rate limiting; backpressure; distributed-systems fundamentals; sagas/idempotency; case studies; design documents/interview practice; practice/reference.
+- [x] Migrated Chapter 20 into eight focused lessons: capstone process; project ladder; P4; P5; P6/P7; portfolio/demo; assessment/rubric; practice/reference.
+- [x] Added learner-facing landing pages and updated the course map for Chapters 19 and 20.
+- [x] Preserved the original Chapter 19 and 20 paths as compatibility pointers.
+- [x] Compared all 20 new lesson sections against their exact original source blobs; all destination sections were preserved (with only the intentional relative-link depth adjustment).
+- [x] Confirmed the Chapter 19 → Chapter 20 → book-index learner hand-off.
+
+**Migration inventory:** 20 topic-based chapters/directories (01, 02, 03, 05–20, and 10a), 161 focused lesson files. Chapter 04 retains its existing directory. The planned migration queue is complete. The PR remains draft pending P4–P7 acceptance evidence and independent sign-off; CI passed on evidence head `e9d7d20...`.
+
+## Final learner-path review — 2026-12-20
+
+**Scope:** all 161 topic-based lesson files across Chapters 01, 02, 03, 05–20, and 10a; all 20 learner-facing chapter landing pages; the existing Chapter 04 directory; the course map; the Core/Professional route tables; project links; and old-path compatibility pointers.
+
+### Final review outcomes
+- [x] Confirmed the 161 destination lesson sections preserve their original source content; all new batches (02, 10a, 15–20) were checked against their original source blobs.
+- [x] Confirmed all migrated chapters have ordered landing-page lesson tables and retain practice/reference material at the end.
+- [x] Confirmed Core route sequencing remains 00–09 → 12 → 13 Core → 14 Core; Professional chapters 10, 10a, and 11 are not presented as mandatory Core prerequisites.
+- [x] Aligned Professional prerequisite paths for Chapters 15, 16, 17, and 19 with their explicit prerequisite metadata; Chapter 18 already matched its declared prerequisites, and Chapter 20 correctly depends on the full course.
+- [x] Corrected the Chapter 20 project-catalog link after the move into its directory.
+- [x] Updated the course map and migration summary to cover all 161 lesson files and all planned chapter migrations.
+- [x] Kept compatibility pointers at the original paths so inbound links and existing bookmarks continue to resolve.
+
+### Still outstanding (not migration failures)
+- [x] Perform a targeted technical review of production-sensitive examples in Chapters 15–20 and P4/P5 specifications; correct identified dataclass, load-model, RLS, replication, failover, backup/PITR, and outbox semantics issues. See `docs/TECHNICAL-REVIEW.md`.
+- [ ] Complete runtime execution of PostgreSQL backup/PITR/replication/failover and k6/Locust labs; this environment lacks the required runtime tools.
+- [ ] Verify all course and capstone GitHub Actions workflows on the current implementation head and repair any failures before the PR leaves draft.
+- [ ] Pilot learner workload estimates and record measured durations.
+- [ ] Complete P4/P5/P6/P7 milestone acceptance: implementation workspaces and harnesses are now present, but latest CI and measured runtime evidence remain pending.
+- [ ] Complete independent technical sign-off after runtime and capstone evidence is attached.
+
+**Final migration inventory:** 20 topic-based chapters/directories and 161 focused lesson files; Chapter 04 retains its existing topic directory. No planned chapter migrations remain. PR #2 remains draft and unmerged.
+
+## Latest-head check — 2026-12-20
+
+- **PR:** [#2](https://github.com/mfiforhad/Python-Backend-Engineering-90-Days/pull/2), still draft and unmerged.
+- **Latest head inspected:** `a79c837c542c52d7e77be4df0e6b703d49b7fac0`.
+- **Base comparison:** 201 commits ahead of `main`, zero behind.
+- **Inventory check:** 20 migrated chapter directories, every directory has a `README.md`, and the 161 focused lesson files are present.
+- **Latest-head workflows:** `documentation-quality`, `sqlalchemy-lab`, `security-atomicity`, and `checkout-integrity` are queued; no latest-head pass result or status check has been reported yet.
+- **Decision:** do not mark the PR ready or merge. Recheck the four workflows and close the technical/runtime review before changing draft status.
+
+## Technical review and execution gate — 2026-12-21
+
+- [x] Reviewed and corrected high-risk examples in Chapters 15–18 and the P4/P5 project specifications; details and exact closure criteria are in [TECHNICAL-REVIEW.md](TECHNICAL-REVIEW.md).
+- [x] Executed a local Python check of the corrected domain-event dataclass default factories; unique IDs and timezone-aware timestamps passed.
+- [x] Executed the runtime labs on disposable PostgreSQL 19.0 containers: logical `pg_dump`/`pg_restore` backup/restore, physical base backup + `pg_verifybackup`, WAL archiving with idempotency/failure injection/recovery, PITR to a named restore point and to a timestamp, streaming replication + lag, synchronous vs asynchronous commit, fencing → promotion → failover, and both no-rewind-required and genuine divergent-history `pg_rewind` reconciliation/rejoin. Sanitized evidence: [docs/evidence/README.md](evidence/README.md).
+- [x] Executed Locust (50 users, 3 min) and k6 (open-model 100 iter/s ≈ 200 req/s; 10 iter/s baseline; deliberate threshold break) against an isolated Task API on a 50,000-row dataset. Locust passed its p95 SLO; k6 failed on capacity (pool exhaustion + shared-host CPU) and is recorded as failed. Evidence: [docs/evidence/chapter-15/performance-report.md](evidence/chapter-15/performance-report.md).
+- [x] Recorded documentation corrections surfaced by execution: Ch.16 `application_name` is not propagated from `pg_basebackup --dbname` to `primary_conninfo` and must be set there for `synchronous_standby_names` to match; Ch.17 `pg_rewind` needs all PostgreSQL 19 function overloads and per-database grants, and `-R` writes the source user into `primary_conninfo` (must be replaced with a replication role); Ch.15 Task API create requires `owner_id`.
+- [x] Executed the PostgreSQL logical backup/restore lab (17-T6) and a genuine divergent-history `pg_rewind` drill (17-T7) on disposable PostgreSQL 19.0 containers. Evidence: [logical backup report](evidence/chapter-17/logical-backup/report.md), [divergent rewind report](evidence/chapter-17/rewind-divergence/report.md).
+- [ ] Re-run and inspect documentation-quality, SQLAlchemy-lab, security-atomicity, and checkout-integrity workflows on the corrective latest head.
+- [ ] Verify P4/P5/P6/P7 acceptance evidence. Implementations and test harnesses are now present; latest CI, real broker/replica/DR/load drills, and measured acceptance reports remain pending.
+- [ ] Obtain final independent technical sign-off. Until the above items are closed, PR #2 remains draft and unmerged.
+
+
+## Final PR-head verification — 2026-12-21
+
+- Current PR head: `7cb7fe68d4585647e4072782ef199b354f7600bc`; latest code-bearing capstone head: `3418754f1593db5a5dfc84d6923287a429d312cd`. The earlier `25b7f32` course CI result does not validate capstone changes.
+- Earlier GitHub Actions on `25b7f32`: all four course workflows passed for both `push` and `pull_request` (8/8). Expanded capstone workflows were queued on the later code-bearing head and have not yet reached terminal conclusions.
+- Chapter 17-T6 logical backup/restore and 17-T7 genuine divergent-history `pg_rewind` reconciliation/rejoin both passed; sanitized commands and outputs are in `docs/evidence/chapter-17/`.
+- Outstanding: exact-head expanded CI, P4–P7 measured milestone acceptance evidence, off-site/encrypted/object-locked backup hardening, and independent reviewer verification. Final technical sign-off remains withheld; PR #2 remains draft and unmerged.
+
+
+## P4–P7 implementation progress — 2026-12-21
+
+- [x] Add P4 SaaS implementation: tenant RLS, Redis token bucket, bounded durable jobs/worker, audit/metering, read consistency, PgBouncer, PostgreSQL 19 standby/WAL archiving, RED metrics, OpenTelemetry, blue-green API slots and load/DR scripts.
+- [x] Add P5 distributed order implementation: service databases/outboxes, concurrency-safe idempotency, payment/inventory/saga paths, RabbitMQ workers/DLQ/replay, crash/redelivery and consumer-restart tests, per-consumer metrics, and W3C trace propagation.
+- [x] Add P6 shortener implementation: abuse controls, local Nginx edge cache/hot-key coalescing, Redis Stream analytics consumer, event deduplication, ACK/recovery, safe trim policy and regression tests.
+- [x] Add P7 operations harness: Prometheus/Grafana/Jaeger, burn-rate alerts, physical PITR, failover/rejoin, secret rotation, dependency outage, blue-green and forced-error scripts.
+- [ ] Inspect latest CI on the current capstone implementation head and fix all failures.
+- [ ] Execute P4 replica lag, token bucket, job replay, dashboard/alert, load tuning, PITR/failover/blue-green drills with measured reports.
+- [ ] Execute P5 live end-to-end saga, poison DLQ/replay, trace capture, consumer-kill recovery and throughput drills.
+- [ ] Execute P6 10K+ RPS load test on independent provisioned infrastructure; preserve threshold failures.
+- [ ] Execute P7 game days, measured SLO/RTO/RPO, secret rotation, dependency outage, postmortem and actual cost review.
+- [ ] Obtain independent reviewer verification; keep PR #2 draft/unmerged and technical sign-off withheld.

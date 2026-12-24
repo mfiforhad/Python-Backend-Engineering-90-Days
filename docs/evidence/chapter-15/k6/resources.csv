@@ -1,0 +1,61 @@
+timestamp,source,metric
+task-api-db-1|360.30%|162.5MiB / 3.683GiB
+task-api-redis-1|1.69%|7.855MiB / 3.683GiB
+23:27:26,host_cpu_pct,100
+23:27:26,host_mem_used_pct,
+task-api-db-1|3.74%|160.4MiB / 3.683GiB
+task-api-redis-1|18.58%|7.691MiB / 3.683GiB
+23:28:04,host_cpu_pct,82
+23:28:04,host_mem_used_pct,
+task-api-db-1|16.27%|164.3MiB / 3.683GiB
+task-api-redis-1|0.90%|7.484MiB / 3.683GiB
+23:28:23,host_cpu_pct,63
+23:28:23,host_mem_used_pct,
+task-api-db-1|85.34%|165.5MiB / 3.683GiB
+task-api-redis-1|18.60%|7.559MiB / 3.683GiB
+23:28:40,host_cpu_pct,99
+23:28:40,host_mem_used_pct,
+task-api-db-1|0.01%|164.6MiB / 3.683GiB
+task-api-redis-1|17.71%|8.254MiB / 3.683GiB
+23:29:02,host_cpu_pct,100
+23:29:02,host_mem_used_pct,
+task-api-db-1|0.00%|164.8MiB / 3.683GiB
+task-api-redis-1|2.44%|7.844MiB / 3.683GiB
+23:29:23,host_cpu_pct,87
+23:29:23,host_mem_used_pct,
+task-api-db-1|0.01%|164.7MiB / 3.683GiB
+task-api-redis-1|1.17%|7.863MiB / 3.683GiB
+23:29:43,host_cpu_pct,96
+23:29:43,host_mem_used_pct,
+task-api-db-1|0.00%|164.8MiB / 3.683GiB
+task-api-redis-1|41.14%|7.66MiB / 3.683GiB
+23:30:09,host_cpu_pct,94
+23:30:09,host_mem_used_pct,
+task-api-db-1|6.28%|164.8MiB / 3.683GiB
+task-api-redis-1|0.72%|7.641MiB / 3.683GiB
+23:30:30,host_cpu_pct,57
+23:30:30,host_mem_used_pct,
+task-api-db-1|25.89%|160.4MiB / 3.683GiB
+task-api-redis-1|0.83%|8.18MiB / 3.683GiB
+23:30:46,host_cpu_pct,96
+23:30:46,host_mem_used_pct,
+task-api-db-1|0.10%|110.3MiB / 3.683GiB
+task-api-redis-1|0.66%|7.969MiB / 3.683GiB
+23:31:03,host_cpu_pct,73
+23:31:03,host_mem_used_pct,
+task-api-db-1|0.00%|110.3MiB / 3.683GiB
+task-api-redis-1|0.53%|7.656MiB / 3.683GiB
+23:31:17,host_cpu_pct,13
+23:31:17,host_mem_used_pct,
+task-api-db-1|3.88%|109.9MiB / 3.683GiB
+task-api-redis-1|0.66%|7.75MiB / 3.683GiB
+23:31:32,host_cpu_pct,51
+23:31:32,host_mem_used_pct,
+task-api-db-1|0.00%|109.9MiB / 3.683GiB
+task-api-redis-1|0.73%|7.598MiB / 3.683GiB
+23:31:47,host_cpu_pct,31
+23:31:47,host_mem_used_pct,
+task-api-db-1|0.05%|110MiB / 3.683GiB
+task-api-redis-1|0.71%|7.516MiB / 3.683GiB
+23:32:02,host_cpu_pct,38
+23:32:02,host_mem_used_pct,

@@ -1,0 +1,16 @@
+pgbench (19.0 (Debian 19.0-2.pgdg13+1))
+progress: 5.0 s, 7734.9 tps, lat 4.615 ms stddev 2.886, 0 failed
+progress: 10.0 s, 8635.9 tps, lat 4.573 ms stddev 2.967, 0 failed
+transaction type: /tmp/p4-q.sql
+scaling factor: 1
+query mode: simple
+number of clients: 40
+number of threads: 4
+maximum number of tries: 1
+duration: 10 s
+number of transactions actually processed: 81878
+number of failed transactions: 0 (0.000%)
+latency average = 4.594 ms
+latency stddev = 2.931 ms
+initial connection time = 461.684 ms
+tps = 8573.972583 (without initial connection time)

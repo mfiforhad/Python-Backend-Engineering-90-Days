@@ -1,0 +1,72 @@
+# Chapter 17.7 — pg_rewind rejoin (sanitized)
+
+Context: old primary `lab_pg_primary` was fenced (stopped) before the standby was
+promoted. It was then rewound and rejoined as a standby of the new primary
+(`lab_pg_standby`, timeline 2).
+
+## Least-privilege rewind role (PostgreSQL 19)
+The lesson's four grants were insufficient. Observed failure:
+
+  pg_rewind: connected to server
+  pg_rewind: error: could not fetch remote file "global/pg_control":
+    ERROR:  permission denied for function pg_read_binary_file
+
+Two distinct causes were found:
+
+1. PostgreSQL 19 has additional `pg_read_binary_file` overloads used by
+   pg_rewind: `(text,bigint,bigint)` and `(text,boolean)`. Grant all overloads
+   that pg_rewind may call:
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_ls_dir(text, boolean, boolean) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_ls_dir(text) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_stat_file(text, boolean) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_stat_file(text) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, boolean) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, bigint, bigint) TO rewind_user;
+     GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_binary_file(text, bigint, bigint, boolean) TO rewind_user;
+
+2. EXECUTE grants on functions are per-database. pg_rewind connects to the
+   database named in `--source-server` (the lesson uses `dbname=postgres`).
+   Grants applied while connected to the application database (`app`) did not
+   apply; granting them in `postgres` fixed it. Apply the grants in the same
+   database that `--source-server` names.
+
+## Rewind command
+The old primary's data directory was stopped. A `restore_command` was added so
+`--restore-target-wal` could retrieve pre-divergence WAL from /archive:
+
+  pg_rewind --progress --restore-target-wal --write-recovery-conf \
+    --target-pgdata=/var/lib/postgresql/19/docker \
+    --source-server="host=lab_pg_standby port=5432 user=rewind_user dbname=postgres"
+
+Result:
+
+  pg_rewind: connected to server
+  pg_rewind: servers diverged at WAL location 0/0A0000A8 on timeline 1
+  pg_rewind: no rewind required
+
+`no rewind required` is correct here: the old primary was fenced before any
+divergent writes, so only the timeline changed. `-R` still wrote
+`standby.signal` and a `primary_conninfo`.
+
+## Important: -R uses the source connection user
+`--write-recovery-conf` wrote `primary_conninfo` with `user=rewind_user`. That
+role has no REPLICATION privilege and is not allowed by the replication
+`pg_hba` rule, so it cannot stream. Before starting, `primary_conninfo` was
+rewritten to use the replication role with an explicit application name:
+
+  user=replicator password=<redacted> host=lab_pg_standby port=5432 application_name=replica1
+
+## Rejoin verification
+  old primary: select pg_is_in_recovery();  -> t
+  new primary: select application_name, client_addr, state, sync_state
+               from pg_stat_replication;
+               -> replica1 | 172.22.0.2 | streaming | async
+  rejoined:    select count(*) from repl_probe;  -> 10
+               select note from repl_probe where note='post-failover-write';
+               -> post-failover-write
+
+Prerequisites satisfied: target stopped, same major version (19.0), data
+checksums on (and wal_log_hints on), full_page_writes on, common WAL/timeline
+history retained, `--restore-target-wal` with a working restore_command,
+least-privilege source grants, recovery configuration corrected before start.

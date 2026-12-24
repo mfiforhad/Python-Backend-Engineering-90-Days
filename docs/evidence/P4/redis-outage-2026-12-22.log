@@ -1,0 +1,18 @@
+Stopping the disposable P4 Redis dependency.
+ Container p4-saas-redis-1 Stopping 
+ Container p4-saas-redis-1 Stopped 
+curl: (22) The requested URL returned error: 500
+readiness_probe_exit=22
+Redis outage should be visible as a readiness failure. Record API request behavior and alert firing.
+ Container p4-saas-redis-1 Starting 
+ Container p4-saas-redis-1 Started 
+NAME                  IMAGE                          COMMAND                  SERVICE     CREATED         STATUS                            PORTS
+p4-saas-api-1         p4-saas-api                    "sh -c 'rm -rf /tmp/…"   api         2 minutes ago   Up 2 minutes (healthy)            8000/tcp
+p4-saas-api-green-1   p4-saas-api-green              "sh -c 'rm -rf /tmp/…"   api-green   2 minutes ago   Up 2 minutes (healthy)            8000/tcp
+p4-saas-nginx-1       nginx:1.27-alpine              "/docker-entrypoint.…"   nginx       2 minutes ago   Up 2 minutes (healthy)            127.0.0.1:8004->80/tcp
+p4-saas-pgbouncer-1   edoburu/pgbouncer:v1.24.1-p1   "/entrypoint.sh /usr…"   pgbouncer   3 minutes ago   Up 3 minutes (healthy)            127.0.0.1:6439->5432/tcp
+p4-saas-postgres-1    postgres:19                    "docker-entrypoint.s…"   postgres    47 hours ago    Up 33 minutes (healthy)           127.0.0.1:5439->5432/tcp
+p4-saas-redis-1       redis:8                        "docker-entrypoint.s…"   redis       47 hours ago    Up 4 seconds (health: starting)   127.0.0.1:6389->6379/tcp
+p4-saas-replica-1     postgres:19                    "/bin/bash -c 'set -…"   replica     47 hours ago    Up 38 minutes (healthy)           127.0.0.1:5440->5432/tcp
+p4-saas-worker-1      p4-saas-worker                 "uv run --no-sync py…"   worker      2 minutes ago   Up 2 minutes                      8000/tcp
+{"status":"ready"}

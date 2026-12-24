@@ -1,0 +1,9 @@
+# PostgreSQL 19.0 base backup verification
+## backup size
+47M	/backups/base_pitr
+/backups/base_pitr/backup_manifest
+## pg_verifybackup
+backup successfully verified
+verify_rc=0
+## primary version
+PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit

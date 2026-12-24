@@ -1,6 +1,6 @@
 # 04 — PostgreSQL Engineering: Speed, Correctness, and Operations
 
-> **You are here:** Stage 2 → [00 Setup](../00-setup.md) → [01 Web Fundamentals](../01-web-fundamentals.md) → [02 Git & First Deployment](../02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](../02a-linux-wsl2-and-shells.md) → [03 SQL and Database Design](../03-sql-and-database-design.md) → **04 PostgreSQL Engineering** → [05 Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic.md)
+> **You are here:** Stage 2 → [00 Setup](../00-setup.md) → [01 Web Fundamentals](../01-web-fundamentals/README.md) → [02 Git & First Deployment](../02-git-and-first-deployment.md) → [02a Linux, WSL2 & Shells](../02a-linux-wsl2-and-shells.md) → [03 SQL and Database Design](../03-sql-and-database-design/README.md) → **04 PostgreSQL Engineering** → [05 Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic/README.md)
 
 In chapter 03 you designed the schema. In this chapter you will make that schema **fast under load**, **correct under concurrency**, and **safe to operate**.
 
@@ -385,7 +385,7 @@ This is the difference between "it works on my machine" and "it works when 100 u
 
 ## Next
 
-Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic.md) (Done).
+Next chapter: [05-python-sqlalchemy-alembic.md](../05-python-sqlalchemy-alembic/README.md) (Done).
 
 You will connect Python to this database with SQLAlchemy, model the tables, manage sessions and transactions, and use Alembic to evolve the schema safely. The indexes and constraints you built here become part of the application's model.
 

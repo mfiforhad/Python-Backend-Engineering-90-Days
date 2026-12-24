@@ -240,13 +240,13 @@ Extension challenges:
 
 ## 9. Chapter links
 
-- [Chapter 01 — Web fundamentals](../01-web-fundamentals.md) (SSE and WebSocket overview)
-- [Chapter 05 — Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic.md)
-- [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals.md)
-- [Chapter 07 — Professional FastAPI](../07-professional-fastapi.md)
-- [Chapter 08 — Auth, authorization, security](../08-auth-authorization-security.md)
-- [Chapter 09 — Async Python and concurrency](../09-async-python-concurrency.md)
-- [Chapter 10 — Caching, jobs, and messaging](../10-caching-jobs-messaging.md)
+- [Chapter 01 — Web fundamentals](../01-web-fundamentals/README.md) (SSE and WebSocket overview)
+- [Chapter 05 — Python, SQLAlchemy, Alembic](../05-python-sqlalchemy-alembic/README.md)
+- [Chapter 06 — FastAPI fundamentals](../06-fastapi-fundamentals/README.md)
+- [Chapter 07 — Professional FastAPI](../07-professional-fastapi/README.md)
+- [Chapter 08 — Auth, authorization, security](../08-auth-authorization-security/README.md)
+- [Chapter 09 — Async Python and concurrency](../09-async-python-concurrency/README.md)
+- [Chapter 10 — Caching, jobs, and messaging](../10-caching-jobs-messaging/README.md)
 - [Chapter 10a — Real-time: WebSockets and SSE](../10a-realtime-websockets-sse.md)
 - Chapter 11 — Files, email, integrations, and search (planned)
 - Chapter 14 — Observability (planned)

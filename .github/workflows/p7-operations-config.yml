@@ -1,0 +1,46 @@
+name: p7-operations-config
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-operations-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate P7 shell scripts
+        run: |
+          bash -n capstones/p7-operations/scripts/backup-restore.sh
+          bash -n capstones/p7-operations/scripts/redis-outage.sh
+          bash -n capstones/p7-operations/scripts/rotate-secrets.sh
+          bash -n capstones/p7-operations/scripts/failover-p4.sh
+          bash -n capstones/p7-operations/scripts/rejoin-old-primary.sh
+          bash -n capstones/p7-operations/scripts/deploy-blue-green.sh
+          bash -n capstones/p7-operations/scripts/rollback-blue-green.sh
+          bash -n capstones/p7-operations/scripts/force-error-spike.sh
+          bash -n capstones/p7-operations/scripts/pitr-restore-drill.sh
+      - name: Validate Grafana dashboard JSON
+        run: python -m json.tool capstones/p7-operations/grafana/dashboards/p4-slo.json >/dev/null
+      - name: Validate Prometheus configuration and alert rules
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool -v "$PWD/capstones/p7-operations/prometheus:/etc/prometheus:ro" prom/prometheus:v3.2.1 check rules /etc/prometheus/alerts.yml
+      - name: Validate OpenTelemetry collector configurations
+        run: |
+          docker run --rm -v "$PWD/capstones/p7-operations/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
+          docker run --rm -v "$PWD/capstones/p5-orders/otel:/etc/otelcol-contrib:ro" otel/opentelemetry-collector-contrib:0.120.0 validate --config=/etc/otelcol-contrib/collector.yml
+      - name: Validate Nginx blue-green proxy configuration
+        run: docker run --rm --add-host api:127.0.0.1 --add-host api-green:127.0.0.1 -v "$PWD/capstones/p4-saas/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/capstones/p4-saas/nginx/active-upstream.conf:/etc/nginx/conf.d/active-upstream.conf:ro" nginx:1.27-alpine nginx -t
+      - name: Validate P6 edge-cache Nginx configuration
+        run: docker run --rm --add-host api:127.0.0.1 --tmpfs /var/log/nginx/p6 --tmpfs /var/cache/nginx/p6 -v "$PWD/capstones/p6-url-shortener/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine nginx -t
+      - name: Validate compose manifests
+        run: |
+          cp capstones/p4-saas/.env.example capstones/p4-saas/.env
+          docker compose --project-directory capstones/p4-saas --env-file capstones/p4-saas/.env -f capstones/p4-saas/docker-compose.yml config --quiet
+          docker compose -f capstones/p7-operations/docker-compose.yml config --quiet
+          docker compose -f capstones/p6-url-shortener/docker-compose.yml config --quiet
+          docker compose -f capstones/p5-orders/docker-compose.yml config --quiet

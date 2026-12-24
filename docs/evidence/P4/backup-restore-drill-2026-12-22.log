@@ -1,0 +1,12 @@
+INSERT 0 1
+INSERT 0 1
+dump_seconds=2
+restore_rto_seconds=3
+total_elapsed_seconds=5
+rpo_window_seconds=2.342
+dump_bytes=18899
+tenant_rows=1
+before_marker=logical-before-1797907797
+after_marker=logical-after-1797907797
+sha256=3f5ffaed0c1f7587f9ecbf9f0af528de7dc570074bbb7c5c98d5517d4effc4f9
+Logical backup/restore PASS. This format excludes roles/ownership/ACLs and requires a pre-created empty target database.

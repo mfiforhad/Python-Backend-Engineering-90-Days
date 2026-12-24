@@ -1,0 +1,5 @@
+......... [100%]
+9 passed, 11 warnings in 6.67s
+
+Warnings are Pika BlockingConnection deprecation notices; test results passed.
+Ruff check: All checks passed! (P5 final lint run after fixes)

@@ -2,7 +2,7 @@
 
 > **You are here:** Optional → [Book index](../README.md) → **Optional · Dev Containers**
 >
-> **Companion chapter:** [13 — Deployment & DevOps](../13-deployment-devops.md)
+> **Companion chapter:** [13 — Deployment & DevOps](../13-deployment-devops/README.md)
 >
 > **Tier:** 🔵 Optional · **Time:** 2–4 hours · **Prerequisite chapters:** `02`, `13`
 

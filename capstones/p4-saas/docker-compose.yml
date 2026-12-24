@@ -1,0 +1,188 @@
+services:
+  postgres:
+    image: postgres:19
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10", "-c", "hot_standby=on", "-c", "wal_log_hints=on"]
+    environment:
+      POSTGRES_USER: p4_admin
+      POSTGRES_PASSWORD: p4_admin_local_only
+      POSTGRES_DB: p4
+      PGDATA: /var/lib/postgresql/19/docker
+      POSTGRES_INITDB_ARGS: --data-checksums
+    ports: ["127.0.0.1:5439:5432"]
+    volumes:
+      - p4_pgdata:/var/lib/postgresql
+      - ./migrations/000-archive-config.sh:/docker-entrypoint-initdb.d/000-archive-config.sh:ro
+      - ./migrations/000-replication-hba.sh:/docker-entrypoint-initdb.d/000-replication-hba.sh:ro
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+      - ./artifacts/wal_archive:/var/lib/postgresql/wal_archive
+    networks: [p4-observe]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p4_admin -d p4"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  replica:
+    image: postgres:19
+    user: postgres
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail;
+        until pg_isready -h postgres -U p4_admin -d p4; do sleep 2; done;
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          export PGPASSWORD=p4_replica_local_only;
+          pg_basebackup --dbname="host=postgres user=p4_replicator password=p4_replica_local_only application_name=p4_replica" -D "$$PGDATA" -Fp -Xs -P -R -S p4_replica;
+          # PostgreSQL 19 does not copy application_name from pg_basebackup's
+          # --dbname into the generated primary_conninfo. Failover fencing checks
+          # pg_stat_replication.application_name, so set it explicitly here.
+          sed -i "/^primary_conninfo =/c\\primary_conninfo = 'host=postgres port=5432 user=p4_replicator password=p4_replica_local_only application_name=p4_replica'" "$$PGDATA/postgresql.auto.conf";
+        fi;
+        exec postgres -D "$$PGDATA" -c hot_standby=on
+    environment:
+      PGDATA: /var/lib/postgresql/19/docker
+    ports: ["127.0.0.1:5440:5432"]
+    volumes:
+      - p4_replica_data:/var/lib/postgresql
+      - ./artifacts/wal_archive:/var/lib/postgresql/wal_archive
+    networks: [p4-observe]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p4_app -d p4"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    environment:
+      DB_HOST: ${P4_ACTIVE_DB_HOST:-postgres}
+      DB_PORT: 5432
+      DB_USER: p4_app
+      DB_PASSWORD: ${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}
+      DB_NAME: p4
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: ${P4_PGBOUNCER_POOL_SIZE:-20}
+      MAX_CLIENT_CONN: ${P4_PGBOUNCER_MAX_CLIENTS:-200}
+      AUTH_TYPE: scram-sha-256
+    ports: ["127.0.0.1:6439:5432"]
+    networks: [p4-observe]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U p4_app -d p4"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis:
+    image: redis:8
+    ports: ["127.0.0.1:6389:6379"]
+    networks: [p4-observe]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@pgbouncer:5432/p4
+      READ_REPLICA_DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@replica:5432/p4
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the API}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      P4_METRIC_TENANTS: ${P4_METRIC_TENANTS:-}
+      P4_DB_POOL_SIZE: ${P4_DB_POOL_SIZE:-10}
+      P4_DB_MAX_OVERFLOW: ${P4_DB_MAX_OVERFLOW:-10}
+      P4_DB_POOL_TIMEOUT: ${P4_DB_POOL_TIMEOUT:-30}
+      P4_ENABLE_FAILURE_INJECTION: ${P4_ENABLE_FAILURE_INJECTION:-false}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    networks: [p4-observe]
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      replica:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api-green:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@pgbouncer:5432/p4
+      READ_REPLICA_DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@replica:5432/p4
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the API}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      P4_METRIC_TENANTS: ${P4_METRIC_TENANTS:-}
+      P4_DB_POOL_SIZE: ${P4_DB_POOL_SIZE:-10}
+      P4_DB_MAX_OVERFLOW: ${P4_DB_MAX_OVERFLOW:-10}
+      P4_DB_POOL_TIMEOUT: ${P4_DB_POOL_TIMEOUT:-30}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    networks: [p4-observe]
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      replica:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    build: .
+    command: ["uv", "run", "--no-sync", "python", "-m", "app.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://p4_app:${P4_APP_DB_PASSWORD:?Set P4_APP_DB_PASSWORD in .env}@pgbouncer:5432/p4
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the worker}
+      P4_DB_POOL_SIZE: ${P4_DB_POOL_SIZE:-10}
+      P4_DB_MAX_OVERFLOW: ${P4_DB_MAX_OVERFLOW:-10}
+      P4_DB_POOL_TIMEOUT: ${P4_DB_POOL_TIMEOUT:-30}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    networks: [p4-observe]
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8004:80"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/active-upstream.conf:/etc/nginx/conf.d/active-upstream.conf:ro
+    networks: [p4-observe]
+    depends_on:
+      api:
+        condition: service_healthy
+      api-green:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/readyz >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  p4_pgdata:
+  p4_replica_data:
+
+networks:
+  p4-observe:
+    name: p4-observe-net

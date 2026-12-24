@@ -237,8 +237,8 @@ Use these for the underlying explanations:
 
 - [Data types, ranges, and exclusion constraints](../04-postgresql-engineering/01-data-types-and-advanced-sql.md) — `04/01`, especially the exclusion-constraint section.
 - [Transactions and concurrency](../04-postgresql-engineering/03-transactions-and-concurrency.md) — `04/03`: isolation, `FOR UPDATE`, `SKIP LOCKED`, and the double-booking lab.
-- [SQL and database design](../03-sql-and-database-design.md) — `03`: schema design and constraints.
-- [SQLAlchemy and Alembic](../05-python-sqlalchemy-alembic.md) — `05`: models, sessions, migrations, and keyset pagination.
+- [SQL and database design](../03-sql-and-database-design/README.md) — `03`: schema design and constraints.
+- [SQLAlchemy and Alembic](../05-python-sqlalchemy-alembic/README.md) — `05`: models, sessions, migrations, and keyset pagination.
 - Database scaling chapter `16` (planned) for partitioning and large-table concerns.
 
 ## 19. Reference solution policy

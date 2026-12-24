@@ -1,0 +1,44 @@
+# Post-failover replication verification (sanitized)
+## new primary: pg_is_in_recovery / timeline
+ in_recovery 
+-------------
+ f
+(1 row)
+
+ timeline_id 
+-------------
+           2
+(1 row)
+
+## new primary: pg_stat_replication (rejoined old primary)
+-[ RECORD 1 ]----+-----------
+application_name | replica1
+client_addr      | 172.22.0.2
+state            | streaming
+sync_state       | async
+sent_lsn         | 0/0A0138B8
+replay_lsn       | 0/0A0138B8
+replay_byte_lag  | 0
+
+## rejoined old primary: recovery + wal receiver
+ in_recovery 
+-------------
+ t
+(1 row)
+
+  status   |  sender_host   | slot_name | written_lsn | latest_end_lsn 
+-----------+----------------+-----------+-------------+----------------
+ streaming | lab_pg_standby |           | 0/0A0138B8  | 0/0A0138B8
+(1 row)
+
+## data consistency
+ rows_on_rejoined 
+------------------
+               10
+(1 row)
+
+        note         
+---------------------
+ post-failover-write
+(1 row)
+

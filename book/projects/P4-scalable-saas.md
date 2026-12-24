@@ -120,11 +120,31 @@ CREATE TABLE audit_log (
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE projects FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON projects
-  USING (tenant_id = current_setting('app.tenant_id')::uuid)
-  WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+
+-- Apply equivalent ENABLE + FORCE + USING + WITH CHECK policies
+-- to every tenant-owned table, not just projects:
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users FORCE ROW LEVEL SECURITY;
+CREATE POLICY users_tenant_isolation ON users
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+
+ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usage_events FORCE ROW LEVEL SECURITY;
+CREATE POLICY usage_tenant_isolation ON usage_events
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_log FORCE ROW LEVEL SECURITY;
+CREATE POLICY audit_tenant_isolation ON audit_log
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
 ```
 
-Every request sets `SET LOCAL app.tenant_id = $1` at the start of its transaction.
+Every request sets the tenant inside the same transaction that performs its queries. In PostgreSQL, `SET LOCAL` takes a literal; when binding a value from application code, use `SELECT set_config('app.tenant_id', :tenant_id, true)` (for example, through SQLAlchemy `text()`). The third argument makes the setting transaction-local.
 
 ### API sketch
 
@@ -204,7 +224,7 @@ Every request sets `SET LOCAL app.tenant_id = $1` at the start of its transactio
 
 ## 9. Chapter links
 
-- [15 — Performance & Load Testing](../15-performance-load-testing.md)
-- [16 — Database Scaling & HA](../16-database-scaling-ha.md)
-- [17 — Disaster Recovery](../17-disaster-recovery.md)
-- [20 — Capstone Projects](../20-capstone-projects.md)
+- [15 — Performance & Load Testing](../15-performance-load-testing/README.md)
+- [16 — Database Scaling & HA](../16-database-scaling-ha/README.md)
+- [17 — Disaster Recovery](../17-disaster-recovery/README.md)
+- [20 — Capstone Projects](../20-capstone-projects/README.md)

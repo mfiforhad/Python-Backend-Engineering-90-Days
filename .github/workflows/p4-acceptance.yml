@@ -1,0 +1,59 @@
+name: p4-acceptance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  p4-m1-m5:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: capstones/p4-saas
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: p4_admin
+          POSTGRES_PASSWORD: p4_admin_local_only
+          POSTGRES_DB: p4
+        ports:
+          - 5439:5432
+        options: >-
+          --health-cmd "pg_isready -U p4_admin -d p4"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8
+        ports:
+          - 6389:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://p4_app:p4_app_local_only@127.0.0.1:5439/p4
+      ADMIN_DATABASE_URL: postgresql+psycopg://p4_admin:p4_admin_local_only@127.0.0.1:5439/p4
+      REDIS_URL: redis://127.0.0.1:6389/0
+      JWT_SECRET: ci-only-secret-with-at-least-32-random-bytes
+      RATE_LIMIT_REQUESTS: "30"
+      RATE_LIMIT_WINDOW_SECONDS: "60"
+      P4_ENABLE_FAILURE_INJECTION: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Initialize schema and least-privilege runtime role
+        run: psql "postgresql://p4_admin:p4_admin_local_only@127.0.0.1:5439/p4" -v ON_ERROR_STOP=1 -f migrations/001_init.sql
+      - name: Resolve and install project dependencies
+        run: uv sync
+      - name: Lint P4
+        run: uv run ruff check .
+      - name: Type-check P4
+        run: uv run mypy app
+      - name: Run P4 M1-M5 acceptance tests on PostgreSQL 19 and Redis 8
+        run: uv run pytest -q

@@ -536,3 +536,110 @@ This phase strengthens correctness and practical depth in the existing course. I
 - [x] Open draft PR #1 from audit/remediation-2026-12-18; do not merge automatically.
 
 **Acceptance rule:** a checkbox is complete only when the change exists on the remediation branch and its stated verification evidence exists. A corrected explanation alone does not close a code/test defect. A specification does not count as a completed infrastructure drill.
+
+
+## 16. Topic-based chapter architecture (Decision D7)
+
+The course is moving from one large Markdown file per chapter to a directory per chapter, with topic/concept lesson files inside. This supersedes the earlier assumption that a chapter is normally one file and the fixed chapter-template requirement.
+
+- The canonical structural and authoring rules are in [CURRICULUM-ARCHITECTURE.md](CURRICULUM-ARCHITECTURE.md).
+- Chapter directories use a `README.md` as their learner-facing landing page and topic index.
+- Lesson sections are selected by educational justification; no fixed list of headings is mandatory.
+- A chapter may have different topic boundaries, lesson lengths, and supporting-file layouts from another chapter.
+- Existing content must be inventoried and preserved during migration. A legacy monolithic file remains canonical until all its content has been migrated and validated.
+- Pilot Chapters 01 and 03 before migrating the remaining chapters. Chapter 04's existing directory is a useful precedent, not a universal template.
+- Numeric prefixes are used only when a meaningful reading order or stable identifier benefits from them. Filenames must describe their concept.
+- Active recall and flashcards have distinct purposes. Exercises use hint ladders where helpful, and solutions are separated when that improves practice or prevents spoilers.
+
+**Decision D7:** Adopt the topic-based directory model and flexible lesson composition. Keep the current chapter numbering and curriculum scope. No content is deleted as part of structural migration.
+
+
+## 17. Topic migration batch 2 — Chapters 05 and 06
+
+Following the initial Chapter 01/03 pilot, Chapters 05 and 06 have been split using the D7 architecture without changing their curriculum scope.
+
+- Chapter 05: seven lessons covering project/database setup, ORM modeling, Alembic, querying/performance, safe schema evolution, Pydantic/database tests, and practice/reference.
+- Chapter 06: five lessons covering the first FastAPI request, application structure/dependencies, Task API implementation, pytest, and practice/reference.
+- All 12 lesson files were compared with their exact source line ranges before the original monolithic files were removed.
+- Inbound links were updated in subsequent chapters, Chapter 04, appendices, project specifications, the course index, and the repository README.
+- Final repository-wide validation must pass on the latest PR head before the batch is considered structurally complete.
+- Review the four migrated chapters as a learner journey before extending the pattern to Chapters 07–20.
+
+**Acceptance:** source-content comparison, updated navigation, and successful latest-head documentation-quality CI. Application/infrastructure exercises are not claimed as executed by this structural migration.
+
+
+## 18. Topic migration batch 3 — Chapters 07 and 08
+
+The next batch applies the established topic model to Professional FastAPI and Authentication/Authorization/Security.
+
+Provisional boundaries, subject to heading-level source review:
+
+- Chapter 07: app factory/settings/lifespan; request IDs/logging/problem details; API design depth; advanced schemas/streaming/tests; practice/reference.
+- Chapter 08: authentication foundations; registration/login/token lifecycle; MFA/reauthentication/OIDC; authorization; application security; encryption/secrets/privacy/threat modeling; security tests; practice/reference.
+
+Preserve all implementation examples, labs, exercises, answer hints, recall, flashcards, and resource lists. Update cross-chapter and project links before removing legacy files. Compare each migrated file against its exact source range, then require documentation-quality CI on the latest head. All 13 migrated lesson files have been compared against their exact source ranges and the legacy files have been removed. Keep the PR draft and unmerged until the latest documentation-quality CI passes.
+
+
+## 19. Topic migration batch 4 — Chapters 09 and 10
+
+The next batch covers asynchronous execution and background work:
+
+- Chapter 09: event-loop/concurrency mental model; async database stack; concurrent HTTP fan-out; CPU/blocking work and cancellation; async feature tests; practice/reference.
+- Chapter 10: cache/queue/bus mental model; Redis caching; durable PostgreSQL job queue; transactional outbox; Redis rate limiting; Celery/broker selection; failure drills and practice/reference.
+
+Keep the sequence aligned with the existing curriculum. Preserve all code, labs, verification steps, exercises, recall, flashcards, and resources. Update links before removing monolithic sources and require source-range comparisons plus latest-head documentation CI.
+
+
+## 20. Topic migration batch 5 — Chapters 11 and 12
+
+The next batch separates file/integration/search engineering from testing/code-quality practice.
+
+- Chapter 11: uploads; object storage/pre-signed URLs; transactional email; resilient third-party APIs; outgoing/incoming webhooks; bulk import/export; PostgreSQL full-text search; failure drills/practice.
+- Chapter 12: test strategy/inventory; pytest unit tests/fixtures; database isolation; API/async/contract tests; property-based tests; browser E2E; quality gates/CI; code review; inherited-codebase lab; practice/reference.
+
+Preserve all labs, project specifications, code examples, security notes, exercises, recall, flashcards, and resources. Update links before removing legacy files. All 18 migrated lesson files have been compared against their exact source ranges and the legacy files have been removed. Require latest-head documentation CI before closing this batch.
+
+
+## 21. Topic migration batch 6 — Chapters 13 and 14 (completed)
+
+This batch separates deployment/release engineering from observability/incident response.
+
+- Chapter 13: production images; deployable stack; reverse proxy/TLS; CI/CD; zero-downtime migrations; graceful shutdown/readiness/releases; cloud deployment; failure drills/practice.
+- Chapter 14: observability signals; logs/redaction; metrics; health/readiness; distributed tracing; error tracking; SLOs/alerts/runbooks; incidents/postmortems; profiling/cost; practice/reference.
+
+Preserve every deployment lab, verification command, observability example, runbook, exercise, recall question, flashcard, and resource. Update all references before deleting the source files, compare each new lesson against its exact source range, and require latest-head documentation CI.
+
+
+**Completion record:** Chapter 13 is now eight lessons and Chapter 14 is ten lessons. All 18 lesson files were compared against their exact source ranges. The course index, downstream chapter breadcrumbs (15–20), optional deployment/Kubernetes references, and Chapter 14's Chapter 13 hand-off were updated. The two legacy monolithic files were removed after those checks. Documentation-quality CI passed on final cleanup commit `4eb8ae6a0382e51a450e21b67acb6809f8054ce1`; learner-path review remains a separate gate.
+
+## 21. Learner-path review gate and remaining migration sequence
+
+The 2026-12-20 learner-path review covers all 85 migrated lesson files in Chapters 01, 03, and 05–14, their landing pages, Chapter 04, the course index, and Core/Professional route transitions. Review fixes are recorded in `PROGRESS.md`. This is a structural and pedagogical review; it does not certify every code sample or lab as executed.
+
+**Acceptance gate for each remaining batch:**
+1. Inventory the source chapter, including headings, diagrams, commands, expected outputs, labs, exercises, hint ladders, full solutions, active recall, flashcards, resources, and inbound links.
+2. Define concept-based lesson boundaries and a learner-facing `README.md`; do not force a fixed number of sections or files.
+3. Preserve all substantive content and clearly identify prerequisites, Core requirements, and Professional extensions.
+4. Compare each destination lesson with its exact source ranges before removing the legacy source.
+5. Update every inbound/outbound link, course-map row, project reference, revision deck, and progress record affected by the move.
+6. Run the documentation validator and review the latest-head CI. Record technical/runtime work that was not run as `NOT YET RUN`.
+7. Keep the pull request draft and unmerged until the final learner-path pass and all outstanding checks are complete.
+
+**Remaining batches:** None. Batches A–D have migrated Chapters 02, 10a, and 15–20 into 76 focused lessons. Exact source-section preservation and landing-page/navigation review are complete for all four batches. The final end-to-end learner-path pass is complete. Targeted technical review of Chapters 15–20 and P4/P5 specifications has been performed, with corrective commits recorded in `docs/TECHNICAL-REVIEW.md`. On 2026-12-21 the Chapter 15–17 runtime labs were executed on disposable PostgreSQL 19.0 containers and an isolated seeded Task API (logical `pg_dump`/`pg_restore`, physical backup/verify, WAL archiving, PITR, replication/sync, fencing/failover, no-rewind-required rejoin, genuine divergent-history `pg_rewind` reconciliation/rejoin, Locust/k6); evidence is in `docs/evidence/`. The k6 ≈200 req/s run failed on capacity and is recorded as failed; the logical backup/restore and divergent-history rewind drills passed. Off-site/encrypted/object-locked backup hardening was not run (no object-storage target). Remote CI passed on the logical-backup/divergence evidence head (`e9d7d20...`, four workflows for push and pull_request). P4/P5/P6/P7 implementation workspaces and executable harnesses have now been added; the latest capstone CI and measured milestone acceptance drills are pending. P6 10K+ RPS, P5 live saga/consumer-kill, P4 measured replica/load/DR/blue-green, and P7 game-day evidence remain unverified. Independent reviewer verification is pending and final technical sign-off remains withheld. Complete one batch at a time and review it before starting the next.
+
+
+### Final PR-head validation — 2026-12-21
+
+- Final branch head inspected: `25b7f32580258dca001d4b6f1045bd278d5577b7`.
+- GitHub Actions: documentation-quality, sqlalchemy-lab, security-atomicity, and checkout-integrity all passed for both `push` and `pull_request` (8/8 successful runs; exact links in PR #2).
+- Chapter 17-T6 logical backup/restore and 17-T7 genuine divergent-history `pg_rewind` evidence is recorded under `docs/evidence/chapter-17/`.
+- Remaining gates: P4/P5/P6/P7 acceptance evidence and independent reviewer verification; off-site/encrypted/object-locked backup hardening was not run. PR #2 remains draft and unmerged.
+
+
+## P4–P7 implementation tranche — 2026-12-21
+
+- P4 now includes tenant RLS, Redis token-bucket limits, bounded durable jobs/worker, usage/audit APIs, tenant cache and 2-second replica staleness fallback, PgBouncer, primary/standby with checksums/WAL archive and explicit standby `application_name`, Prometheus RED metrics, OpenTelemetry tracing, Nginx blue-green slots, expanded M1–M5 tests, and load/DR scripts. The P4 k6 HTTP import is corrected.
+- P5 now includes three-service databases/outboxes, concurrency-safe idempotency claims, idempotent charge/reservation/refund/saga paths, RabbitMQ publisher confirms, consumers/DLQ/replay, broker crash/redelivery and consumer-restart tests, per-consumer Prometheus metrics, and W3C trace-context propagation with local Jaeger/OTLP configuration.
+- P6 now includes the URL shortener behind a local Nginx edge cache with 30-second 302 caching and hot-key coalescing, URL abuse checks, Redis Stream analytics consumer with dedupe, post-commit ACK, XAUTOCLAIM recovery, safe trim policy, and negative-cache/expiry/DNS regression tests. Managed CDN/Redis Cluster and 10K+ RPS measurement remain open.
+- P7 now includes Prometheus/Grafana/Jaeger, multi-window burn-rate alerts, backup/PITR, failover/rejoin, secret-rotation with old/new credential assertions, dependency-outage, blue-green and alert-injection scripts; pre-fence failover abort recovery was added.
+- These are implementation artifacts and expanded regression tests, not completed acceptance. Exact-head expanded CI has not reached terminal conclusions; no new capstone CI pass is claimed. Do not claim P4–P7 milestones complete until exact-head CI and measured runtime drills pass and evidence is independently reviewed.

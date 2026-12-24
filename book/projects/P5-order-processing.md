@@ -64,6 +64,7 @@ flowchart LR
 ```sql
 CREATE TABLE outbox (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id     uuid NOT NULL UNIQUE,
   topic        text NOT NULL,
   payload      jsonb NOT NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
@@ -77,10 +78,10 @@ CREATE INDEX ix_outbox_unpublished ON outbox (created_at) WHERE published_at IS 
 
 ```sql
 CREATE TABLE processed_events (
-  consumer       text NOT NULL,
-  provider_event_id text NOT NULL,
-  processed_at   timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (consumer, provider_event_id)
+  consumer      text NOT NULL,
+  event_id      uuid NOT NULL,
+  processed_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (consumer, event_id)
 );
 ```
 
@@ -125,7 +126,7 @@ CREATE TABLE saga_steps (
 
 ### M2 — Order creation and outbox
 - `POST /orders` writes the order and `OrderCreated` in one transaction.
-- A relay publishes with `FOR UPDATE SKIP LOCKED`; two relays never double-publish.
+- A relay claims rows with `FOR UPDATE SKIP LOCKED`; concurrent relays do not claim the same row. Delivery remains at-least-once: a crash after broker acknowledgement but before `published_at` commits can publish again, so consumers deduplicate by stable event ID.
 - **Acceptance:** crashing after commit but before publish still delivers the event on the next relay tick.
 
 ### M3 — Idempotent consumers
@@ -177,7 +178,7 @@ CREATE TABLE saga_steps (
 
 ## 9. Chapter links
 
-- [10 — Caching, Jobs & Messaging](../10-caching-jobs-messaging.md)
-- [18 — Advanced Architecture](../18-advanced-architecture.md)
-- [19 — System Design & Distributed Systems](../19-system-design-distributed-systems.md)
-- [20 — Capstone Projects](../20-capstone-projects.md)
+- [10 — Caching, Jobs & Messaging](../10-caching-jobs-messaging/README.md)
+- [18 — Advanced Architecture](../18-advanced-architecture/README.md)
+- [19 — System Design & Distributed Systems](../19-system-design-distributed-systems/README.md)
+- [20 — Capstone Projects](../20-capstone-projects/README.md)

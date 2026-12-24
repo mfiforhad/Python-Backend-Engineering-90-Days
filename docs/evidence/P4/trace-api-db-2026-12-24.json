@@ -1,0 +1,81 @@
+{
+  "traceID": "598ec527294a8d9600845f0a7d8cc479",
+  "serviceNames": [
+    "p4-saas"
+  ],
+  "spanCount": 9,
+  "spans": [
+    {
+      "operationName": "INSERT p4",
+      "spanKind": "client",
+      "dbSystem": "postgresql",
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    },
+    {
+      "operationName": "POST /api/v1/projects http send",
+      "spanKind": "internal",
+      "dbSystem": null,
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    },
+    {
+      "operationName": "POST /api/v1/projects http receive",
+      "spanKind": "internal",
+      "dbSystem": null,
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    },
+    {
+      "operationName": "POST /api/v1/projects http send",
+      "spanKind": "internal",
+      "dbSystem": null,
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": 201
+    },
+    {
+      "operationName": "POST /api/v1/projects http send",
+      "spanKind": "internal",
+      "dbSystem": null,
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    },
+    {
+      "operationName": "INSERT p4",
+      "spanKind": "client",
+      "dbSystem": "postgresql",
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    },
+    {
+      "operationName": "SELECT p4",
+      "spanKind": "client",
+      "dbSystem": "postgresql",
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    },
+    {
+      "operationName": "POST /api/v1/projects",
+      "spanKind": "server",
+      "dbSystem": null,
+      "httpMethod": "POST",
+      "httpRoute": "/api/v1/projects",
+      "httpStatusCode": 201
+    },
+    {
+      "operationName": "connect",
+      "spanKind": "client",
+      "dbSystem": "postgresql",
+      "httpMethod": null,
+      "httpRoute": null,
+      "httpStatusCode": null
+    }
+  ]
+}
