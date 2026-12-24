@@ -31,6 +31,6 @@
 - Pre-fix 50-order load stalled (5 confirmed / 44 pending at 126s) due to Windows `localhost` IPv6 fallback and per-event RabbitMQ connections.
 - After relay/127.0.0.1 fixes, 100 orders at concurrency 20 all reached `confirmed`; outbox 100/100 published; consumer counters all 100 acked; queues drained; no DLQ residue.
 - End-to-end latency was 70.254s (1.42 orders/s), create RPS 11.67, create p95 2086.4ms. No numeric P5 throughput threshold was specified; this is disclosed as a remaining local performance limitation (single local environment, publisher confirms).
-- CI passed earlier code-bearing head `c32a2fa6c19e6c76a6af92898a0e9671183328d2`; the final local fixes (`PaymentSucceeded`, relay reuse/127.0.0.1 defaults, trace tags, Prometheus config) require a fresh CI run before CI certification of this head.
+- All 16 reported workflow runs passed at exact PR head `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd`; an independent check confirmed all eight `pull_request` workflows passed. This verifies the committed CI scope, not production throughput or topology.
 
-**Verdict:** **M1–M6 PASS from local runtime evidence; performance limitation documented; no CI-rerun or production topology claim.** No unsupported throughput SLO is asserted.
+**Verdict:** **M1–M6 PASS within documented local runtime scope; exact-head CI passed; performance limitation documented; no production topology claim.** No unsupported throughput SLO is asserted.
