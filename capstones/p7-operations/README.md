@@ -5,7 +5,7 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 ## Deliverables in this workspace
 
 - SLO definitions, Prometheus alert rules, Grafana dashboards and Jaeger distributed tracing.
-- Game-day sequence and evidence checklist.
+- Game-day sequence and evidence checklist, including `scripts/redis-outage-evidence.sh` for timestamped request probes and Prometheus alert snapshots.
 - Logical and physical backup/PITR restore, failover/rejoin, secret-rotation, dependency-outage and blue-green deployment/rollback drill scripts.
 - **Executed reports:** [five-page operations report](docs/operations-report.md), [controlled-incident postmortem](docs/postmortem.md), and [local cost review](docs/cost-review.md).
 - Templates retained for re-execution: `docs/operations-report-template.md`, `docs/postmortem-template.md`, `docs/cost-review-template.md`.
@@ -14,7 +14,7 @@ P7 operates a previously built capstone (the P4 SaaS service is the initial targ
 
 A local disposable game day was executed against the P4 SaaS stack on 2026-12-22 through 2026-12-24 UTC. Measured results: k6 accepted load 6,001 requests at 99.58 RPS with 0 failures, p95 34.88 ms; logical restore RTO 3 s / RPO 2.342 s; PITR RTO 36 s / RPO 0.154 s; failover 78 s; rejoin 16 s; secret rotation 139 s; Redis outage about 8.2 s; blue-green deploy 72 s / rollback 7 s; `P4FastBurnRate` fired at `2026-12-22T02:41:33.548563913Z`; API→DB trace `598ec527294a8d9600845f0a7d8cc479` captured. Configuration validation passed on 2026-12-24 (`docs/evidence/P7/config-validation-2026-12-24.txt`).
 
-Operational sign-off is **withheld**: the final working-tree changes have not been committed/re-run in CI, no independent reviewer has verified the artifacts, and several event timestamps, panel screenshots and request-level outage metrics were not retained. The earlier GitHub Actions pass on `c32a2fa6c19e6c76a6af92898a0e9671183328d2` predates these local edits. No production or 30-day SLO attainment is claimed. The executed scope is documented in `docs/evidence/P7/runtime-evidence-2026-12-24.md` and `docs/evidence/P7/audit.md`.
+Operational sign-off is **withheld**: no independent reviewer has verified the artifacts, and the original game day did not retain panel screenshots or request-level outage metrics. A new timestamped capture script is now available (`scripts/redis-outage-evidence.sh`) to collect per-request status/latency, alert snapshots and Redis recovery timing; it has not yet been executed, so it adds no new runtime evidence. The latest verified pre-tooling docs head `c4d601958604f5c82745689d2bf1004d2fd821d3` passed all eight PR workflows; commits adding this capture tooling require their own CI and runtime verification. No production or 30-day SLO attainment is claimed. The executed scope and remaining gaps are documented in `docs/evidence/P7/runtime-evidence-2026-12-24.md` and `docs/evidence/P7/audit.md`.
 
 ## Start the disposable system
 
