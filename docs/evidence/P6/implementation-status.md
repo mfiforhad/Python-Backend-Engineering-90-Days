@@ -30,4 +30,4 @@
 
 ## Verdict
 
-**PARTIAL — functional and local edge gates PASS; load target FAIL; production scale topology not implemented.** The load report now exists with actual measurements, but P6 overall acceptance/sign-off is not claimed. The new Nginx fixes also need a fresh CI run on a code-bearing commit. Do not reduce the 10K target to accommodate the local VM.
+**PARTIAL — functional and local edge gates PASS; 10K-RPS load target FAIL; production scale topology not implemented.** The load report records 2,558.17 req/s, 89.45% failures, p95 7.38 s, and 369,548 dropped iterations. Exact-head PR CI passed at `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd`, but CI success does not change the runtime load result. P6 overall acceptance/sign-off is not claimed. Do not reduce the 10K target to accommodate the local VM.
