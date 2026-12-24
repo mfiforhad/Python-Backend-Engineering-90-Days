@@ -52,13 +52,45 @@ services:
     ports: ["127.0.0.1:8006:80"]
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - p6_edge_logs:/var/log/nginx/p6
     depends_on:
       api:
         condition: service_healthy
     networks: [p6]
 
+  analytics-shipper:
+    build: .
+    command: ["python", "-m", "app.edge_log_shipper"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      P6_EDGE_LOG: /var/log/nginx/p6/clicks.jsonl
+    volumes:
+      - p6_edge_logs:/var/log/nginx/p6:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      nginx:
+        condition: service_started
+    restart: unless-stopped
+    networks: [p6]
+
+  analytics-worker:
+    build: .
+    command: ["python", "-m", "app.analytics_worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://p6_app:p6_app_local_only@postgres:5432/p6
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [p6]
+
 volumes:
   p6_pgdata:
+  p6_edge_logs:
 
 networks:
   p6:
