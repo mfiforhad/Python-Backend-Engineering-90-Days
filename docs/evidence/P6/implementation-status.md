@@ -3,7 +3,7 @@
 **Workspace:** capstones/p6-url-shortener  
 **Acceptance contract:** book/20-capstone-projects/05-projects-p6-and-p7.md §E.1
 
-**Latest verification:** 2026-12-23 local runtime pass (functional), unchanged 10K RPS load test FAIL
+**Latest verification:** 2026-12-23 local runtime pass (functional), unchanged 10K RPS load test FAIL; exact-head PR CI passed at `a6a0ad8e880e57fbfc69c08944c0d57b1f1ebacd`
 
 ## Implemented slice
 
