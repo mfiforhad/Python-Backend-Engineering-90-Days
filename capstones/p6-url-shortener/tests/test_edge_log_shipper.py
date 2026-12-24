@@ -42,7 +42,7 @@ def test_shipper_waits_for_complete_line_and_resumes(tmp_path: Path) -> None:
     assert saved["offset"] == len((json.dumps(first) + "\n").encode())
 
     with path.open("a", encoding="utf-8") as stream:
-        stream.write ' + ' + '("\",\"code\":\"abc123\",\"at\":\"1798100000.2\"}\n")' + '
+        stream.write(', "code":"abc123", "at":"1798100000.2"}\n')
     assert ship_available(redis, path) == 1
     assert [event["event_id"] for event in redis.events] == ["req-1", "req-1"]
 
